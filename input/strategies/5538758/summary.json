@@ -1,0 +1,53 @@
+{
+  "title": "Relative Volatility Ratio-Based Mean Reversion Trading Strategy with Cointegration and VECM Forecasting",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the mean-reverting properties of the **Historical Volatility Ratio (HVR)** and **Dynamic Volatility Ratio (DVR)**, which compare an asset's volatility to a benchmark index (e.g., S&P 500). The paper establishes that:\n    1. **HVR/DVR are stationary and mean-reverting**, making them suitable for pairs-trading-like strategies where deviations from equilibrium are traded.\n    2. **Stock volatilities are cointegrated with index volatilities**, allowing the use of a **Vector Error Correction Model (VECM)** to forecast volatility and decompose short-term fluctuations from long-term equilibrium.\n    3. **Portfolio risk can be estimated without a covariance matrix** by scaling market volatility with HVR/DVR and a correlation matrix, simplifying risk management.\n\n    The strategy involves:\n    - Calculating HVR/DVR for a universe of stocks relative to a benchmark index.\n    - Identifying mean-reverting deviations in these ratios (e.g., using z-scores or Bollinger Bands).\n    - Entering long/short positions when the ratio diverges from its mean, expecting reversion.\n    - Using VECM to forecast volatility and adjust portfolio weights dynamically.\n    - Implementing guardrails (e.g., capping volatility expectations at 3x historical average) to limit risk.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Assets**: Select a universe of liquid stocks (e.g., S&P 500 constituents) and a benchmark index (e.g., SPY ETF).\n    - **Data Requirements**:\n      - Daily or intraday **price data** for stocks and benchmark (5+ years for robust statistics).\n      - **Volume data** (optional, for liquidity filtering).\n    - **Time Horizon**: Focus on short horizons (e.g., 5\u201320 days) where mean reversion is strongest (per ADF test results in the paper).\n    ",
+    "\n    **Step 2: Calculate Historical Volatility (HV)**\n    - For each stock and the benchmark index, compute rolling **realized volatility** using daily log returns:\n      - Use a 20-day rolling window to calculate standard deviation of returns (annualized by multiplying by \u221a252).\n      - Formula: HV_i,t = std(ln(P_i,t / P_i,t-1), ..., ln(P_i,t-19 / P_i,t-20)) * \u221a252.\n      - Repeat for the benchmark index (HV_b,t).\n    ",
+    "\n    **Step 3: Compute Historical Volatility Ratio (HVR)**\n    - For each stock, calculate HVR as the ratio of its volatility to the benchmark\u2019s volatility:\n      - HVR_i,t = HV_i,t / HV_b,t.\n    - **Log-Transform (Optional)**: Use ln(HVR_i,t) to stabilize variance and improve stationarity (as suggested in the paper).\n    ",
+    "\n    **Step 4: Test for Mean Reversion and Cointegration**\n    - **Mean Reversion Test**:\n      - Run an **Augmented Dickey-Fuller (ADF) test** on HVR_i,t for each stock.\n      - Reject the null hypothesis (unit root) if p-value < 0.05, confirming mean reversion.\n      - Filter stocks to include only those with mean-reverting HVR.\n    - **Cointegration Test**:\n      - Use the **Engle-Granger test** or **Johansen test** to confirm cointegration between HV_i,t and HV_b,t.\n      - This validates the use of VECM for forecasting.\n    ",
+    "\n    **Step 5: Estimate Equilibrium Level and Trading Signals**\n    - For each stock\u2019s HVR_i,t:\n      - Calculate the **long-term mean (\u03bc)** and **standard deviation (\u03c3)** of HVR_i,t over the full history.\n      - Compute a **z-score**: z_i,t = (HVR_i,t - \u03bc) / \u03c3.\n    - **Entry Rules**:\n      - **Long Signal**: If z_i,t < -1 (HVR is below equilibrium), expect reversion upward. Go long the stock and short the benchmark (or vice versa for pairs trading).\n      - **Short Signal**: If z_i,t > 1 (HVR is above equilibrium), expect reversion downward. Go short the stock and long the benchmark.\n    - **Exit Rules**:\n      - Close positions when z_i,t crosses \u00b10.5 (partial reversion) or after a fixed holding period (e.g., 5 days).\n    ",
+    "\n    **Step 6: Implement Vector Error Correction Model (VECM) for Volatility Forecasting**\n    - **Model Specification**:\n      - For each stock, estimate a VECM with HV_i,t and HV_b,t as inputs:\n        \u0394HV_i,t = \u03b1 + \u03b2(HV_i,t-1 - \u03b3HV_b,t-1) + \u03a3(\u03c6_k \u0394HV_i,t-k) + \u03a3(\u03b8_k \u0394HV_b,t-k) + \u03b5_t.\n      - The term (HV_i,t-1 - \u03b3HV_b,t-1) is the error correction term representing the long-run equilibrium.\n      - Use AIC/BIC to select lag order (k).\n    - **Forecasting**:\n      - Forecast HV_i,t+1 and HV_b,t+1 using the VECM.\n      - Compute forecasted HVR_i,t+1 = Forecast(HV_i,t+1) / Forecast(HV_b,t+1).\n    - **Guardrail**:\n      - If forecasted HVR_i,t+1 > 3 * \u03bc (historical mean), cap the forecast at 3 * \u03bc to avoid extreme predictions.\n    ",
+    "\n    **Step 7: Portfolio Construction and Risk Management**\n    - **Position Sizing**:\n      - Allocate capital equally across all active signals (e.g., 1% per trade).\n      - Alternatively, use **Kelly Criterion** or volatility targeting (e.g., 10% annualized volatility per position).\n    - **Correlation Adjustment**:\n      - Estimate a **correlation matrix** between stocks using historical returns.\n      - Adjust position sizes to limit portfolio-level risk (e.g., target 12% annualized volatility).\n    - **Stop-Loss**:\n      - Implement a 2\u03c3 stop-loss on HVR deviations (e.g., exit if z_i,t > 2 or < -2).\n    ",
+    "\n    **Step 8: Backtesting and Optimization**\n    - **Backtest Period**: Use 10 years of data, with a 5-year rolling window for parameter estimation (to avoid look-ahead bias).\n    - **Transaction Costs**: Assume 10 bps per trade (adjust for actual costs).\n    - **Metrics**: Track Sharpe ratio, max drawdown, and win rate.\n    - **Optimization**:\n      - Test different HVR lookback windows (e.g., 10-day vs. 30-day volatility).\n      - Vary z-score thresholds (e.g., \u00b10.8 to \u00b11.2) for entries/exits.\n    ",
+    "\n    **Step 9: Live Implementation (QuantConnect)**\n    - **Data Pipeline**:\n      - Use QuantConnect\u2019s `AddEquity` and `AddData` to fetch price data for stocks and benchmark.\n      - Compute rolling volatilities and HVR in the `OnData` method.\n    - **Signal Generation**:\n      - In `OnData`, update z-scores for all stocks and generate signals based on thresholds.\n    - **Order Execution**:\n      - Use `MarketOrder` or `LimitOrder` to enter/exit positions.\n      - Implement portfolio-level risk limits (e.g., max 50% capital in any sector).\n    - **VECM Integration**:\n      - Pre-train VECM models offline (e.g., in Python with `statsmodels`) and hardcode parameters, or use QuantConnect\u2019s `PythonData` to call a local ML service.\n    "
+  ],
+  "keywords": [
+    "mean reversion",
+    "volatility ratio",
+    "HVR (Historical Volatility Ratio)",
+    "DVR (Dynamic Volatility Ratio)",
+    "cointegration",
+    "Vector Error Correction Model (VECM)",
+    "pairs trading",
+    "relative volatility",
+    "stationarity",
+    "ADF test",
+    "z-score",
+    "portfolio optimization",
+    "risk management",
+    "guardrail strategy",
+    "correlation matrix",
+    "rolling window",
+    "ARIMA",
+    "volatility forecasting",
+    "benchmark index",
+    "equilibrium level"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "index futures"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price data (open/high/low/close)",
+    "benchmark index price data (e.g., SPY)",
+    "volume data (optional, for liquidity filtering)",
+    "historical volatility calculations (20-day rolling window)",
+    "correlation matrix (for portfolio risk adjustment)"
+  ],
+  "limitations": "\n    - **Assumes cointegration holds**: If the relationship between stock and benchmark volatility breaks down (e.g., during crises), the strategy may underperform.\n    - **Short-term focus**: Mean reversion is stronger at short horizons (5\u201320 days); longer horizons may require adjustments.\n    - **Transaction costs**: Frequent rebalancing (daily/weekly) can erode profits in low-volatility environments.\n    - **Model risk**: VECM forecasts rely on historical relationships, which may not hold in regime shifts (e.g., COVID-19).\n    - **Liquidity constraints**: Illiquid stocks may have wider bid-ask spreads, increasing costs.\n    - **Benchmark dependence**: Performance is tied to the choice of benchmark (e.g., SPY vs. sector ETFs).\n  ",
+  "confidence_score": "80%"
+}

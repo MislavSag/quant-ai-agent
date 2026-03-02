@@ -1,0 +1,35 @@
+{
+  "title": "Conditional-Probability-Based Order Placement and Execution Strategies",
+  "relevant": true,
+  "summary": "The paper presents a stochastic model of the limit-order book that computes conditional probabilities of key execution events, such as mid-price movements and order execution likelihood. These probabilities can be used to design high-frequency trading strategies, including optimal order placement, execution timing, and spread exploitation.",
+  "implementation_steps": [
+    "Step 1: Collect Level-II market data, including bid and ask prices, order sizes, and order book depth.",
+    "Step 2: Estimate the limit-order arrival rates, cancellation rates, and steady-state book shape using historical data.",
+    "Step 3: Implement the Poisson-based model to compute conditional probabilities of mid-price movements, order execution, and simultaneous execution of buy and sell orders.",
+    "Step 4: Use the computed probabilities to decide on order placement strategies, such as placing limit orders at optimal distances from the current bid/ask.",
+    "Step 5: Develop a trading algorithm that dynamically adjusts order placement based on the current order book state and the computed probabilities.",
+    "Step 6: Backtest the strategy using historical data to evaluate its performance and adjust parameters as needed.",
+    "Step 7: Implement the strategy in a live trading environment, ensuring real-time computation of probabilities and dynamic order placement."
+  ],
+  "keywords": [
+    "limit-order book",
+    "conditional probabilities",
+    "high-frequency trading",
+    "order execution",
+    "mid-price movement",
+    "Poisson-based model"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "Level-II market data",
+    "bid and ask prices",
+    "order sizes",
+    "order book depth"
+  ],
+  "limitations": "The strategy relies on the accuracy of the stochastic model and the availability of real-time Level-II market data. Transaction costs and market impact are not fully considered in the paper.",
+  "confidence_score": "85%"
+}

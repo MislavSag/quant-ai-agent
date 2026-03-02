@@ -1,0 +1,33 @@
+{
+  "title": "Trading Strategy Based on Realized Skewness and Kurtosis",
+  "relevant": true,
+  "summary": "A trading strategy that buys stocks in the lowest realized skewness decile and sells stocks in the highest realized skewness decile generates an average weekly return of 19 basis points with a t-statistic of 3.70. The strategy is robust across various implementations and can be used in conjunction with other firm characteristics, such as idiosyncratic volatility, to generate significant returns. The relationship between realized skewness and future stock returns is significant, and two-way sorts on realized skewness and firm characteristics confirm this relationship.",
+  "implementation_steps": [
+    "Step 1: Calculate daily returns for each stock in the universe.",
+    "Step 2: Compute realized skewness for each stock using the formula: RSKt = P N i=1 r3t;i (RVt)3=2, where N is the number of intraday intervals, r3t;i is the cubed return for interval i, and RVt is the realized variance.",
+    "Step 3: Aggregate daily realized skewness to weekly realized skewness by taking the average of the daily realized skewness values.",
+    "Step 4: Sort stocks into deciles based on their weekly realized skewness.",
+    "Step 5: Form value-weighted portfolios for each decile.",
+    "Step 6: Rebalance the portfolios every week.",
+    "Step 7: Implement the trading strategy by buying stocks in the lowest realized skewness decile and selling stocks in the highest realized skewness decile.",
+    "Step 8: Monitor the performance of the strategy and adjust as necessary based on market conditions and strategy performance."
+  ],
+  "keywords": [
+    "realized skewness",
+    "momentum",
+    "mean reversion",
+    "decile portfolios",
+    "value-weighted portfolios",
+    "weekly rebalance"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "volume data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The strategy may be subject to high trading costs due to frequent rebalancing. To mitigate this, one could consider using a longer holding period or alternative weighting schemes.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,50 @@
+{
+  "title": "Momentum-Based Trading Strategies with Price Impact Optimization",
+  "relevant": true,
+  "summary": "\n    This paper describes a **momentum-based trading strategy** that selects stocks based on past returns (winners vs. losers) while explicitly accounting for **price impact costs** to optimize post-trade returns. The core idea is to:\n    1. Rank stocks by their past returns over a formation period (J months).\n    2. Skip a waiting period (S months) to avoid short-term reversals.\n    3. Hold the selected stocks for a holding period (K months).\n    4. Optimize portfolio weights to maximize expected returns **after** accounting for price impact costs, using either:\n       - **Equal-weighting (EW)**, **value-weighting (VW)**, or **liquidity-weighting (LW)** schemes.\n       - A **convex combination of VW and LW** to balance diversification and liquidity.\n\n    The paper highlights two high-performing strategies:\n    - **11/1/3 (J=11, S=1, K=3)**: Long past 11-month winners, skip 1 month, hold for 3 months.\n      - EW: 2.13% monthly return, Sharpe 0.24.\n      - VW: 1.71% monthly return, Sharpe 0.20.\n    - **5/1/6 (J=5, S=1, K=6)**: Long past 5-month winners, skip 1 month, hold for 6 months.\n      - EW: 1.93% monthly return, Sharpe 0.22.\n      - VW: 1.49% monthly return, Sharpe 0.17.\n\n    The strategy remains profitable even after accounting for **transaction costs** (e.g., effective spread) and **price impact**, with break-even fund sizes ranging from $200M (EW) to $5B (LW/VW). The paper also suggests **dynamic rebalancing** and **risk-adjusted optimization** as extensions.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily or monthly price and volume data** for a universe of stocks (e.g., NYSE/AMEX/NASDAQ).\n    - Ensure the dataset includes **market capitalization** (for VW) and **liquidity metrics** (e.g., bid-ask spreads, trading volume for LW).\n    - Cover a sufficient history to calculate past returns (e.g., 12+ months for J=11 strategies).\n    ",
+    "\n    **Step 2: Define Strategy Parameters**\n    - Select the **formation period (J)**, **waiting period (S)**, and **holding period (K)**. For example:\n      - **11/1/3**: J=11 months, S=1 month, K=3 months.\n      - **5/1/6**: J=5 months, S=1 month, K=6 months.\n    - Choose a **weighting scheme**: EW, VW, LW, or a convex combination (e.g., 50% VW + 50% LW).\n    - Set the **portfolio size**: Top/bottom decile (10%) or quintile (20%) of stocks by past returns.\n    ",
+    "\n    **Step 3: Calculate Past Returns and Rank Stocks**\n    - For each stock at time **t**, calculate its **cumulative return over J months** (e.g., months t-J to t-1 for J=11).\n    - Skip the next **S months** (e.g., month t) to avoid short-term reversals.\n    - At time **t+S**, rank all stocks by their past J-month returns.\n    - Classify the **top 10% as 'winners'** and **bottom 10% as 'losers'** (or adjust percentile as needed).\n    ",
+    "\n    **Step 4: Estimate Price Impact Costs (Optional for Advanced Optimization)**\n    - For each stock, estimate its **price impact coefficient (\u03bb)** using the Breen-Hodrick-Korajczyk (2002) model:\n      - \u03bb_i = \u03b3_0 + \u03b3_1 / (Price_i * Volume_i) + \u03b3_2 * Volatility_i.\n      - Use historical data to regress trade sizes against price impacts for calibration.\n    - If skipping this step, assume a **fixed proportional cost** (e.g., 0.1% per trade) or use the **effective spread** as a proxy.\n    ",
+    "\n    **Step 5: Construct the Portfolio**\n    - **Equal-Weighting (EW)**: Allocate equal dollar amounts to each stock in the winners' decile.\n    - **Value-Weighting (VW)**: Allocate proportional to each stock's market capitalization.\n    - **Liquidity-Weighting (LW)**: Allocate inversely proportional to each stock's price impact coefficient (\u03bb_i).\n      - Weight_i = (1/\u03bb_i) / \u03a3(1/\u03bb_i) for all stocks in the portfolio.\n    - **Convex Combination (e.g., 50% VW + 50% LW)**: Blend weights from VW and LW schemes.\n    - Go **long the winners' portfolio** and (optionally) **short the losers' portfolio** for a long-short strategy.\n    ",
+    "\n    **Step 6: Rebalance and Hold**\n    - Hold the portfolio for **K months** (e.g., 3 or 6 months).\n    - At the end of K months, **liquidate the portfolio** and repeat from Step 3 for the next rebalance.\n    - For **dynamic optimization**, rebalance more frequently (e.g., monthly) and adjust weights based on updated \u03bb_i or expected returns.\n    ",
+    "\n    **Step 7: Account for Transaction Costs**\n    - For each trade, deduct:\n      1. **Fixed costs**: Commissions or fees (if applicable).\n      2. **Proportional costs**: Effective spread (e.g., 0.2% of trade value).\n      3. **Price impact costs**: Use the formula:\n         - Cost_i = \u03bb_i * (Trade Size_i)^2 / 2 (for quadratic impact).\n         - Or Cost_i = \u03bb_i * Trade Size_i (for linear impact).\n    - Adjust portfolio weights to maximize **post-cost returns** (see Theorem 1 in the paper).\n    ",
+    "\n    **Step 8: Performance Evaluation**\n    - Calculate **monthly returns** for the strategy, net of all costs.\n    - Compute **Sharpe ratio**, **alpha** (using Fama-French 3-factor model), and **maximum drawdown**.\n    - Compare against benchmarks (e.g., market index, EW/VW momentum without price impact).\n    - Test robustness by varying J, S, K, or weighting schemes.\n    ",
+    "\n    **Step 9: Extensions (Optional)**\n    - **Dynamic Rebalancing**: Instead of holding for fixed K months, rebalance monthly and adjust weights based on updated \u03bb_i or expected returns.\n    - **Risk-Adjusted Optimization**: Maximize Sharpe ratio by incorporating volatility into the weight optimization.\n    - **Trickle Trading**: Split large trades over multiple days to reduce price impact.\n    - **Exclude January**: Skip January rebalances to avoid the January reversal effect (especially for losers).\n    "
+  ],
+  "keywords": [
+    "momentum",
+    "price impact",
+    "J/S/K strategy",
+    "equal-weighting (EW)",
+    "value-weighting (VW)",
+    "liquidity-weighting (LW)",
+    "long-short",
+    "transaction costs",
+    "Breen-Hodrick-Korajczyk model",
+    "formation period",
+    "holding period",
+    "waiting period",
+    "Sharpe ratio",
+    "Fama-French three-factor model",
+    "optimal portfolio weights",
+    "market capitalization",
+    "bid-ask spread",
+    "dynamic rebalancing",
+    "January effect"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily or monthly price data (for return calculations)",
+    "volume data (for liquidity/price impact estimation)",
+    "market capitalization data (for VW)",
+    "bid-ask spread data (optional, for transaction cost estimation)",
+    "stock universe filters (e.g., NYSE/AMEX/NASDAQ, minimum liquidity)"
+  ],
+  "limitations": "\n    - **Price Impact Assumptions**: The paper assumes a specific form for price impact (quadratic or linear), which may not hold for all stocks or market conditions.\n    - **Liquidity Data**: Accurate estimation of \u03bb_i requires high-frequency data, which may not be available in all backtesting environments (e.g., QuantConnect\u2019s default datasets).\n    - **Transaction Costs**: The strategy\u2019s profitability is sensitive to cost assumptions; higher costs may erode returns for smaller funds.\n    - **Survivorship Bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **January Effect**: The strategy may underperform in January due to loser reversals; excluding January rebalances could improve results.\n    - **Scalability**: Break-even fund sizes suggest the strategy is more suitable for larger portfolios (>$1B for VW).\n  ",
+  "confidence_score": "88%"
+}

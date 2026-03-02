@@ -1,0 +1,47 @@
+{
+  "title": "Long-Horizon Mean Reversion Strategy Based on S&P Composite Stock Price Index Predictability",
+  "relevant": true,
+  "summary": "\n    This strategy exploits statistically significant mean reversion in the S&P Composite Stock Price Index over 15-17 year horizons. The core idea is that:\n    1) Past 15-year returns strongly predict future 15-year returns (R\u00b2 = 42% with negative slope), indicating overreaction/underreaction cycles.\n    2) Three predictive models outperform the historical-mean benchmark: mean-reverting (MR), cyclically-adjusted PE10, and price-to-dividends (PD) ratios.\n    3) The strategy involves recursive out-of-sample forecasting where the optimal lookback period (k) is dynamically selected based on bias-adjusted autocorrelation.\n    4) Economic significance is demonstrated via 30-77bps annual utility gains for risk-averse investors switching from historical-mean to predictive models.\n\n    Implementation focuses on:\n    - Using overlapping k-year returns with randomization-based bias correction\n    - Dynamic selection of k (15-17 years typically optimal)\n    - Quarterly/annual rebalancing based on predicted returns\n    - Allocating between S&P 500 index and risk-free asset based on mean-variance optimization\n  ",
+  "implementation_steps": [
+    "\n    Step 1: Data Preparation\n    - Obtain monthly S&P Composite Stock Price Index (real total return series) from 1871-present\n    - Calculate real returns: rt = log(Pt/Pt-1) where Pt is the real price index\n    - Compute overlapping k-year returns: Rt,k = \u03a3rt+i for i=1 to k*12 (monthly compounding)\n    - Prepare predictor variables:\n      * PE10: Cyclically-adjusted price-to-earnings ratio (10-year moving average of earnings)\n      * PD: Price-to-dividends ratio\n      * LTY: Long-term government bond yield\n    ",
+    "\n    Step 2: Bias-Corrected Autocorrelation Estimation\n    For each possible k (10-20 years):\n    a) Compute historical AC1(k) = corr(Rt,k, Rt-k,k)\n    b) Perform randomization test (10,000 iterations):\n       - Randomly shuffle return series to destroy dependence\n       - Recalculate AC1*(k) for each shuffled series\n       - Compute mean(AC1*) as bias estimate\n    c) Calculate bias-corrected AC1(k) = Historical AC1(k) - mean(AC1*)\n    d) Select k with most negative bias-corrected AC1 (typically 15-17 years)\n    ",
+    "\n    Step 3: Recursive Out-of-Sample Forecasting\n    Initialize with 1871-1926 as in-sample period:\n    a) Estimate regression: Rt,k = \u03b1 + \u03b2*Rt-k,k + \u03b5t (mean-reverting model)\n       where Rt-k,k is the past k-year return\n    b) For PE10/PD models: Rt,k = \u03b1 + \u03b2*log(PE10t-k) + \u03b5t\n    c) Compute MSPE-R statistic comparing to historical-mean benchmark\n    d) Select best-performing model (MR, PE10, or PD) based on MSPE-R\n    ",
+    "\n    Step 4: Portfolio Construction (Annual Rebalancing)\n    At each rebalance date (e.g., December 31):\n    a) Generate 15-year return forecast (\u03bc) using selected model\n    b) Estimate annualized volatility (\u03c3) using 60-month rolling window\n    c) Compute optimal portfolio weight in stocks:\n       w* = (\u03bc - rf)/(\u03b3*\u03c3\u00b2)\n       where rf = risk-free rate, \u03b3 = risk aversion coefficient (typical values: 2-5)\n    d) Allocate (1-w*) to risk-free asset (3-month T-bills)\n    e) Constrain weights: 0 \u2264 w* \u2264 1.5 (no shorting, moderate leverage)\n    ",
+    "\n    Step 5: Dynamic Model Selection\n    Maintain a performance scorecard:\n    a) Track cumulative MSPE difference vs historical-mean model\n    b) Switch models when:\n       - Current model's MSPE > benchmark for 3 consecutive years\n       - Another model shows statistically significant improvement (p<0.05)\n    c) Re-estimate all model parameters annually using expanded in-sample window\n    ",
+    "\n    Step 6: Risk Management\n    Implement the following controls:\n    a) Maximum drawdown limit: Reduce equity exposure by 50% if portfolio drawdown > 20%\n    b) Volatility scaling: Reduce position sizes when realized volatility > 2\u00d7 historical average\n    c) Correlation monitoring: Reduce allocation if stock-bond correlation turns positive\n    d) Political cycle overlay: Reduce equity exposure by 10% during liberal political waves (as defined by socio-economic indicators)\n    ",
+    "\n    Step 7: Execution Protocol\n    a) Rebalance annually on last trading day of December\n    b) Implement trades over 5 days to minimize market impact\n    c) For index exposure, use S&P 500 futures (ES1) for implementation efficiency\n    d) Transaction cost estimate: 10bps per trade (included in backtest)\n    ",
+    "\n    Step 8: Performance Evaluation\n    Calculate annually:\n    a) Information ratio vs. buy-and-hold S&P 500\n    b) Utility gain equivalent (bps/year) vs. historical-mean model\n    c) Success ratio: % of 15-year periods with correct directional forecast\n    d) Tracking error vs. 60/40 benchmark\n    "
+  ],
+  "keywords": [
+    "mean reversion",
+    "long-horizon predictability",
+    "autocorrelation bias correction",
+    "PE10 ratio",
+    "price-to-dividends ratio",
+    "variance ratio test",
+    "overlapping returns",
+    "randomization method",
+    "MSPE-R statistic",
+    "recursive forecasting",
+    "mean-variance optimization",
+    "political cycle effect",
+    "multi-decade return prediction",
+    "bias-adjusted autocorrelation",
+    "out-of-sample testing"
+  ],
+  "asset_classes": [
+    "equities (S&P 500)",
+    "risk-free asset (T-bills)"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "monthly S&P Composite Stock Price Index (real total return) from 1871-present",
+    "monthly S&P 500 earnings data for PE10 calculation",
+    "monthly dividend data for PD ratio",
+    "long-term government bond yields",
+    "3-month Treasury bill rates (risk-free rate)",
+    "political/socio-economic cycle indicators (optional overlay)"
+  ],
+  "limitations": "\n    1. Requires very long historical data series (150+ years recommended)\n    2. Performance concentrated in specific regimes (may underperform in secular bull/bear markets)\n    3. High tracking error vs traditional benchmarks due to 15-year horizon\n    4. Political cycle overlay adds subjective element\n    5. Transaction costs may erode gains from annual rebalancing\n    6. Not suitable for leveraged implementations due to volatility of long-horizon predictions\n    7. Requires patience - full cycle may take 30+ years to realize\n  ",
+  "confidence_score": "88%"
+}

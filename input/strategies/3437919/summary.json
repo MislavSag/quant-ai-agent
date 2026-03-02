@@ -1,0 +1,48 @@
+{
+  "title": "Enhanced Momentum Strategies: Constant and Dynamic Volatility Scaling",
+  "relevant": true,
+  "summary": "The paper compares three enhanced momentum strategies: constant volatility-scaled momentum (cMOM), constant semi-volatility-scaled momentum (sMOM), and dynamic-scaled momentum (dMOM). These strategies aim to manage momentum crashes by scaling momentum by past realized volatility or semi-volatility, or by incorporating predicted momentum returns. The results show that these strategies decrease momentum crashes, lead to higher risk-adjusted returns, and have similar improvements in Sharpe ratios and t-statistics compared to standard momentum.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for the assets of interest, including equities, futures, or other relevant asset classes.",
+    "Step 1.2: Ensure the data includes daily or monthly closing prices, volumes, and any other necessary market data.",
+    "Step 2: Momentum Calculation",
+    "Step 2.1: Calculate the momentum factor for each asset by computing the cumulative returns over a lookback period (e.g., 12-2 months).",
+    "Step 2.2: For each asset, compute the past realized volatility (\u03c3) over a lookback period (e.g., 6 months).",
+    "Step 2.3: For sMOM, compute the past semi-volatility (downside volatility) over the same lookback period.",
+    "Step 3: Forecasted Return and Variance Calculation (for dMOM)",
+    "Step 3.1: Use a time-series regression to forecast the momentum return: RMOM,t = \u03b30 + \u03b3int * IBear,t\u22121 * \u03c32RMRF,t\u22121 + \u03f5t, where IBear,t\u22121 is a bear-market indicator and \u03c32RMRF,t\u22121 is the realized variance of the market return.",
+    "Step 3.2: Estimate the variance forecast using a 126-day look-back window.",
+    "Step 4: Scaling Weights Calculation",
+    "Step 4.1: For cMOM, calculate the scaling weight as wcMOM,t = \u03c3target / \u02c6\u03c3t, where \u03c3target is the target volatility and \u02c6\u03c3t is the forecasted volatility.",
+    "Step 4.2: For sMOM, substitute \u02c6\u03c3t with semi- or downside volatility of momentum.",
+    "Step 4.3: For dMOM, calculate the dynamic scaling weight as wdMOM,t = (1/\u03bb) * \u02c6\u00b5t / \u02c6\u03c32t, where \u02c6\u00b5t is the forecasted return and \u02c6\u03c32t is the forecasted variance.",
+    "Step 5: Portfolio Construction",
+    "Step 5.1: Construct long-short portfolios based on the scaled momentum factors.",
+    "Step 5.2: Rebalance the portfolios monthly or at the chosen frequency.",
+    "Step 6: Performance Evaluation",
+    "Step 6.1: Calculate the returns, Sharpe ratios, and other performance metrics for each strategy.",
+    "Step 6.2: Compare the performance of the enhanced momentum strategies (cMOM, sMOM, dMOM) with the standard momentum strategy (MOM).",
+    "Step 6.3: Analyze the impact of market conditions, such as bear vs. bull markets, on the performance of the strategies."
+  ],
+  "keywords": [
+    "momentum",
+    "volatility scaling",
+    "semi-volatility",
+    "dynamic scaling",
+    "enhanced momentum strategies",
+    "risk-adjusted returns"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "market return data"
+  ],
+  "limitations": "The strategies assume historical price data is available and do not account for transaction costs. The effectiveness of the strategies may vary depending on market conditions and the chosen lookback periods for volatility and momentum calculations.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Interest Rate Sensitivity and Stock Valuation",
+  "relevant": true,
+  "summary": "This strategy leverages the inverse relationship between interest rates and the Price-to-Earnings Ratio (PER). When interest rates fall, the PER rises, and vice versa. The strategy involves buying stocks when interest rates are falling and selling when they are rising.",
+  "implementation_steps": [
+    "Step 1: Gather historical data on interest rates and stock prices for the desired asset class.",
+    "Step 2: Calculate the PER for each stock in the universe.",
+    "Step 3: Identify the trend in interest rates (rising or falling).",
+    "Step 4: When interest rates are falling, select stocks with the lowest PER (undervalued) and buy them.",
+    "Step 5: When interest rates are rising, select stocks with the highest PER (overvalued) and sell them.",
+    "Step 6: Rebalance the portfolio periodically to adjust for changes in interest rates and stock valuations."
+  ],
+  "keywords": [
+    "interest rates",
+    "Price-to-Earnings Ratio",
+    "PER",
+    "momentum",
+    "mean reversion"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "interest rate data",
+    "price data",
+    "earnings data"
+  ],
+  "limitations": "Assumes historical data is available and transaction costs are negligible.",
+  "confidence_score": "85%"
+}

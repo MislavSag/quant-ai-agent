@@ -1,0 +1,49 @@
+{
+  "title": "Mitigating Drawdowns in Triple-Leveraged ETFs via Bimonthly Rebalanced Portfolio of TQQQ and TMF with Optional Black-Swan Filter",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the negative correlation between triple-leveraged equity ETFs (e.g., TQQQ for Nasdaq-100) and triple-leveraged long-duration Treasury ETFs (e.g., TMF for 20+ year Treasuries) to achieve high compound annual growth rates (CAGR ~45%) while significantly reducing drawdowns compared to holding TQQQ alone.\n    The core idea is to hold an **equal dollar allocation (50/50) of TQQQ and TMF**, rebalanced **bimonthly** (every two months) to maintain the target weights. This simple rules-based approach captures most of the upside of TQQQ (~54% CAGR) while cutting maximum end-of-month drawdowns from ~49% (TQQQ alone) to ~25% (portfolio).\n    An optional **black-swan filter** can further reduce risk by temporarily switching the entire portfolio to a near-cash asset (e.g., IEF, a 7-10 year Treasury ETF) when TQQQ experiences a severe intraday drop (e.g., >20% in a single day, as seen during the COVID-19 crash). The portfolio only reverts to the 50/50 TQQQ/TMF allocation once TQQQ\u2019s price recovers above the level that triggered the switch.\n    The strategy is robust to transaction costs (assumed 0.25% per trade) and can be extended to other triple-leveraged equity ETFs (e.g., UPRO for S&P 500 or UDOW for Dow Industrials), though with slightly lower risk-adjusted returns.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Portfolio Initialization**\n    - Select two assets:\n      1. **TQQQ** (ProShares UltraPro QQQ, 3\u00d7 leveraged Nasdaq-100 ETF).\n      2. **TMF** (Direxion Daily 20+ Year Treasury Bull 3\u00d7 Shares).\n    - Allocate an **equal dollar amount** to each ETF at the start. For example, if the total portfolio size is $10,000, invest $5,000 in TQQQ and $5,000 in TMF.\n    - Record the initial purchase prices and quantities for both ETFs.\n    ",
+    "\n    **Step 2: Bimonthly Rebalancing Schedule**\n    - Set a **bimonthly rebalancing calendar** (e.g., last trading day of January, March, May, July, September, November).\n    - On each rebalancing date:\n      1. Calculate the **current dollar value** of each position (TQQQ and TMF) using the latest closing prices.\n      2. Compute the **total portfolio value** as the sum of the two positions.\n      3. Determine the **target dollar amount** for each ETF as 50% of the total portfolio value.\n      4. Compare the current value of each ETF to its target:\n         - If **TQQQ\u2019s current value > target**, sell enough TQQQ to reduce its value to the target. Use the proceeds to buy TMF to bring its value up to its target.\n         - If **TQQQ\u2019s current value < target**, buy enough TQQQ to increase its value to the target. Fund this by selling TMF to bring its value down to its target.\n         - Repeat symmetrically if TMF deviates from its target.\n      5. Execute trades at the **closing price** on the rebalancing day. Assume a **0.25% transaction cost** per trade (bid-ask spread + commissions).\n    ",
+    "\n    **Step 3: Optional Black-Swan Filter (Risk Mitigation Overlay)**\n    - Define a **trigger threshold** for TQQQ\u2019s intraday drop (e.g., -20%, based on the March 2020 COVID-19 crash).\n    - Monitor TQQQ\u2019s **daily return** (close-to-close or intraday low vs. prior close).\n    - If TQQQ\u2019s price drops by **\u226520% in a single day**:\n      1. **Liquidate the entire portfolio** (both TQQQ and TMF) at the close of that day.\n      2. Allocate **100% of the proceeds** to **IEF** (iShares 7-10 Year Treasury Bond ETF), a near-cash surrogate.\n      3. Record the **trigger price** of TQQQ (the closing price on the day the filter was activated).\n      4. **Hold IEF** until TQQQ\u2019s closing price **recovers above the trigger price**.\n      5. Once TQQQ\u2019s price exceeds the trigger price, liquidate IEF and **revert to the 50/50 TQQQ/TMF allocation**, using the then-current prices.\n    - Resume **bimonthly rebalancing** as usual after reverting to the TQQQ/TMF portfolio.\n    ",
+    "\n    **Step 4: Performance Tracking and Metrics**\n    - Track the following metrics **monthly** and at each rebalancing point:\n      1. **Portfolio value**: Sum of TQQQ and TMF values (or IEF if the filter is active).\n      2. **Cumulative return**: (Current portfolio value / Initial portfolio value) - 1.\n      3. **Maximum drawdown (MDD)**: The largest peak-to-trough decline in portfolio value over the holding period, measured at **end-of-month** closes.\n      4. **Daily drawdown (DDD)**: The largest intraday or close-to-close decline (for risk management).\n      5. **Compound Annual Growth Rate (CAGR)**: Calculated as `(End Value / Start Value)^(1 / (years held)) - 1`.\n    - Compare the portfolio\u2019s MDD and CAGR to a **benchmark of 100% TQQQ** to validate the drawdown mitigation.\n    ",
+    "\n    **Step 5: Extensions to Other ETF Pairs (Optional)**\n    - The same strategy can be applied to other triple-leveraged equity ETFs paired with TMF:\n      1. **UPRO** (3\u00d7 S&P 500) + TMF.\n      2. **UDOW** (3\u00d7 Dow Jones Industrial Average) + TMF.\n    - For these pairs:\n      - Use the same **50/50 allocation** and **bimonthly rebalancing**.\n      - Apply the **black-swan filter** using the same -20% threshold (or adjust based on historical drawdowns for the specific ETF).\n      - Expect slightly lower risk-adjusted returns (MAR ratios of ~1.5-1.65 vs. ~1.81 for TQQQ/TMF).\n    "
+  ],
+  "keywords": [
+    "triple-leveraged ETFs (TLETFs)",
+    "TQQQ",
+    "TMF",
+    "bimonthly rebalancing",
+    "equal dollar allocation",
+    "drawdown mitigation",
+    "negative correlation",
+    "black-swan filter",
+    "IEF",
+    "maximum drawdown (MDD)",
+    "compound annual growth rate (CAGR)",
+    "UPRO",
+    "UDOW",
+    "transaction costs",
+    "portfolio construction",
+    "risk-adjusted returns",
+    "MAR ratio",
+    "volatility reduction",
+    "long-term leverage",
+    "beta slippage"
+  ],
+  "asset_classes": [
+    "equities (leveraged ETFs)",
+    "fixed income (leveraged Treasury ETFs)",
+    "cash equivalents (intermediate-term Treasury ETFs)"
+  ],
+  "frequency": "bimonthly (rebalancing) with daily monitoring (for black-swan filter)",
+  "data_requirements": [
+    "daily closing prices for TQQQ, TMF, and IEF",
+    "intraday price data for TQQQ (to implement black-swan filter)",
+    "dividend and split adjustments for accurate total return calculations",
+    "transaction cost assumptions (e.g., 0.25% per trade)",
+    "historical data spanning at least 10 years for backtesting (2010\u2013present)"
+  ],
+  "limitations": "\n    - **Path dependency**: Performance relies on the specific sequence of returns; past results (e.g., TQQQ\u2019s 54% CAGR) may not repeat.\n    - **Leverage decay**: Triple-leveraged ETFs suffer from volatility drag in sideways or choppy markets, which this strategy does not fully eliminate.\n    - **Black-swan filter sensitivity**: The choice of trigger threshold (e.g., -20%) is arbitrary and may require optimization for different market regimes.\n    - **Transaction costs**: While 0.25% is assumed, actual costs may vary (e.g., wider spreads during volatility spikes).\n    - **Tax inefficiency**: Frequent rebalancing and filter-triggered trades may generate short-term capital gains.\n    - **Concentration risk**: The portfolio is exposed to only two assets (TQQQ and TMF), with no diversification beyond the Nasdaq-100 and long-duration Treasuries.\n    - **Filter whipsaws**: Rapid reversals could trigger unnecessary switches to IEF, missing rebounds in TQQQ.\n  ",
+  "confidence_score": "92%"
+}

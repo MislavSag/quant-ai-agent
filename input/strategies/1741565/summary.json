@@ -1,0 +1,37 @@
+{
+  "title": "Robust Risk Management Strategies Using VaR Forecasts",
+  "relevant": true,
+  "summary": "The paper discusses various strategies for risk management using Value-at-Risk (VaR) forecasts. It evaluates different combinations of univariate conditional volatility models and their performance during and after the Global Financial Crisis (GFC). The Median strategy, which uses the 50th percentile of VaR forecasts, is highlighted as a robust approach that balances risk and return.",
+  "implementation_steps": [
+    "Step 1: Collect historical price data for the assets of interest, including daily returns.",
+    "Step 2: Implement univariate conditional volatility models such as AR(1)-GARCH(1,1), GJR, EGARCH, and Riskmetrics.",
+    "Step 3: Forecast 1-day ahead conditional variances and VaR thresholds using each model, assuming different return distributions (Gaussian, Student-t, and Generalized Normal).",
+    "Step 4: Combine the VaR forecasts from different models using various strategies: Median, Average, Infinum (0th percentile), Supremum (100th percentile), and other percentiles.",
+    "Step 5: Evaluate the performance of each strategy using criteria such as daily capital charges, number of violations, accumulated losses, and the asymmetric linear tick loss function.",
+    "Step 6: Select the Median strategy as the primary risk management approach due to its robustness and reasonable number of violations.",
+    "Step 7: Use the Median VaR forecast to determine position sizes, stop-loss levels, or other risk management parameters.",
+    "Step 8: Monitor the performance of the strategy over time and adjust as necessary based on market conditions and model performance."
+  ],
+  "keywords": [
+    "VaR",
+    "Median strategy",
+    "GARCH",
+    "EGARCH",
+    "GJR",
+    "Riskmetrics",
+    "risk management",
+    "conditional volatility"
+  ],
+  "asset_classes": [
+    "equities",
+    "indices",
+    "futures"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data",
+    "daily returns"
+  ],
+  "limitations": "The strategy assumes the availability of historical price data and does not account for transaction costs or liquidity constraints. The performance of the strategy may vary across different market conditions and asset classes.",
+  "confidence_score": "85%"
+}

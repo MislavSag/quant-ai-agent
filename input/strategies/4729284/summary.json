@@ -1,0 +1,45 @@
+{
+  "title": "Quantitative Intraday Trading Strategy Using Opening-Range Breakout (ORB) with Relative Volume Filtering",
+  "relevant": true,
+  "summary": "\n    This strategy implements an **Opening-Range Breakout (ORB)** approach on intraday timeframes (5-, 15-, 30-, or 60-minute),\n    combined with a **Relative Volume (RV) filter** to isolate high-momentum, liquid stocks. The core idea is to:\n    1. Identify stocks with unusually high early-session volume (RV \u2265 100% of their 14-day average opening-range volume).\n    2. Enter trades when price breaks the high/low of the first *n* minutes (e.g., 5-minute range), with direction determined by the opening candle\u2019s bias (bullish/bearish).\n    3. Manage risk using **ATR-based stop-losses** (e.g., 10% of 14-day ATR) and exit all positions at market close.\n    4. Focus on the **top 20 stocks by RV** to maximize profitability, as these exhibit the strongest intraday trends.\n\n    The strategy is **market-neutral** (long/short), leverages intraday volatility, and historically achieved:\n    - **1,600% net return** (2016\u20132023) for the 5-minute ORB on high-RV stocks (vs. 198% for S&P 500).\n    - **Sharpe ratio of 2.81** and **36% annualized alpha**, with low correlation to broader markets (\u03b2 \u2248 0).\n    - **Modest drawdowns** (max 13%) due to strict 1% capital risk per trade and 4\u00d7 leverage cap.\n\n    The 5-minute timeframe outperformed longer windows (15/30/60-minute), suggesting early-session imbalances are most predictive.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - **Filter for liquid stocks**: Exclude stocks priced < $5 or with average daily volume < 500K shares.\n    - **Pre-market scan**: At 9:25 AM ET, fetch all U.S. equities (NYSE/NASDAQ) and compute their **Relative Volume (RV)** for the first 5 minutes (9:30\u20139:35 AM).\n      - *RV formula*: RV = (Volume in first 5 min) / (Average volume in first 5 min over past 14 days).\n      - *Threshold*: Only include stocks with RV \u2265 100% (or \u2265 3000% for aggressive filtering).\n    - **Rank by RV**: Select the **top 20 stocks** with the highest RV for trading.\n    ",
+    "\n    **Step 2: Determine Trade Direction (9:30\u20139:35 AM)**\n    - For each of the top 20 stocks, observe the **first 5-minute candle** (9:30\u20139:35 AM):\n      - If the candle is **bullish** (close > open), prepare a **stop-buy order** at the 5-minute high.\n      - If the candle is **bearish** (close < open), prepare a **stop-sell order** at the 5-minute low.\n      - If the candle is a doji (open = close), **skip the stock**.\n    - *Note*: The direction is locked by the first candle\u2019s bias to avoid contrarian signals.\n    ",
+    "\n    **Step 3: Entry Execution (Post 9:35 AM)**\n    - Place the stop orders (from Step 2) **immediately after 9:35 AM**.\n    - If the stop is triggered:\n      - Enter the trade (long/short based on Step 2).\n      - Calculate the **stop-loss** as 10% of the stock\u2019s 14-day ATR (Average True Range).\n        - *ATR calculation*: Use the past 14 days\u2019 true range (max of high-low, high-close, low-close) for each stock.\n        - *Stop-loss price*: Entry price \u00b1 (0.10 \u00d7 ATR).\n      - Set a **market order to exit at 3:59 PM ET** (1 minute before close) if the stop-loss is not hit.\n    ",
+    "\n    **Step 4: Position Sizing and Risk Management**\n    - **Risk per trade**: Limit loss to **1% of account capital** per position.\n      - *Position size* = (1% of capital) / (stop-loss distance in dollars).\n    - **Leverage cap**: Use no more than **4\u00d7 leverage** (FINRA limit for pattern day traders).\n    - **Portfolio construction**: Allocate capital equally across all 20 stocks (or use volatility-weighted sizing).\n    ",
+    "\n    **Step 5: Daily Trade Management**\n    - **Monitor stops intraday**: If the ATR-based stop is hit, exit the position immediately.\n    - **End-of-day (EOD) exit**: Close all open positions at 3:59 PM ET, regardless of PnL.\n    - **No overnight positions**: Avoid gap risk by flat closing.\n    ",
+    "\n    **Step 6: Performance Tracking (Optional)**\n    - Calculate **daily PnL in \u2018R\u2019 multiples** (where 1R = stop-loss distance).\n    - Track **Sharpe ratio**, **win rate**, and **max drawdown** over a rolling 30-day window.\n    - Compare performance against a benchmark (e.g., S&P 500) to assess alpha.\n    ",
+    "\n    **Step 7: Backtesting and Optimization (Pre-Live)**\n    - **Historical data**: Use 1-minute OHLCV data for U.S. equities (2016\u20132023).\n    - **Parameters to test**:\n      - Timeframes: 5-, 15-, 30-, 60-minute ORB.\n      - RV thresholds: 100%, 200%, 3000%.\n      - ATR stop-loss multiples: 5%, 10%, 15% of ATR.\n    - **Metrics to optimize**: Sharpe ratio, alpha, max drawdown, and % profitable days.\n    ",
+    "\n    **Step 8: Live Deployment**\n    - **Broker requirements**: Support for stop orders, short selling, and intraday leverage (e.g., Interactive Brokers, TD Ameritrade).\n    - **Automation**: Use QuantConnect/Lean to automate universe selection, RV calculation, and order placement.\n    - **Slippage control**: Simulate 0.05% slippage per trade in backtests.\n    "
+  ],
+  "keywords": [
+    "opening-range breakout (ORB)",
+    "relative volume (RV)",
+    "intraday momentum",
+    "ATR stop-loss",
+    "market-neutral",
+    "high-frequency trading",
+    "liquidity filtering",
+    "top 20 stocks",
+    "5-minute candle",
+    "end-of-day exit",
+    "risk per trade",
+    "Sharpe ratio optimization",
+    "alpha generation",
+    "low-beta strategy",
+    "volatility scaling"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "intraday (5-minute)",
+  "data_requirements": [
+    "1-minute OHLCV data (open, high, low, close, volume) for U.S. stocks",
+    "14-day lookback for ATR and RV calculations",
+    "pre-market volume data (for RV filtering)",
+    "corporate action adjustments (splits, dividends)",
+    "short sale availability flags"
+  ],
+  "limitations": "\n    - **Assumes liquidity**: Performance degrades for low-volume stocks (RV < 100%).\n    - **Sensitive to market regimes**: ORB may underperform in low-volatility or trending markets (test robustness across 2008, 2020, 2022).\n    - **Transaction costs**: High-frequency trading incurs commissions/slippage; backtests assume $0.0035/share.\n    - **Survivorship bias**: Excludes delisted stocks; use a survivorship-bias-free dataset (e.g., CRSP).\n    - **News dependency**: RV spikes often follow earnings/news; requires real-time news feed for live trading.\n    - **Leverage risk**: 4\u00d7 leverage amplifies drawdowns; reduce position sizes if volatility rises.\n  ",
+  "confidence_score": "92%"
+}

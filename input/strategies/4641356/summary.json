@@ -1,0 +1,48 @@
+{
+  "title": "Empirical Analysis of 0DTE SPX Option Trading Strategies and Predictability of Realized Skewness",
+  "relevant": true,
+  "summary": "\n    This paper examines the performance of static, unconditional trading strategies using **0DTE (zero-days-to-expiry) SPX options**, focusing on their dependence on **realized skewness** rather than realized variance. The key findings are:\n    1. **Profitability of Select Strategies**:\n       - Buying **deep in-the-money (ITM) calls** while selling **out-of-the-money (OTM) calls/puts** yields statistically significant median profits.\n       - **Risk reversals** (long OTM calls + short OTM puts or vice versa) show consistent, albeit modest, positive PNL due to a **skewness risk premium**.\n       - Selling **ATM straddles/strangles** or **iron condors/butterflies** captures a small **variance risk premium**, but transaction costs may erode profits for retail traders.\n    2. **Dependence on Realized Skewness**:\n       - PNL for asymmetric strategies (e.g., ratio spreads, bull/bear spreads) is primarily explained by **realized skewness** (directional moves) rather than realized variance.\n       - Predicting **realized skewness** (e.g., using lagged returns, volatility regimes, or macroeconomic indicators) could improve conditional trading rules.\n    3. **Dynamic Adjustments**:\n       - Static strategies (e.g., daily entry/exit at fixed strikes) underperform due to volatile PNL distributions. Dynamic adjustments\u2014such as **modifying moneyness based on implied skewness** or **exiting early if skewness forecasts change**\u2014could enhance risk-adjusted returns.\n    4. **Key Predictors**:\n       - **Realized skewness**, **up/down semivariance ratios**, and **implied skewness** are critical for forecasting PNL, especially for short-dated options where variance explains little of the payoff.\n\n    The paper suggests that **conditional strategies**\u2014adjusting positions based on skewness forecasts or market regimes\u2014could outperform static rules. For example:\n    - Sell OTM puts when **implied skewness is high** (expecting negative skewness realization).\n    - Buy ITM calls when **lagged returns are negative** (betting on mean reversion).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Data Requirements**:\n      1. **0DTE SPX options data**: Daily open/high/low/close prices for all strikes/expiries (AM-settled, European-style).\n      2. **Underlying SPX index data**: Intraday 1-minute returns to compute **realized variance** and **realized skewness**.\n      3. **Implied volatility surface**: Mid-prices for ATM, OTM (25/10 delta), and ITM (75/90 delta) calls/puts to calculate **implied skewness**.\n      4. **Risk-free rate**: Use SOFR or Treasury bill yields for discounting.\n    - **Preprocessing**:\n      1. Interpolate option prices to standard moneyness levels (e.g., 90/100/110% strikes) if missing.\n      2. Compute **realized variance** (RV) as the sum of squared 1-minute log returns over the trading day.\n      3. Compute **realized skewness** (RS) as the third moment of 1-minute returns, normalized by RV^(3/2).\n      4. Calculate **implied skewness** (IS) using the difference in implied volatilities of OTM puts/calls (e.g., IS = \u03c3(25\u0394 put) - \u03c3(25\u0394 call)).\n    ",
+    "\n    **Step 2: Strategy Selection and Static Backtest**\n    Implement the following **static strategies** (enter at 9:30 AM ET, hold to expiry):\n    - **Strategy A: Deep ITM Call + Short OTM Call/Put**\n      1. Buy 1x **90% moneyness call** (e.g., SPX at 5000 \u2192 4500 strike).\n      2. Sell 1x **105% moneyness call** and 1x **95% moneyness put**.\n      3. Delta-hedge the position intraday using SPX futures (optional).\n    - **Strategy B: Risk Reversal (Long OTM Call, Short OTM Put)**\n      1. Buy 1x **25-delta call**, sell 1x **25-delta put**.\n      2. Adjust notional to be delta-neutral at initiation.\n    - **Strategy C: ATM Straddle**\n      1. Sell 1x ATM call and 1x ATM put.\n      2. Hold to expiry (pure volatility play).\n    - **Strategy D: Iron Condor**\n      1. Sell 1x 95% put, buy 1x 90% put, sell 1x 105% call, buy 1x 110% call.\n      2. Widths: 5% OTM for wings.\n    - **Benchmark**: Compare against holding SPX or a static 60/40 portfolio.\n    - **Metrics**: Compute daily PNL, Sharpe ratio, max drawdown, and win rate.\n    ",
+    "\n    **Step 3: Realized Skewness Prediction Model**\n    Build a **linear model** to predict realized skewness (RS) using:\n    - **Predictors**:\n      1. Lagged RS (t-1 day).\n      2. Implied skewness (IS) at initiation.\n      3. VIX level and VIX term structure (e.g., VIX - VIX3M).\n      4. SPX lagged returns (1-day, 5-day).\n      5. Put/Call volume ratio (as a sentiment proxy).\n    - **Model**:\n      1. Run a rolling 30-day OLS regression: RS_t = \u03b1 + \u03b21*IS_t + \u03b22*RS_{t-1} + \u03b23*VIX_t + \u03b5_t.\n      2. Generate out-of-sample RS forecasts for each trading day.\n    ",
+    "\n    **Step 4: Conditional Trading Rules**\n    Modify static strategies based on RS forecasts:\n    - **Rule 1: Skewness-Based Entry**\n      - Enter **Strategy A (ITM call + short OTM)** only if predicted RS > 0 (expecting positive skewness).\n      - Enter **Strategy B (risk reversal)** only if predicted RS < 0 (betting on negative skewness).\n    - **Rule 2: Dynamic Moneyness Adjustment**\n      - For **ATM straddles**, widen strikes to 95%/105% if predicted RV > implied variance (overpriced volatility).\n    - **Rule 3: Early Exit**\n      - Close positions if intraday SPX moves exceed 1.5*implied volatility (IV) of the shortest wing.\n    ",
+    "\n    **Step 5: Transaction Cost and Slippage Adjustment**\n    - Assume **$0.50/contract** round-trip commission + **0.1% slippage** on SPX options.\n    - For delta-hedging, include **0.05% slippage** on SPX futures.\n    - Recompute PNL after costs to assess viability for retail traders.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Position Sizing**: Allocate 1% of capital per trade, scaled by option vega.\n    - **Stop-Loss**: Exit if daily loss exceeds 2% of capital.\n    - **Diversification**: Run 2\u20133 uncorrelated strategies (e.g., risk reversal + iron condor) simultaneously.\n    ",
+    "\n    **Step 7: Backtest and Validation**\n    - **Walk-Forward Testing**: Use 2016\u20132019 for training, 2020\u20132024 for testing.\n    - **Robustness Checks**:\n      1. Test during high/low VIX regimes.\n      2. Exclude earnings days or FOMC meetings.\n      3. Compare against buying/holding SPX.\n    - **Performance Attribution**: Decompose PNL into variance/skewness components using:\n      PNL \u2248 \u03b8 * (RV - IV\u00b2) + \u03c6 * (RS - IS),\n      where \u03b8 and \u03c6 are strategy sensitivities.\n    "
+  ],
+  "keywords": [
+    "0DTE options",
+    "realized skewness",
+    "variance risk premium",
+    "skewness risk premium",
+    "risk reversal",
+    "iron condor",
+    "ATM straddle",
+    "implied skewness",
+    "SPX options",
+    "delta-hedging",
+    "conditional trading rules",
+    "volatility arbitrage",
+    "short-dated options",
+    "predictive regression",
+    "static vs. dynamic strategies"
+  ],
+  "asset_classes": [
+    "options (SPX)",
+    "index futures (ES)",
+    "cash equities (SPX)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "0DTE SPX options chain (all strikes, bid/ask/mid prices)",
+    "SPX intraday 1-minute returns (for realized variance/skewness)",
+    "VIX and VIX term structure data",
+    "Risk-free rate (SOFR or Treasury yields)",
+    "SPX futures data (for delta-hedging)",
+    "Options implied volatility surface",
+    "Put/Call volume ratios (optional, for sentiment)"
+  ],
+  "limitations": "\n    1. **Transaction Costs**: 0DTE options have wide bid-ask spreads, which may erase profits for retail traders.\n    2. **Liquidity Risk**: ITM/OTM options may have low open interest, leading to slippage.\n    3. **Model Risk**: Realized skewness is difficult to predict; the OLS model may fail in regime shifts (e.g., COVID-19).\n    4. **Survivorship Bias**: SPX options data may exclude delisted strikes or adjust for corporate actions.\n    5. **Assumption of Static Holdings**: Intraday adjustments (e.g., delta-hedging) require high-frequency data and increase costs.\n    6. **Tail Risk**: Short volatility strategies (e.g., straddles) are exposed to gap moves at expiry.\n  ",
+  "confidence_score": "75%"
+}

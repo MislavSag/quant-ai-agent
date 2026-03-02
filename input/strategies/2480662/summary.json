@@ -1,0 +1,47 @@
+{
+  "title": "Trading Strategy Based on Earnings Announcement Timing Revisions (R-SCORE)",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the predictive power of earnings announcement timing revisions to generate alpha.\n    Firms that **advance** their earnings announcements (high R-SCORE) tend to report better earnings news and outperform,\n    while firms that **delay** (low R-SCORE) tend to report worse news and underperform.\n    The strategy involves:\n    1. **Categorizing firms** into 'advancers' (R-SCORE > threshold) and 'delayers' (R-SCORE < threshold) based on their earnings schedule revisions.\n    2. **Constructing a long-short portfolio**: Going long on advancers and short on delayers.\n    3. **Holding positions** for a defined period (e.g., 1 month or around the announcement date) to capture the return spread.\n    4. **Rebalancing weekly or monthly** based on new scheduling disclosures.\n\n    The strategy is grounded in empirical evidence showing:\n    - Advancers outperform delayers by **~2.6% per month** post-disclosure.\n    - Over **60% of the return spread** is realized in the **3-day window around the announcement**.\n    - The signal is orthogonal to traditional factors (e.g., Fama-French), yielding **four-factor alphas of 62\u2013138 bps/week**.\n    - The effect is robust across market caps, time periods, and controls for post-earnings announcement drift (PEAD).\n\n    **Key Insight**: The market underreacts to scheduling disclosures, allowing investors to profit from the predictable drift in returns and earnings surprises.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **earnings announcement dates** (both *unconfirmed* and *scheduled*) for all firms in the universe.\n      - *Source*: Use QuantConnect's built-in `EarningsCalendar` dataset or a vendor like Wall Street Horizon (if available).\n      - *Fields required*:\n        - Firm identifier (e.g., ticker or PERMNO).\n        - Unconfirmed announcement date (initial estimate).\n        - Scheduled announcement date (revised date).\n        - Scheduling disclosure date (when the revision is announced).\n    - Collect **daily price/return data** for all firms (for portfolio construction).\n    - Collect **option data** (if implementing the volatility-timing variant):\n      - Implied volatility, option prices, and expiration dates for at-the-money (ATM) calls/puts.\n    - Filter the sample to include only revisions where:\n      - The absolute revision (`|REV|`) is **\u2265 2 trading days** (to ensure signal strength).\n      - The scheduling disclosure occurs **at least 2 weeks before the announcement** (to allow time to trade).\n    ",
+    "\n    **Step 2: Calculate R-SCORE for Each Firm-Quarter**\n    - For each firm-quarter, compute the **calendar revision (REV)**:\n      - `REV = Scheduled Announcement Date - Unconfirmed Announcement Date`\n        (in trading days; positive = advance, negative = delay).\n    - Normalize `REV` into an **R-SCORE** (0 to 1 scale):\n      - `R-SCORE = (REV - min(REV)) / (max(REV) - min(REV))` across all firms in the sample.\n      - *Alternative*: Use raw `REV` and classify firms into terciles/quintiles.\n    - Classify firms:\n      - **Advancers**: R-SCORE > 0.7 (or top tercile of `REV`).\n      - **Delayers**: R-SCORE < 0.3 (or bottom tercile of `REV`).\n      - *Exclude* middle firms (0.3 \u2264 R-SCORE \u2264 0.7) to focus on extreme signals.\n    ",
+    "\n    **Step 3: Construct Long-Short Portfolio (Equity Leg)**\n    - **Entry Timing**: On the **scheduling disclosure date** (when `REV` is announced), or the following trading day.\n    - **Portfolio Weights**:\n      - **Long Leg**: Equally weight (or value-weight) all advancers.\n      - **Short Leg**: Equally weight (or value-weight) all delayers.\n      - *Ensure dollar-neutrality*: Scale positions so the total long exposure equals the total short exposure.\n    - **Holding Period**:\n      - **Primary Variant**: Hold for **1 month** (21 trading days) post-disclosure.\n      - **Event-Driven Variant**: Hold only for the **3-day window around the announcement date** (day -1 to day +1).\n    - **Rebalancing**: Weekly or monthly, based on new scheduling disclosures.\n    ",
+    "\n    **Step 4: Risk Management and Controls**\n    - **Liquidity Filter**: Exclude firms with:\n      - Average daily dollar volume < $1M (or other threshold).\n      - Price < $5 (to avoid low-priced stocks).\n    - **Sector Neutrality**: Ensure the long and short legs have matching sector exposures (e.g., using sector ETFs or stratification).\n    - **Market Neutrality**: Hedge market exposure with a futures contract or market ETF (e.g., SPY).\n    - **Transaction Costs**: Assume **10 bps slippage** per trade (adjust based on backtest).\n    ",
+    "\n    **Step 5: Optional Volatility-Timing Strategy (Options Leg)**\n    - For firms with options data:\n      - **Directional Trades**:\n        - Buy **ATM calls** for high R-SCORE firms (advancers).\n        - Buy **ATM puts** for low R-SCORE firms (delayers).\n        - Hold until the announcement date or option expiration.\n      - **Volatility Trades**:\n        - For 'Advanced into' options (announcement moved into the option's life):\n          - Go long **straddles** (buy ATM call + ATM put) to profit from expected volatility increase.\n        - For 'Postponed out of' options (announcement moved out of the option's life):\n          - Go short **straddles** (sell ATM call + ATM put) to profit from volatility collapse.\n      - **Delta-Hedging**: Rebalance daily to maintain delta neutrality.\n    ",
+    "\n    **Step 6: Backtesting and Performance Evaluation**\n    - **Metrics to Track**:\n      - Gross and net returns (after transaction costs).\n      - Four-factor alpha (market, size, value, momentum).\n      - Win rate and profit/loss asymmetry.\n      - Concentration of returns around announcement dates.\n    - **Robustness Checks**:\n      - Test across different R-SCORE thresholds (e.g., top/bottom 20% vs. 30%).\n      - Test with value-weighted vs. equal-weighted portfolios.\n      - Exclude microcaps or illiquid stocks.\n    - **Benchmark**: Compare to a naive long-only portfolio or the market.\n    ",
+    "\n    **Step 7: Execution in QuantConnect**\n    - **Data Setup**:\n      - Use `AddData<EarningsCalendar>()` to access announcement dates.\n      - Use `AddEquity()` for stock data and `AddOption()` for options (if applicable).\n    - **Algorithm Logic**:\n      1. On each trading day, check for new scheduling disclosures (changes in `EarningsCalendar`).\n      2. For each disclosure, calculate `REV` and `R-SCORE`.\n      3. Classify firms into advancers/delayers and update the portfolio.\n      4. Liquidate positions after the holding period or announcement date.\n    - **Example Pseudocode**:\n      - Filter universe to firms with `|REV| \u2265 2`.\n      - Rank firms by `R-SCORE` and select top/bottom decile.\n      - Allocate capital equally to long/short legs.\n      - Rebalance weekly, ensuring dollar neutrality.\n    "
+  ],
+  "keywords": [
+    "earnings announcement timing",
+    "R-SCORE",
+    "calendar revision (REV)",
+    "advancers vs. delayers",
+    "long-short equity",
+    "event-driven strategy",
+    "post-earnings announcement drift (PEAD)",
+    "volatility timing",
+    "options straddle",
+    "delta-neutral",
+    "scheduling disclosures",
+    "four-factor alpha",
+    "market underreaction",
+    "earnings surprises",
+    "cross-sectional ranking"
+  ],
+  "asset_classes": [
+    "equities",
+    "options"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "historical earnings announcement dates (unconfirmed and scheduled)",
+    "scheduling disclosure dates",
+    "daily price/return data for equities",
+    "option chain data (for volatility-timing variant)",
+    "implied volatility data (for options)",
+    "sector classification data (for neutrality)",
+    "liquidity filters (volume, price)"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires high-quality earnings calendar data with revision histories (may not be available in all regions or for all firms).\n    - **Liquidity Constraints**: Small-cap or illiquid stocks may have high transaction costs or slippage.\n    - **Announcement Timing Risk**: Firms may change announcement dates again after the initial disclosure.\n    - **Short-Selling Costs**: Delayers may be hard-to-borrow, increasing costs.\n    - **Options Limitations**: The volatility-timing strategy requires liquid options markets, which may not exist for all firms.\n    - **Market Impact**: Large positions in small-cap advancers/delayers could move prices.\n    - **Regulatory Risks**: Trading on material non-public information (if disclosures are not widely disseminated).\n    - **Backtest Overfitting**: The strategy's performance may depend on the specific R-SCORE thresholds or holding periods chosen.\n  ",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,46 @@
+{
+  "title": "COVID-19-Driven Volatility Forecasting for Currency Pairs: A GARCH(1,1) Approach to Trading and Risk Management",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the empirical finding that daily COVID-19 case/death counts are statistically significant predictors of exchange-rate volatility for major USD-denominated currency pairs (USD/EUR, USD/Yuan, USD/GBP). The core idea is to use a **GARCH(1,1) model with COVID-19 metrics as exogenous regressors** to forecast next-day conditional volatility. The forecasted volatility is then used to:\n    1. **Dynamic Position Sizing**: Adjust trade sizes or leverage based on predicted volatility (e.g., reduce exposure during high-volatility periods).\n    2. **Options Mispricing Arbitrage**: Compare GARCH-forecasted volatility to implied volatility in currency options to identify over/under-priced contracts.\n    3. **Volatility-Timed Hedging**: Increase hedge ratios (e.g., via futures or forwards) when forecasted volatility spikes, reducing tail risk.\n    4. **Mean-Reversion Volatility Trading**: Exploit the mean-reverting property of GARCH by taking long/short positions in volatility instruments (e.g., VIX-like products for FX) when volatility deviates from its long-term mean.\n\n    The strategy is **currency-pair specific**:\n    - For **USD/EUR**, use **total COVID-19 cases** as the exogenous regressor.\n    - For **USD/Yuan and USD/GBP**, use **total COVID-19 deaths**.\n    The model\u2019s performance is validated using MAE, RMSE, and Theil statistics, ensuring robustness for trading applications.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Price Data**: Obtain daily closing prices for the target currency pairs (USD/EUR, USD/Yuan, USD/GBP) from a free or paid source (e.g., QuantConnect\u2019s FX data, OANDA, or Dukascopy).\n    - **COVID-19 Data**: Download daily global COVID-19 case/death counts from a reliable source (e.g., Johns Hopkins University, Our World in Data, or WHO). Ensure the data is aligned with the FX data by date.\n    - **Options Data (Optional)**: For options arbitrage, collect daily implied volatility surfaces for currency options (e.g., from CME or ICE). If unavailable, skip the options arbitrage component.\n    - **Preprocessing**:\n      - Calculate daily log returns for each currency pair: *r_t = ln(P_t / P_{t-1})*.\n      - Compute first-differenced COVID-19 metrics (cases or deaths) to ensure stationarity: *\u0394Cases_t = Cases_t - Cases_{t-1}*.\n      - Align all datasets to the same time zone (e.g., UTC) and handle missing values via linear interpolation or forward-filling.\n    ",
+    "\n    **Step 2: Model Estimation (GARCH(1,1) with Exogenous Regressors)**\n    - For each currency pair, estimate a **GARCH(1,1)-in-Mean** model where the conditional variance *\u03c3\u00b2_t* is modeled as:\n      *\u03c3\u00b2_t = \u03c9 + \u03b1 * \u03b5\u00b2_{t-1} + \u03b2 * \u03c3\u00b2_{t-1} + \u03b3 * COVID_t*,\n      where:\n      - *\u03b5\u00b2_{t-1}* is the squared residual from the mean equation (e.g., AR(1) for returns).\n      - *COVID_t* is the first-differenced COVID-19 metric (cases for USD/EUR, deaths for others).\n      - *\u03c9, \u03b1, \u03b2, \u03b3* are parameters to estimate via maximum likelihood.\n    - **Software**: Use QuantConnect\u2019s `GARCH` class (if available) or implement the model using Python\u2019s `arch` library (e.g., `arch_model` with `xreg` for exogenous variables). For QuantConnect, approximate GARCH via a rolling window of historical volatility with COVID-19 weights.\n    - **Rolling Window**: Re-estimate the model daily using a 30-day lookback window to adapt to changing COVID-19 dynamics.\n    ",
+    "\n    **Step 3: Volatility Forecasting**\n    - Generate a **1-day-ahead conditional volatility forecast** (*\u03c3\u00b2_{t+1}*) for each currency pair using the estimated GARCH model.\n    - **Normalization**: Compute the forecasted volatility as the square root of the conditional variance: *\u03c3_{t+1} = sqrt(\u03c3\u00b2_{t+1})*.\n    - **Benchmark Comparison**: Compare *\u03c3_{t+1}* to its 30-day rolling average to identify high/low volatility regimes.\n    ",
+    "\n    **Step 4: Trading Signals Generation**\n    - **Signal 1: Volatility-Adjusted Position Sizing**\n      - Calculate a **target position size** for each currency pair as:\n        *Position Size = (Base Capital) * (Target Volatility / Forecasted Volatility)*,\n        where *Target Volatility* is a user-defined threshold (e.g., 10th percentile of historical volatility).\n      - Reduce position sizes when forecasted volatility > historical average + 1 standard deviation.\n      - Increase position sizes when forecasted volatility < historical average - 1 standard deviation.\n    - **Signal 2: Options Arbitrage (If Data Available)**\n      - Compute the **implied volatility (IV)** of at-the-money currency options.\n      - If *Forecasted Volatility > IV + 1.5%*, sell options (or buy variance swaps).\n      - If *Forecasted Volatility < IV - 1.5%*, buy options (or sell variance swaps).\n    - **Signal 3: Volatility-Timed Hedging**\n      - For a portfolio with FX exposure, set a **hedge ratio** as:\n        *Hedge Ratio = min(1, Forecasted Volatility / Historical 90th Percentile Volatility)*.\n      - Hedge via FX forwards or futures when the ratio exceeds 0.7 (adjustable).\n    - **Signal 4: Mean-Reversion Volatility Trading (Advanced)**\n      - For FX volatility indices (e.g., JPMorgan\u2019s FXVIX), go long when forecasted volatility is below its 20-day mean and short when above.\n      - Exit trades when volatility reverts to the mean or after 5 days.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Stop-Loss**: Set a 2% daily loss limit per currency pair.\n    - **Leverage Cap**: Limit leverage to 2x the account equity.\n    - **COVID-19 Threshold Filter**: Suspend trading if daily COVID-19 cases/deaths exceed a 95th percentile historical threshold (indicating extreme uncertainty).\n    - **Backtest Validation**: Ensure the strategy\u2019s Sharpe ratio > 1.0 and maximum drawdown < 20% in out-of-sample tests.\n    ",
+    "\n    **Step 6: Execution**\n    - **Spot FX Trades**: Execute via a brokerage API (e.g., OANDA or Interactive Brokers) using the volatility-adjusted position sizes.\n    - **Options Trades**: Trade currency options on CME or via synthetic replication (delta-hedging with spot FX).\n    - **Hedging**: Use FX futures (e.g., /6E for EUR/USD) or rolling spot contracts for hedging.\n    - **Rebalancing**: Update positions daily at market open (e.g., 17:00 EST for FX markets).\n    ",
+    "\n    **Step 7: Performance Monitoring**\n    - Track **realized vs. forecasted volatility** to assess model accuracy (update \u03b3 if COVID-19\u2019s predictive power decays post-pandemic).\n    - Monitor **PnL attribution** by signal type (e.g., separate reports for position sizing vs. options arbitrage).\n    - **Model Recalibration**: Re-estimate GARCH parameters monthly or when COVID-19 data trends shift (e.g., new variants).\n    "
+  ],
+  "keywords": [
+    "GARCH(1,1)",
+    "volatility forecasting",
+    "COVID-19 exogenous regressors",
+    "FX options arbitrage",
+    "volatility-timed hedging",
+    "mean-reversion volatility",
+    "position sizing",
+    "rolling window estimation",
+    "currency pairs",
+    "implied volatility",
+    "MAE/RMSE optimization",
+    "stationary time series",
+    "event-driven trading",
+    "dynamic risk management"
+  ],
+  "asset_classes": [
+    "forex (spot)",
+    "forex options",
+    "forex futures",
+    "volatility indices (synthetic)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily FX closing prices (USD/EUR, USD/Yuan, USD/GBP)",
+    "daily COVID-19 cases and deaths (global or country-specific)",
+    "FX options implied volatility (optional for arbitrage)",
+    "historical volatility surfaces (for benchmarking)",
+    "FX futures data (for hedging, e.g., /6E, /6B, /6J)"
+  ],
+  "limitations": "\n    - **Data Latency**: COVID-19 data may be revised or delayed, leading to forecast errors.\n    - **Regime Dependence**: The strategy\u2019s efficacy may decline post-pandemic if COVID-19\u2019s impact on volatility weakens.\n    - **Transaction Costs**: Frequent rebalancing (daily) may erode profits in low-volatility environments.\n    - **Model Risk**: GARCH(1,1) assumes normality of returns; fat tails in FX markets may require adjustments (e.g., Student\u2019s t-distribution).\n    - **Liquidity Constraints**: Options arbitrage is limited to liquid currency pairs (e.g., EUR/USD).\n    - **Backtest Overfitting**: Optimizing COVID-19 thresholds on historical data may not generalize to future pandemics.\n  ",
+  "confidence_score": "80%"
+}

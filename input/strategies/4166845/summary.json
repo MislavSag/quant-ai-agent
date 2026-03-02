@@ -1,0 +1,49 @@
+{
+  "title": "Momentum-Based Tactical Asset Allocation Strategies (BAA, PAA, VAA, DAA, and Variants)",
+  "relevant": true,
+  "summary": "\n    This paper describes a family of **momentum-based tactical asset allocation strategies** that dynamically switch between offensive (risk-on) and defensive (risk-off) asset universes based on **relative momentum**, **absolute momentum**, and **breadth-momentum rules**. The core idea is to blend:\n    1. **Slow relative momentum (e.g., 12-month SMA)** to rank and select top-performing assets within offensive/defensive universes.\n    2. **Fast absolute momentum (e.g., 13612W, a weighted average of 1-, 3-, 6-, and 12-month returns)** to gauge trend strength and trigger defensive shifts.\n    3. **Breadth-momentum rules** to determine the defensive allocation weight based on the fraction of 'bad' assets (e.g., negative momentum) in a protective 'canary' universe.\n    4. **Monthly rebalancing** to maintain alignment with momentum signals.\n\n    The strategies are designed to:\n    - Capture upside during bull markets via top-ranked offensive assets.\n    - Protect against drawdowns by shifting to defensive assets (e.g., bonds, cash) when momentum weakens.\n    - Use a 'canary' universe (e.g., SPY, VWO, BND) to detect early signs of market stress, triggering preemptive defensive shifts.\n    - Dynamically adjust the defensive allocation proportionally to the number of underperforming assets (breadth rule).\n\n    Variants like **BAA-G12**, **BAA-G4**, **PAA-G12**, and **VAA** differ in:\n    - The size and composition of offensive/defensive universes (e.g., 12 global ETFs vs. 4 core assets).\n    - The number of top assets selected (e.g., Top 6 vs. Top 1).\n    - The strictness of the breadth-momentum rule (e.g., switch to 100% defensive if 6/12 canary assets are 'bad' vs. 1/4).\n    - The inclusion of additional filters (e.g., absolute momentum for defensive assets in BAA-G12).\n\n    Empirical results show these strategies achieve **higher risk-adjusted returns (Sharpe ratio)** and **lower drawdowns** compared to traditional 60/40 portfolios, with turnover typically ranging from 400-600% annually due to monthly rebalancing.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define Asset Universes**\n    Select the offensive, defensive, and protective ('canary') universes based on the strategy variant. Example for **BAA-G12**:\n    - **Offensive Universe (12 ETFs)**: SPY (US equities), QQQ (US tech), VEA (developed ex-US), VWO (emerging markets), BND (total bond), IEF (7-10Y treasuries), LQD (investment-grade corporates), HYG (high-yield corporates), TIP (inflation-linked bonds), DBC (commodities), RWX (global real estate), EWJ (Japan).\n    - **Defensive Universe (7 ETFs)**: BIL (1-3M treasuries), IEF, LQD, TIP, DBC, plus 2 others (e.g., SHY, TLH). Exclude HYG.\n    - **Protective ('Canary') Universe (4 ETFs)**: SPY, VWO, VEA, BND.\n    For **BAA-G4**, simplify to 4 offensive assets: QQQ, VEA, VWO, BND.\n    ",
+    "\n    **Step 2: Calculate Momentum Metrics**\n    Compute the following for each asset at the end of every month:\n    - **Relative Momentum (SMA12)**:\n      1. For each asset, calculate its **12-month simple moving average (SMA) of total returns** (price return + dividends).\n      2. Compute the **current price / SMA(12) - 1** to get the relative momentum score.\n      3. Rank assets in the offensive/defensive universes by this score (highest = best).\n    - **Absolute Momentum (13612W)**:\n      1. For each asset, calculate its **total return over 1-, 3-, 6-, and 12-month lookback windows**.\n      2. Apply weights to each window: 12 (for 1-month), 4 (3-month), 2 (6-month), 1 (12-month).\n      3. Compute the **weighted average return**: (12 * R1 + 4 * R3 + 2 * R6 + 1 * R12) / (12 + 4 + 2 + 1).\n      4. If the weighted average is **negative**, the asset has 'bad' absolute momentum.\n    ",
+    "\n    **Step 3: Apply Selection Rules**\n    - **Offensive Selection**:\n      1. Rank all offensive universe assets by **relative momentum (SMA12)**.\n      2. Select the **top N assets** (e.g., N=6 for BAA-G12, N=1 for BAA-G4).\n    - **Defensive Selection**:\n      1. Rank all defensive universe assets by **relative momentum (SMA12)**.\n      2. For **BAA-G12**, additionally require that the asset's **absolute momentum (13612W) > 0**. If not, replace it with BIL.\n      3. Select the **top M assets** (e.g., M=3 for BAA-G12, M=1 for PAA-G12).\n    ",
+    "\n    **Step 4: Determine Defensive Allocation Weight**\n    Use the **breadth-momentum rule** to calculate the fraction of the portfolio allocated to defensive assets:\n    - For **BAA-G12/PAA-G12**:\n      1. Count the number of 'bad' assets in the **protective (canary) universe** (e.g., 4 assets: SPY, VWO, VEA, BND).\n      2. An asset is 'bad' if its **absolute momentum (13612W) < 0**.\n      3. Calculate the **defensive weight** as: (number of bad canary assets) / (total canary assets).\n      4. Example: If 2/4 canary assets are bad, allocate **50% to defensive assets** and 50% to offensive assets.\n    - For **BAA-G4**:\n      1. Use a stricter rule: if **any** canary asset is bad (1/4), switch to **100% defensive**.\n    ",
+    "\n    **Step 5: Construct the Portfolio**\n    - Allocate the **defensive weight** (from Step 4) to the **top M defensive assets** (equal-weighted).\n    - Allocate the **offensive weight** (1 - defensive weight) to the **top N offensive assets** (equal-weighted).\n    - Example for BAA-G12 with 50% defensive weight:\n      - 50% \u2192 Equal-weighted in top 3 defensive assets (e.g., IEF, LQD, TIP).\n      - 50% \u2192 Equal-weighted in top 6 offensive assets (e.g., SPY, QQQ, VEA, VWO, DBC, RWX).\n    ",
+    "\n    **Step 6: Rebalance Monthly**\n    - At the end of each month:\n      1. Recalculate all momentum metrics (SMA12, 13612W) using the latest data.\n      2. Re-run selection rules (Steps 3-5) to update the offensive/defensive assets and weights.\n      3. Adjust the portfolio to match the new targets, selling underperforming assets and buying top-ranked ones.\n    ",
+    "\n    **Step 7: Handle Edge Cases**\n    - If **all offensive assets** have negative absolute momentum (13612W), force 100% defensive allocation.\n    - If **no defensive assets** meet the absolute momentum filter (for BAA-G12), default to BIL (cash proxy).\n    - For assets with missing data (e.g., new ETFs), exclude them from the universe until 12 months of history are available.\n    ",
+    "\n    **Step 8: Backtest and Optimize (Optional)**\n    - Test robustness by varying:\n      - Momentum lookback windows (e.g., SMA(6) vs. SMA(12)).\n      - Number of top assets selected (e.g., Top 3 vs. Top 6).\n      - Breadth-momentum thresholds (e.g., switch at 1 bad canary vs. 2).\n    - Compare risk-adjusted returns (Sharpe ratio, max drawdown) to select the variant (e.g., BAA-G4 for aggression, BAA-G12/T6 for balance).\n    "
+  ],
+  "keywords": [
+    "tactical asset allocation",
+    "momentum investing",
+    "relative momentum",
+    "absolute momentum",
+    "breadth momentum",
+    "canary universe",
+    "defensive assets",
+    "SMA12",
+    "13612W",
+    "monthly rebalancing",
+    "risk parity",
+    "drawdown protection",
+    "ETF rotation",
+    "trend following",
+    "Sharpe ratio optimization"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "commodities",
+    "REITs",
+    "ETFs",
+    "global markets"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly total return data (price + dividends) for all ETFs in the universes",
+    "12+ months of historical data for SMA12 calculations",
+    "dividend/adjustment data to compute total returns",
+    "benchmark data (e.g., 60/40 portfolio) for performance comparison"
+  ],
+  "limitations": "\n    - **Look-ahead bias risk**: Ensure momentum calculations use only data available at the time of decision (e.g., month-end close prices).\n    - **Survivorship bias**: Historical tests may exclude delisted ETFs; use a survivorship-bias-free dataset if possible.\n    - **Transaction costs**: High turnover (~500% annually) may erode returns in live trading; account for bid-ask spreads and commissions.\n    - **Tax efficiency**: Frequent rebalancing can generate taxable events in non-retirement accounts.\n    - **Universes are static**: The paper assumes fixed universes; in practice, ETFs may change or new ones may emerge.\n    - **No leverage**: Strategies are long-only; leverage could amplify returns but also risks.\n    - **Monthly rebalancing**: May miss intramonth trends or react slowly to sudden crashes.\n    - **Bond market assumptions**: Defensive universes rely on bonds performing well during equity drawdowns, which may not hold in all regimes (e.g., 2022).\n  ",
+  "confidence_score": "95%"
+}

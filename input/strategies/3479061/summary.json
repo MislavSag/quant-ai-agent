@@ -1,0 +1,41 @@
+{
+  "title": "Volatility Forecasting for Trading Strategies Using Parkinson Estimator and ARIMA Models",
+  "relevant": true,
+  "summary": "\n    This study evaluates five volatility estimators (close-to-close, Parkinson, Garman-Klass, Roger-Satchell, and Yang-Zhang) for forecasting the volatility of the CNX Nifty Index using ARIMA time-series models. The Parkinson estimator was identified as the most **efficient** (lowest Mean Absolute Difference and Mean Square Error), while the Yang-Zhang estimator was the most **precise** (lowest bias). The strategy leverages these findings to:\n    1. **Forecast volatility** using the Parkinson estimator and ARIMA models, which outperformed classical methods.\n    2. **Trade volatility-sensitive instruments** (e.g., options, straddles, or index futures) based on predicted volatility regimes (high/low).\n    3. **Implement mean-reversion or momentum strategies** by comparing forecasted volatility to historical averages or recent trends.\n\n    Key insights for implementation:\n    - **Parkinson estimator** is calculated using high/low prices: **\u03c3_Parkinson = sqrt( (1/(4*ln(2)) ) * \u03a3(ln(High_t/Low_t))^2 )** over a rolling window.\n    - **ARIMA(p,d,q)** models are fitted to the estimated volatility series to generate forecasts. The paper suggests using **3 months of past data for 2\u20137 day forecasts** and **6 months for 1-day forecasts**.\n    - Trading signals are derived from deviations between forecasted volatility and a long-term mean (e.g., z-score > 1.5 for high volatility, < -1.5 for low volatility).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - Obtain **daily high, low, open, and close prices** for the CNX Nifty Index (or another target asset).\n    - Calculate **log returns** for each day: *Return_t = ln(Close_t / Close_{t-1})*.\n    - Ensure no missing values; forward-fill or interpolate if necessary.\n    ",
+    "\n    **Step 2: Compute Volatility Estimators**\n    For each day *t* in a rolling window (e.g., 20\u201360 days):\n    - **Parkinson Estimator**:\n      1. Compute daily range: *Range_t = ln(High_t / Low_t)*.\n      2. Square the range and sum over the window: *\u03a3(Range_t)^2*.\n      3. Annualize: *\u03c3_Parkinson = sqrt( (1/(4*ln(2)*N)) * \u03a3(Range_t)^2 )*, where *N* = window size.\n    - (Optional) Compute **Yang-Zhang estimator** for comparison:\n      1. *\u03c3_YZ = sqrt(\u03c3_O^2 + k*\u03c3_C^2 + (1-k)*\u03c3_RS^2)*, where:\n         - *\u03c3_O* = overnight volatility (open-to-close),\n         - *\u03c3_C* = close-to-close volatility,\n         - *\u03c3_RS* = Roger-Satchell estimator,\n         - *k* = 0.34/1.34 (weighting factor).\n    ",
+    "\n    **Step 3: Fit ARIMA Model to Parkinson Volatility**\n    - Test the Parkinson volatility series for stationarity using the **Augmented Dickey-Fuller (ADF) test**. Differentiate (*d*) if non-stationary.\n    - Use **auto-arima** (or grid search) to select optimal *p* (AR terms) and *q* (MA terms) parameters. Example: ARIMA(1,1,1).\n    - Split data into **training (70%) and testing (30%) sets**. Fit the model on the training set.\n    - Forecast volatility for the next *N* days (e.g., 5 days ahead) using the testing set.\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    - Calculate a **rolling mean (\u03bc) and standard deviation (\u03c3)** of historical Parkinson volatility (e.g., 60-day lookback).\n    - Compute **z-scores** for forecasted volatility: *z = (Forecasted_\u03c3 - \u03bc) / \u03c3*.\n    - **Signal Rules**:\n      - **Long Volatility (Buy Options/Straddles)**: If *z > 1.5* (forecasted volatility > 1.5\u03c3 above mean).\n      - **Short Volatility (Sell Options/Write Strangles)**: If *z < -1.5* (forecasted volatility < 1.5\u03c3 below mean).\n      - **Neutral**: If *-1.5 \u2264 z \u2264 1.5*.\n    - (Alternative) Use **volatility ratio**: Go long if *Forecasted_\u03c3 / Historical_\u03c3 > 1.2*, short if < 0.8.\n    ",
+    "\n    **Step 5: Backtest the Strategy**\n    - Simulate trades using **Nifty Options** (e.g., ATM straddles) or **Nifty Futures** with volatility-based position sizing.\n    - **Entry/Exit Rules**:\n      - Enter trade at market open on signal day.\n      - Exit after *N* days (e.g., 5 days) or when *z-score* reverts to neutral.\n    - Account for **transaction costs** (e.g., 0.1% per trade) and **slippage**.\n    - Evaluate performance using **Sharpe ratio, max drawdown, and win rate**.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Position Sizing**: Allocate 1\u20132% of capital per trade, scaled by volatility (e.g., inverse to forecasted \u03c3).\n    - **Stop-Loss**: Exit if forecasted volatility deviates >2\u03c3 from entry-level volatility.\n    - **Portfolio Diversification**: Combine with unrelated strategies (e.g., trend-following) to reduce volatility clustering risk.\n    ",
+    "\n    **Step 7: Optimization and Validation**\n    - Optimize ARIMA parameters (*p,d,q*) and volatility window sizes using **walk-forward analysis**.\n    - Validate on **out-of-sample data** (e.g., post-2020 market regimes).\n    - Compare performance against a **benchmark** (e.g., buy-and-hold Nifty Index).\n    "
+  ],
+  "keywords": [
+    "volatility forecasting",
+    "Parkinson estimator",
+    "ARIMA model",
+    "mean reversion",
+    "options trading",
+    "CNX Nifty Index",
+    "z-score",
+    "high-low range",
+    "Yang-Zhang estimator",
+    "straddle strategy",
+    "volatility clustering",
+    "time-series analysis"
+  ],
+  "asset_classes": [
+    "index options",
+    "index futures",
+    "equities (volatility ETFs)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily high/low/open/close prices",
+    "historical volatility data (for backtesting)",
+    "options chain data (if trading derivatives)"
+  ],
+  "limitations": "\n    - **ARIMA Assumptions**: Requires stationary data; may fail during structural breaks (e.g., COVID-19 crash).\n    - **Estimator Sensitivity**: Parkinson estimator assumes no overnight jumps; may underestimate volatility in gap-prone markets.\n    - **Transaction Costs**: Frequent rebalancing (e.g., weekly) may erode profits in low-volatility regimes.\n    - **Regime Dependency**: Performance may vary in trending vs. mean-reverting markets.\n    - **Data Availability**: Requires high-quality intraday data for Yang-Zhang estimator (if used).\n  ",
+  "confidence_score": "82%"
+}

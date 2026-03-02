@@ -1,0 +1,45 @@
+{
+  "title": "Trading US Treasury Bonds Using Monetary Policy Uncertainty (MPU) and Yield Curve Factors",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the predictive power of the **Monetary Policy Uncertainty (MPU) index** and established bond risk premium predictors (the **CP factor** from Cochrane & Piazzesi and the **LN factor** from Ludvigson & Ng) to forecast monthly excess returns of US Treasury bonds (6-month to 5-year maturities).\n    The core idea is that **high MPU signals higher expected bond risk premiums**, and combining MPU with CP/LN factors improves out-of-sample forecast accuracy. The strategy involves:\n    1. **Generating forecasts** for monthly Treasury excess returns using a predictive regression model with MPU, CP, and LN as covariates.\n    2. **Trading directionally** (long/short) based on the sign and magnitude of the forecasted excess return.\n    3. **Rebalancing monthly** to align with updated forecasts.\n    4. **State-dependent adjustments** (optional): Increasing allocation to MPU-driven signals during recessions (where LN performs better) and to CP-driven signals during expansions (where CP performs better).\n\n    Empirical results suggest that a **1-standard-deviation increase in MPU predicts a 3\u201313 bps increase in monthly excess returns**, and combining MPU with CP/LN improves out-of-sample R\u00b2 by 1.2%\u20138.5% across maturities. The strategy is most effective at the **short end of the yield curve (6M\u20132Y)**, where MPU\u2019s predictive power is strongest.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    Gather the following monthly time series data (1990\u2013present, or as available):\n    - **US Treasury bond prices/maturities**: Nominal prices for 6M, 1Y, 2Y, and 5Y bonds (e.g., from FRED or Bloomberg). Calculate excess returns as:\n      *rx(n)\u209c = log(P(n)\u209c\u208a\u2081) - log(P(n)\u209c) - (y\u209c / 12)*,\n      where *P(n)\u209c* is the price of an *n*-year bond at time *t*, and *y\u209c* is the risk-free rate (e.g., 3M Treasury yield).\n    - **MPU index**: Monetary Policy Uncertainty index from Baker, Bloom, and Davis (available at [policyuncertainty.com](https://www.policyuncertainty.com/)).\n    - **CP factor**: Cochrane-Piazzesi factor, constructed as the spread between the 3-year forward rate and the average of 1-year and 5-year forward rates (derived from Treasury yields).\n    - **LN factor**: Ludvigson-Ng macro factor, approximated using the first principal component of 132 macroeconomic variables (or a simplified proxy like the Chicago Fed National Activity Index).\n    - **NBER recession dates**: To implement state-dependent weighting (optional).\n    ",
+    "\n    **Step 2: Predictive Regression Model**\n    Estimate the following rolling-window (e.g., 60-month lookback) predictive regression for each bond maturity *n*:\n    *rx(n)\u209c\u208a\u2081 = \u03b1(n) + \u03b2\u2081(n) * MPU\u209c + \u03b2\u2082(n) * CP\u209c + \u03b2\u2083(n) * LN\u209c + \u03b5\u209c\u208a\u2081*.\n    - Use **ordinary least squares (OLS)** to estimate coefficients *\u03b1, \u03b2\u2081, \u03b2\u2082, \u03b2\u2083*.\n    - Re-estimate the model monthly with an expanding or rolling window.\n    - (Optional) For state-dependent predictability, split the sample into NBER expansion/recession periods and estimate separate coefficients for each regime.\n    ",
+    "\n    **Step 3: Generate Forecasts**\n    For each bond maturity *n* at time *t*:\n    - Compute the **forecasted excess return** as:\n      *rx\u0302(n)\u209c\u208a\u2081 = \u03b1\u0302(n) + \u03b2\u0302\u2081(n) * MPU\u209c + \u03b2\u0302\u2082(n) * CP\u209c + \u03b2\u0302\u2083(n) * LN\u209c*.\n    - Normalize the forecast by its historical standard deviation (to account for volatility clustering):\n      *z-score = rx\u0302(n)\u209c\u208a\u2081 / \u03c3[rx(n)]*,\n      where *\u03c3[rx(n)]* is the rolling 60-month standard deviation of *rx(n)*.\n    ",
+    "\n    **Step 4: Trading Rule**\n    For each bond maturity *n*:\n    - **Position sizing**: Allocate capital proportionally to the z-score of the forecasted excess return. For example:\n      - If *z-score > 1*: Go long 100% of capital in the *n*-year bond.\n      - If *z-score < -1*: Go short 100% of capital (or avoid if shorting is constrained).\n      - If *-1 \u2264 z-score \u2264 1*: Stay flat or allocate 50% long.\n    - **Portfolio construction** (optional): Combine forecasts across maturities (e.g., 6M, 1Y, 2Y) using equal weights or volatility targeting.\n    - **State-dependent adjustment** (optional): During NBER recessions, increase weight on MPU/LN signals; during expansions, increase weight on CP signals.\n    ",
+    "\n    **Step 5: Execution and Rebalancing**\n    - **Trade execution**: At the start of each month, adjust bond holdings to match the target allocation based on the latest forecasts.\n    - **Transaction costs**: Assume 1\u20132 bps per trade (adjust for slippage if backtesting).\n    - **Rebalancing**: Monthly, aligned with the release of new MPU/CP/LN data (typically lagged by ~1 month).\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Volatility targeting**: Scale positions inversely to the rolling 60-month volatility of excess returns.\n    - **Drawdown controls**: Reduce position sizes if the strategy\u2019s rolling 12-month drawdown exceeds 10%.\n    - **Diversification**: Combine with other fixed-income strategies (e.g., carry, momentum) to reduce reliance on MPU/CP/LN.\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - **In-sample test**: 1990\u20132010 to estimate coefficients.\n    - **Out-of-sample test**: 2010\u2013present to validate predictive power.\n    - **Performance metrics**: Annualized return, Sharpe ratio, max drawdown, and R\u00b2 out-of-sample.\n    - **Benchmark comparison**: Compare against a buy-and-hold Treasury portfolio and the EH (historical average) benchmark.\n    "
+  ],
+  "keywords": [
+    "Monetary Policy Uncertainty (MPU)",
+    "Treasury bond risk premium",
+    "yield curve factors",
+    "CP factor (Cochrane-Piazzesi)",
+    "LN factor (Ludvigson-Ng)",
+    "predictive regression",
+    "excess returns",
+    "state-dependent predictability",
+    "NBER recession/expansion",
+    "rolling OLS",
+    "volatility targeting",
+    "fixed-income trading",
+    "macro-driven strategies",
+    "out-of-sample R\u00b2"
+  ],
+  "asset_classes": [
+    "government bonds",
+    "US Treasuries"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly US Treasury bond prices (6M, 1Y, 2Y, 5Y maturities)",
+    "MPU index (Baker-Bloom-Davis)",
+    "yield curve data (for CP factor construction)",
+    "macroeconomic variables (for LN factor proxy, e.g., Chicago Fed National Activity Index)",
+    "NBER recession dates (for state-dependent adjustments)",
+    "risk-free rate (3M Treasury yield for excess return calculation)"
+  ],
+  "limitations": "\n    - **Data lag**: MPU and macroeconomic data are released with a 1-month lag, which may reduce real-time effectiveness.\n    - **Regime dependence**: Predictive power of CP/LN/MPU varies across economic states (e.g., MPU may underperform during stable monetary policy periods).\n    - **Short-term focus**: MPU\u2019s predictive power is strongest at monthly horizons and decays at quarterly horizons.\n    - **Transaction costs**: Frequent rebalancing may erode profits in low-yield environments.\n    - **Model risk**: OLS assumptions (e.g., linearity, stationarity) may not hold during crises.\n    - **Limited to US Treasuries**: Strategy may not generalize to other bond markets (e.g., corporates, internationals).\n  ",
+  "confidence_score": "82%"
+}

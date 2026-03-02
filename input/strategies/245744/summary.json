@@ -1,0 +1,51 @@
+{
+  "title": "Exploiting Fractal and Anti-Persistent Dynamics in Asian FX Markets: A Wavelet-Based Mean-Reversion Strategy with Regime Adaptation",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the empirical findings from the paper that Asian FX markets\u2014particularly the Deutsche Mark (DEM) and Japanese Yen (JPY)\u2014exhibit **strong anti-persistence** (Hurst exponent *H* \u2248 0.2\u20130.3), **non-Gaussian heavy-tailed distributions**, and **fractal, multi-scale dynamics**. The core idea is to implement a **wavelet-based mean-reversion strategy** that dynamically adapts to:\n    1. **Anti-persistent regimes** (where prices tend to revert to a short-term mean),\n    2. **Time-scale-dependent spectral features** (isolated via Haar wavelet multiresolution analysis),\n    3. **Liquidity-driven trading windows** (\u224810\u201320 minutes, where price dynamics deviate from randomness),\n    4. **Regime shifts** (e.g., crisis periods where Hurst exponents or kurtosis change abruptly).\n\n    The strategy avoids traditional geometric Brownian motion assumptions and instead models FX increments using **fractional Brownian motion (FBM)** and **Lipschitz regularity** to detect singularities (high-irregularity points) where risk/opportunity clusters. It combines:\n    - **Short-term mean-reversion signals** (exploiting anti-persistence in DEM/JPY),\n    - **Wavelet scalogram filters** (to isolate dominant trading frequencies),\n    - **Adaptive position sizing** (scaled to time-varying kurtosis and Hurst exponents),\n    - **Regime-switching rules** (to handle structural breaks, e.g., Asian crisis events).\n\n    The approach is designed for **intraday to daily frequencies**, targeting liquid FX pairs with clear anti-persistent properties, while avoiding illiquid currencies (e.g., IDR, THB) where non-stationarity dominates.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Asset Selection**: Focus on FX pairs with strong anti-persistence (DEM/USD, JPY/USD) and liquidity. Avoid pairs with near-Brownian or persistent behavior (e.g., TWD, PHP) unless regime-switching logic is implemented.\n    - **Data Requirements**:\n      - **Tick/bid-ask data** (separate bid and ask series to exploit asymmetries).\n      - **Intraday time stamps** (for wavelet analysis; minimum 1-minute granularity).\n      - **Rolling windows**: Use 30\u201360 days of historical data for Hurst/kurtosis estimation, updated daily.\n      - **Crisis flags**: Mark structural breaks (e.g., July 1997 for Asian currencies) to trigger regime-switching logic.\n    - **Preprocessing**:\n      - Compute **log returns** for stationarity.\n      - Separate **bid and ask returns** (do not use mid-prices).\n      - Filter out **low-liquidity periods** (e.g., overnight gaps) where wavelet signals may be noisy.\n    ",
+    "\n    **Step 2: Estimate Time-Varying Hurst Exponents and Regime Classification**\n    - **Method**: Use the **Rescaled Range (R/S) analysis** or **Detrended Fluctuation Analysis (DFA)** to estimate the Hurst exponent (*H*) for each FX pair over rolling windows (e.g., 20-day lookback, updated hourly).\n    - **Classification Rules**:\n      - **Strong anti-persistence** (*H* < 0.4): Deploy mean-reversion.\n      - **Near-Brownian** (0.4 \u2264 *H* \u2264 0.6): Neutral/market-making.\n      - **Persistent** (*H* > 0.6): Trend-following.\n    - **Regime Switch Detection**:\n      - Flag abrupt changes in *H* (e.g., |\u0394*H*| > 0.15 over 5 days) as potential structural breaks.\n      - For Asian currencies (THB, IDR), monitor **kurtosis spikes** (e.g., kurtosis > 5) to detect 'condensation' periods.\n    ",
+    "\n    **Step 3: Wavelet Multiresolution Analysis for Signal Extraction**\n    - **Tool**: Apply **Haar wavelet transform** to decompose FX returns into **scalograms** (time-scale spectra) across scales (e.g., 1\u20135 minutes, 5\u201320 minutes, 20\u201360 minutes).\n    - **Signal Generation**:\n      - Identify **dominant scales** where energy (variance) concentrates (typically 10\u201320 minutes for DEM/JPY).\n      - For each scale, compute the **wavelet coefficients** and flag **local maxima/minima** as potential entry/exit points.\n      - **Mean-Reversion Trigger**: Enter a long (short) position when the wavelet coefficient at the dominant scale is **<-1.5\u03c3 (+1.5\u03c3)**, indicating an extreme deviation likely to revert.\n    - **Bid-Ask Asymmetry**: Compute scalograms separately for bid and ask returns; trade only if both confirm the signal (reduces false positives from microstructural noise).\n    ",
+    "\n    **Step 4: Lipschitz Regularity for Risk Control**\n    - **Estimate Lipschitz Exponent (\u03b1_L)**:\n      - Use the **wavelet transform modulus maxima (WTMM)** method to compute *\u03b1_L* over rolling windows.\n      - *\u03b1_L* \u2248 0 indicates high irregularity (singularity); *\u03b1_L* \u2248 1 suggests smoothness.\n    - **Risk Adjustment Rules**:\n      - If *\u03b1_L* < 0.3: Reduce position size by 50% (high irregularity = unpredictable).\n      - If *\u03b1_L* > 0.7: Increase position size by 20% (smoother, more predictable dynamics).\n      - Avoid trading if *\u03b1_L* drops below 0.2 (extreme singularity, e.g., flash crashes).\n    ",
+    "\n    **Step 5: Dynamic Position Sizing and Execution**\n    - **Volatility Scaling**:\n      - Compute **realized volatility** over the dominant wavelet scale (e.g., 15-minute window).\n      - Size positions inversely to volatility: *Position Size = (Target Risk / Volatility)*.\n    - **Kurtosis Adjustment**:\n      - If kurtosis > 4, tighten stop-losses to 1.5\u00d7ATR (average true range).\n      - If kurtosis < 3, widen stop-losses to 0.75\u00d7ATR.\n    - **Execution Timing**:\n      - Trade during **liquidity windows** (e.g., London-Tokyo overlap for JPY, Frankfurt open for DEM).\n      - Use **limit orders** for illiquid pairs (e.g., MYR, THB) to minimize slippage.\n    ",
+    "\n    **Step 6: Regime-Switching Logic for Structural Breaks**\n    - **Crisis Detection**:\n      - Monitor for **Hurst shifts** (e.g., DEM *H* jumping from 0.3 to 0.5) or **spectral exponent (\u03b1) crossing 2.0** (indicating black-noise regimes).\n      - If detected, switch to a **neutral delta or volatility-selling strategy** (e.g., short straddles) until *H* stabilizes.\n    - **Asian Currency Handling**:\n      - For THB/IDR: If *H* > 0.5 post-crisis, deploy **trend-following** (e.g., dual moving average crossover).\n      - If *H* < 0.4, revert to mean-reversion but with **tighter stop-losses** (higher volatility).\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - **Walk-Forward Optimization**:\n      - Test on 2000\u20132010 (in-sample), validate on 2010\u20132020 (out-of-sample).\n      - Optimize wavelet scale selection and Hurst thresholds.\n    - **Performance Metrics**:\n      - Sharpe ratio (target > 1.5).\n      - Max drawdown (< 20%).\n      - Win rate (> 55% for mean-reversion trades).\n    - **Robustness Checks**:\n      - Test with **transaction costs** (assume 0.5\u20131 pip spread).\n      - Simulate **slippage** (especially for illiquid pairs).\n      - Stress-test during **crisis periods** (e.g., 1997 Asian crisis, 2008 GFC).\n    ",
+    "\n    **Step 8: Live Implementation (QuantConnect)**\n    - **Data Feeds**:\n      - Use **FXCM or OANDA** for tick-level bid/ask data.\n      - Subscribe to **1-minute bars** for wavelet analysis.\n    - **Algorithm Structure**:\n      1. **Initialize**: Load historical data, set wavelet scales (e.g., [1, 5, 15, 30] minutes).\n      2. **Daily Warmup**: Compute rolling Hurst, kurtosis, and Lipschitz exponents.\n      3. **Intraday Loop**:\n         - Every 5 minutes: Update wavelet coefficients.\n         - If signal triggered (|coefficient| > 1.5\u03c3) and *H* < 0.4: Enter mean-reversion trade.\n         - Adjust position size based on *\u03b1_L* and kurtosis.\n      4. **End-of-Day**: Rebalance portfolio, log regime metrics.\n    - **Risk Management**:\n      - **Daily loss limit**: 2% of equity.\n      - **Max exposure**: 50% of equity per currency pair.\n    "
+  ],
+  "keywords": [
+    "anti-persistence",
+    "Hurst exponent",
+    "mean-reversion",
+    "wavelet multiresolution analysis",
+    "Haar wavelet",
+    "scalograms",
+    "fractal markets",
+    "Lipschitz regularity",
+    "fractional Brownian motion (FBM)",
+    "regime-switching",
+    "kurtosis",
+    "bid-ask asymmetry",
+    "intraday FX trading",
+    "non-Gaussian distributions",
+    "structural breaks",
+    "liquidity windows",
+    "volatility scaling",
+    "rolling Hurst estimation",
+    "wavelet coefficients",
+    "singularity detection"
+  ],
+  "asset_classes": [
+    "forex"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "tick-level bid/ask FX data (1-minute granularity minimum)",
+    "historical log returns (30\u201360 days lookback)",
+    "realized volatility estimates",
+    "rolling kurtosis calculations",
+    "liquidity metrics (e.g., order book depth)",
+    "structural break flags (e.g., crisis dates)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires high-quality tick data; mid-price series may mask bid-ask asymmetries.\n    - **Computational Complexity**: Wavelet transforms and Hurst estimation are resource-intensive for real-time systems.\n    - **Regime Misclassification**: False signals may occur during transitions between anti-persistent and persistent regimes.\n    - **Liquidity Constraints**: Illiquid pairs (e.g., IDR, THB) may suffer from slippage despite wavelet signals.\n    - **Model Risk**: FBM and wavelet methods assume stationarity within windows; abrupt non-stationarities (e.g., central bank interventions) can disrupt signals.\n    - **Parameter Sensitivity**: Wavelet scale selection and Hurst thresholds require careful optimization to avoid overfitting.\n  ",
+  "confidence_score": "75%"
+}

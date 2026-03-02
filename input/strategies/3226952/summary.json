@@ -1,0 +1,51 @@
+{
+  "title": "Cryptocurrency Trading Strategies Based on Momentum and Investor Attention",
+  "relevant": true,
+  "summary": "The paper identifies several potential trading strategies for cryptocurrencies based on momentum, investor attention, and industry exposures. These strategies leverage the unique characteristics of cryptocurrency markets to predict returns and develop trading signals.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for Bitcoin, Ripple, and Ethereum from a reliable source such as QuantConnect.",
+    "Step 1.2: Collect Google search data for keywords related to each cryptocurrency (e.g., 'Bitcoin', 'Ripple', 'Ethereum', 'Bitcoin hack') to proxy for investor attention.",
+    "Step 1.3: Obtain industry classification data for 354 industries in the US and 137 industries in China to identify industry exposures.",
+    "Step 2: Momentum Strategy Implementation",
+    "Step 2.1: Calculate the momentum of each cryptocurrency by computing the returns over a specified lookback period (e.g., 1 week, 4 weeks).",
+    "Step 2.2: Rank the cryptocurrencies based on their momentum scores.",
+    "Step 2.3: Go long on the top-ranked cryptocurrencies and short the bottom-ranked ones.",
+    "Step 2.4: Rebalance the portfolio at the chosen frequency (e.g., weekly).",
+    "Step 3: Investor Attention Strategy Implementation",
+    "Step 3.1: Calculate the investor attention proxy by normalizing the Google search volume for each cryptocurrency keyword.",
+    "Step 3.2: Compute the ratio of negative investor attention (e.g., 'Bitcoin hack' searches) to total investor attention.",
+    "Step 3.3: Rank the cryptocurrencies based on their investor attention scores.",
+    "Step 3.4: Go long on cryptocurrencies with high positive investor attention and short those with high negative investor attention.",
+    "Step 3.5: Rebalance the portfolio at the chosen frequency (e.g., weekly).",
+    "Step 4: Industry Exposure Strategy Implementation",
+    "Step 4.1: Identify industries with significant and positive exposures to cryptocurrency returns based on the paper's findings.",
+    "Step 4.2: Construct a portfolio that includes industries with positive exposures and excludes those with negative exposures.",
+    "Step 4.3: Rebalance the portfolio periodically to reflect changes in industry exposures.",
+    "Step 5: Backtesting and Optimization",
+    "Step 5.1: Backtest the strategies using historical data to evaluate their performance.",
+    "Step 5.2: Optimize the strategies by adjusting parameters such as lookback periods, rebalancing frequencies, and portfolio weights.",
+    "Step 5.3: Assess the risk-adjusted returns and drawdowns of the strategies."
+  ],
+  "keywords": [
+    "momentum",
+    "investor attention",
+    "Google search data",
+    "industry exposures",
+    "cryptocurrency",
+    "Bitcoin",
+    "Ripple",
+    "Ethereum"
+  ],
+  "asset_classes": [
+    "cryptocurrencies"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "Google search data",
+    "industry classification data"
+  ],
+  "limitations": "The strategies are based on historical data and may not perform equally well in live markets. Transaction costs, slippage, and market impact are not considered in the backtesting process.",
+  "confidence_score": "85%"
+}

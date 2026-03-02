@@ -1,0 +1,46 @@
+{
+  "title": "Multi-Factor Quantitative Trading Strategy Based on Fama-French-Carhart Model",
+  "relevant": true,
+  "summary": "\nThe paper discusses the empirical validation of the Fama-French 3-factor model (market risk premium, size premium, value premium) and the Carhart 4-factor model (adding momentum premium).\nThe key findings are:\n1. **Value Premium (HML)**: Stocks with low book-to-market ratios (growth stocks) underperform those with high ratios (value stocks).\n2. **Size Premium (SMB)**: Small-cap stocks outperform large-cap stocks over time.\n3. **Momentum Premium (WML)**: Stocks with strong past performance (winners) continue to outperform laggards (losers).\n4. **Low Factor Correlation**: The four factors (RMRF, SMB, HML, WML) exhibit weak or negative inter-correlation, making them ideal for diversification.\n\nThe proposed strategy is a **long-short multi-factor portfolio** that:\n- Goes **long** on small-cap, high book-to-market, and high-momentum stocks.\n- Goes **short** on large-cap, low book-to-market, and low-momentum stocks.\n- Rebalances **monthly** to maintain factor exposure.\n- Uses **equal-weighted portfolios** for factor construction (e.g., SMB = average return of small-cap stocks minus average return of large-cap stocks).\n\nThe strategy exploits persistent risk premia documented in academic literature and is implementable using standard QuantConnect tools (e.g., universe selection, factor ranking, portfolio construction).\n",
+  "implementation_steps": [
+    "\n**Step 1: Data Collection**\n- **Time Period**: Use monthly price/return data from July 1996 to present (or available history).\n- **Universe**: All stocks in the CDAX (or a broad market index like the S&P 500 for U.S. markets).\n- **Required Fields**:\n  - Monthly closing prices (for returns).\n  - Market capitalization (for size factor, SMB).\n  - Book-to-market ratio (for value factor, HML).\n  - Past 12-month returns excluding the most recent month (for momentum factor, WML).\n  - Risk-free rate (e.g., 1-month Treasury bill) for excess return calculations.\n",
+    "\n**Step 2: Factor Construction (Monthly)**\nAt the end of each month, construct the four factors as follows:\n\n**A. Market Risk Premium (RMRF)**\n- Calculate the **equal-weighted return** of all stocks in the universe (market portfolio, *Rm*).\n- Subtract the risk-free rate (*Rf*): *RMRF = Rm - Rf*.\n\n**B. Size Factor (SMB: Small Minus Big)**\n1. **Sort stocks by market cap**:\n   - Split into **small (bottom 50%)** and **big (top 50%)** portfolios.\n2. **Calculate equal-weighted returns** for each portfolio (*Rs*, *Rb*).\n3. *SMB = Rs - Rb*.\n\n**C. Value Factor (HML: High Minus Low)**\n1. **Sort stocks by book-to-market ratio**:\n   - Split into **high (top 30%)**, **medium (middle 40%)**, and **low (bottom 30%)** portfolios.\n2. **Calculate equal-weighted returns** for high and low portfolios (*Rh*, *Rl*).\n3. *HML = Rh - Rl*.\n\n**D. Momentum Factor (WML: Winners Minus Losers)**\n1. **Sort stocks by past 12-month return (skipping the most recent month)**:\n   - Split into **winners (top 30%)** and **losers (bottom 30%)**.\n2. **Calculate equal-weighted returns** for winners and losers (*Rw*, *Rl*).\n3. *WML = Rw - Rl*.\n",
+    "\n**Step 3: Portfolio Construction (Long-Short)**\nAt the start of each month:\n1. **Rank stocks** by:\n   - **Size**: Prefer small-cap (bottom 50% market cap).\n   - **Book-to-Market**: Prefer high (top 30%).\n   - **Momentum**: Prefer winners (top 30% past return).\n2. **Long Portfolio**:\n   - Select stocks in the **intersection** of:\n     - Small-cap **AND** high book-to-market **AND** high momentum.\n   - Allocate **equal weights** to these stocks.\n3. **Short Portfolio**:\n   - Select stocks in the **intersection** of:\n     - Large-cap **AND** low book-to-market **AND** low momentum.\n   - Allocate **equal weights** to these stocks (short sell).\n4. **Leverage**: Use 100% long and 100% short (dollar-neutral) to isolate factor exposure.\n",
+    "\n**Step 4: Rebalancing and Execution**\n- **Rebalance monthly** on the first trading day of the month.\n- **Transaction costs**: Assume 10 bps per trade (adjust based on brokerage).\n- **Slippage**: Use volume-weighted average price (VWAP) for large-cap stocks and limit orders for small-cap.\n- **Hold positions** until the next rebalance.\n",
+    "\n**Step 5: Risk Management**\n- **Factor Neutrality Check**:\n  - Ensure the long-short portfolio has **near-zero exposure** to unintended factors (e.g., sector bias).\n- **Volatility Targeting**:\n  - Scale positions to target a **10% annualized volatility** (adjust leverage dynamically).\n- **Drawdown Limits**:\n  - Stop trading if the portfolio drawdown exceeds **20%** (trailing 12 months).\n",
+    "\n**Step 6: Performance Attribution**\n- **Regress monthly portfolio returns** against the four factors to decompose alpha:\n  *Rp - Rf = \u03b1 + \u03b21(RMRF) + \u03b22(SMB) + \u03b23(HML) + \u03b24(WML) + \u03b5*.\n- **Alpha (\u03b1)** should be close to zero if the strategy purely captures factor premia.\n- **Factor Loadings (\u03b2)** should align with expectations (e.g., \u03b22 > 0 for SMB exposure).\n",
+    "\n**Step 7: Backtesting (QuantConnect Implementation)**\n1. **Universe Selection**:\n   - Use `QuantConnect.Securities.Equity` for stocks.\n   - Filter for liquidity (e.g., average daily volume > $1M).\n2. **Factor Calculation**:\n   - Use `History` API to fetch monthly prices/book values.\n   - Compute returns with `securities.Price` and `securities.Holdings`.\n3. **Portfolio Construction**:\n   - Use `PortfolioTargets` to set long/short weights.\n   - Implement equal-weighting with `Portfolio.BetaNeutral` or custom logic.\n4. **Rebalancing**:\n   - Schedule monthly rebalance with `Schedule.On(DateRules.Every(DayOfWeek.Monday), TimeRules.Every(MonthBegin()))`.\n5. **Risk Controls**:\n   - Use `Portfolio.MaximumDrawdownPercent` and `Security.Holdings` to enforce limits.\n"
+  ],
+  "keywords": [
+    "Fama-French 3-factor model",
+    "Carhart 4-factor model",
+    "long-short equity",
+    "size premium (SMB)",
+    "value premium (HML)",
+    "momentum premium (WML)",
+    "market risk premium (RMRF)",
+    "book-to-market ratio",
+    "small-cap vs. large-cap",
+    "equal-weighted portfolios",
+    "factor investing",
+    "multi-factor strategy",
+    "monthly rebalancing",
+    "dollar-neutral",
+    "performance attribution",
+    "alpha decomposition"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price data (OHLC)",
+    "market capitalization (daily/monthly)",
+    "book value (quarterly, interpolated to monthly)",
+    "risk-free rate (1-month Treasury bill)",
+    "volume data (for liquidity filtering)",
+    "corporate actions (dividends, splits, delistings)"
+  ],
+  "limitations": "\n1. **Data Availability**:\n   - Book-to-market ratios require quarterly fundamental data (may need interpolation).\n   - Small-cap stocks may have liquidity issues or survivorship bias.\n2. **Implementation Challenges**:\n   - Short-selling may incur high borrowing costs for low-liquidity stocks.\n   - Transaction costs can erode returns in high-turnover portfolios.\n3. **Model Assumptions**:\n   - Factors are assumed to persist; structural breaks (e.g., regime changes) may invalidated historical premia.\n   - Equal-weighting may lead to concentration in micro-cap stocks.\n4. **QuantConnect-Specific**:\n   - Free tier lacks fundamental data; requires manual upload or paid datasets (e.g., Morningstar).\n   - Backtest may overestimate returns without explicit transaction cost modeling.\n",
+  "confidence_score": "88%"
+}

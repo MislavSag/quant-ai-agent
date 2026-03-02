@@ -1,0 +1,52 @@
+{
+  "title": "Within-Industry Momentum and Contrarian Strategies",
+  "relevant": true,
+  "summary": "The paper proposes several trading strategies based on within-industry momentum and contrarian effects. It suggests that measuring firm characteristics relative to their industry averages can reduce measurement error and improve predictive power. The strategies involve sorting stocks based on within-industry variables such as past returns, book-to-market ratio, and cash flow-to-price ratio.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data, industry classifications, and firm characteristics (e.g., book-to-market ratio, cash flow-to-price ratio, and employee changes) for the desired universe of stocks.",
+    "Step 1.2: Ensure the data includes daily or monthly returns, market capitalization, and industry identifiers (e.g., SIC codes).",
+    "Step 2: Industry Classification",
+    "Step 2.1: Classify each stock into its respective industry based on the industry identifiers.",
+    "Step 2.2: Calculate industry averages for each firm characteristic (e.g., average book-to-market ratio within each industry).",
+    "Step 3: Calculate Within-Industry Variables",
+    "Step 3.1: For each stock, compute within-industry past returns by subtracting the industry average return from the stock's past return.",
+    "Step 3.2: Compute within-industry book-to-market ratio by subtracting the industry average book-to-market ratio from the stock's book-to-market ratio.",
+    "Step 3.3: Compute within-industry cash flow-to-price ratio by subtracting the industry average cash flow-to-price ratio from the stock's cash flow-to-price ratio.",
+    "Step 4: Strategy Implementation",
+    "Step 4.1: For momentum strategies, sort stocks based on within-industry past returns (e.g., PAST(2,12) for one-year momentum).",
+    "Step 4.2: For contrarian strategies, sort stocks based on within-industry past returns (e.g., PAST(13,60) for long-term contrarian).",
+    "Step 4.3: For value strategies, sort stocks based on within-industry book-to-market ratio.",
+    "Step 4.4: For distress strategies, sort stocks based on within-industry employee changes (\u2206EMP).",
+    "Step 5: Portfolio Construction",
+    "Step 5.1: Select the top and bottom percentiles of stocks based on the sorted within-industry variables.",
+    "Step 5.2: Construct long-short portfolios by going long on the top percentile and short on the bottom percentile.",
+    "Step 5.3: Rebalance the portfolios at the desired frequency (e.g., monthly).",
+    "Step 6: Performance Evaluation",
+    "Step 6.1: Calculate the returns of the long-short portfolios over the holding period.",
+    "Step 6.2: Evaluate the performance using metrics such as Sharpe ratio, maximum drawdown, and alpha.",
+    "Step 6.3: Compare the performance of within-industry strategies to market-wide strategies."
+  ],
+  "keywords": [
+    "momentum",
+    "contrarian",
+    "within-industry",
+    "book-to-market",
+    "cash flow-to-price",
+    "employee changes",
+    "long-short"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "industry classifications",
+    "book-to-market ratio",
+    "cash flow-to-price ratio",
+    "employee changes"
+  ],
+  "limitations": "The strategies assume that historical data is available and that transaction costs and liquidity constraints are negligible. The effectiveness of the strategies may vary depending on the industry classification scheme used.",
+  "confidence_score": "85%"
+}

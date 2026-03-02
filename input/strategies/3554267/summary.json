@@ -1,0 +1,49 @@
+{
+  "title": "Systematic Value Investing: A Multi-Metric, Sector-Neutral, and Multi-Factor Approach",
+  "relevant": true,
+  "summary": "\n    This paper outlines a **systematic value investing strategy** that leverages multiple fundamental valuation metrics (e.g., Book-to-Price, Earnings-to-Price, Cash Flow-to-Enterprise Value) to construct long-short portfolios. The strategy emphasizes:\n    1. **Diversification across value metrics**: Combining B/P, E/P, S/EV, CF/EV, and forward E/P to avoid over-reliance on any single signal.\n    2. **Sector/industry neutralization**: Adjusting value scores within sectors to control for accounting differences and isolate stock-specific mispricings.\n    3. **Multi-factor integration**: Optionally blending value with momentum or quality factors to mitigate 'value traps' and improve risk-adjusted returns.\n    4. **Adjustments for modern market structures**: Addressing challenges like share repurchases, intangible assets (e.g., capitalizing R&D), and yield curve sensitivity.\n\n    The core idea is to **go long undervalued stocks (highest quintile of combined value scores) and short overvalued stocks (lowest quintile)**, rebalancing monthly. The paper provides empirical evidence that this approach generates positive risk-adjusted returns across geographies and market caps, with sector neutralization and multi-metric diversification enhancing performance.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - **Asset Class**: Focus on equities (US Large Cap and Small Cap as tested, but adaptable to global markets).\n    - **Filters**:\n      - Exclude stocks with negative book equity or enterprise value (to avoid extreme outliers).\n      - Require minimum liquidity (e.g., average daily volume > $1M) and price > $5.\n      - Optional: Exclude financials/REITs if sector-neutralizing, as their accounting differs significantly.\n    ",
+    "\n    **Step 2: Calculate Value Metrics**\n    For each stock, compute the following 5 standardized value scores (higher = cheaper):\n    - **Book-to-Price (B/P)**: (Book Value of Equity) / (Market Cap).\n    - **Trailing E/P**: (Trailing 12-Month Earnings) / (Market Cap).\n    - **Forward E/P**: (Consensus Forward 12-Month Earnings) / (Market Cap).\n    - **Sales-to-Enterprise Value (S/EV)**: (Trailing 12-Month Revenue) / (Market Cap + Total Debt - Cash).\n    - **Cash Flow-to-Enterprise Value (CF/EV)**: (Trailing 12-Month Operating Cash Flow) / (Market Cap + Total Debt - Cash).\n    - **Adjustments for Intangibles (Optional)**:\n      - Capitalize R&D and SG&A expenses (amortize over 5 years for R&D, 3 years for SG&A) to adjust book value and earnings.\n      - Use adjusted metrics if data is available (e.g., Credit Suisse HOLT or New Constructs).\n    ",
+    "\n    **Step 3: Sector Neutralization**\n    - For each value metric, **de-mean within sectors** (e.g., subtract the sector median from each stock\u2019s metric).\n    - **Standardize** each metric across all stocks (subtract mean, divide by standard deviation).\n    - **Combine metrics**: Average the 5 standardized scores for each stock to create a composite 'Value Score'.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Rank stocks** by the composite Value Score and divide into quintiles (Q1 = most expensive, Q5 = cheapest).\n    - **Long/Short Portfolio**:\n      - Go long the top quintile (Q5) with equal weights (or market-cap-weighted).\n      - Go short the bottom quintile (Q1) with equal weights.\n      - **Dollar-neutral**: Scale positions so the portfolio has zero net market exposure.\n    - **Optional Enhancements**:\n      - **Momentum Overlay**: Exclude stocks in the bottom momentum decile (past 12-month returns) to avoid 'value traps'.\n      - **Quality Overlay**: Exclude stocks with the lowest profitability (e.g., bottom ROE quintile).\n      - **Share Repurchase Adjustment**: Reduce weights for stocks with high repurchase activity (top 20% by repurchase yield).\n    ",
+    "\n    **Step 5: Rebalancing and Execution**\n    - **Frequency**: Rebalance monthly (or quarterly for lower turnover).\n    - **Transaction Costs**: Use volume-weighted average price (VWAP) orders to minimize market impact.\n    - **Leverage**: Target 100% gross exposure (50% long, 50% short) unless combining with other factors.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Sector Neutrality**: Ensure no sector bets by constraining sector weights in long/short legs to match the benchmark.\n    - **Volatility Targeting**: Scale portfolio weights to target a specific tracking error (e.g., 5% annualized).\n    - **Drawdown Controls**: Reduce exposure if the strategy underperforms by >10% over 6 months.\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - **Decompose returns** into:\n      1. **Value Effect**: Returns from the spread between Q5 and Q1.\n      2. **Sector Effect**: Residual returns after sector neutralization.\n      3. **Momentum/Quality Effect**: If overlays are used.\n    - **Monitor fundamentals**: Track changes in earnings expectations (\u2206FUND) for long/short stocks to ensure convergence.\n    "
+  ],
+  "keywords": [
+    "value investing",
+    "multi-factor",
+    "sector-neutral",
+    "Book-to-Price (B/P)",
+    "Earnings-to-Price (E/P)",
+    "Sales-to-Enterprise Value (S/EV)",
+    "Cash Flow-to-Enterprise Value (CF/EV)",
+    "quintile portfolios",
+    "long-short",
+    "momentum overlay",
+    "quality overlay",
+    "intangible assets adjustment",
+    "share repurchases",
+    "yield curve sensitivity",
+    "fundamental mean reversion",
+    "risk parity",
+    "diversification"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily/monthly price data",
+    "fundamental data (book value, earnings, sales, cash flow, debt, cash)",
+    "sector classification (GICS or similar)",
+    "consensus earnings estimates (for Forward E/P)",
+    "share repurchase data (optional)",
+    "R&D/SG&A data (for intangible adjustments, optional)",
+    "momentum data (past 12-month returns, optional)",
+    "profitability metrics (ROE, optional)"
+  ],
+  "limitations": "\n    - **Data Quality**: Relies on accurate fundamental data; accounting distortions (e.g., intangibles) may require adjustments.\n    - **Market Regimes**: Underperforms when stock prices disconnect from fundamentals (e.g., dot-com bubble, low-interest-rate environments).\n    - **Transaction Costs**: High turnover in small-cap universes may erode returns.\n    - **Short-Selling Constraints**: Hard-to-borrow stocks may limit short leg implementation.\n    - **Yield Curve Sensitivity**: Value stocks may underperform during yield curve flattening (though this effect is weak).\n    - **Recent Underperformance**: Value strategies have faced headwinds post-2008, particularly in growth-dominated markets.\n  ",
+  "confidence_score": "90%"
+}

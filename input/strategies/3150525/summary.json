@@ -1,0 +1,52 @@
+{
+  "title": "Short-Term Momentum and Reversal Strategies Based on Turnover and Past Returns",
+  "relevant": true,
+  "summary": "\n    This paper introduces two distinct quantitative trading strategies based on the interaction between **short-term past returns (1-month)** and **turnover (trading volume)**. The key insight is that **high-turnover stocks exhibit momentum (continuation)**, while **low-turnover stocks exhibit reversal (mean reversion)**. The strategies are:\n\n    1. **Short-Term Momentum (STMOM)**:\n       - **Long** stocks in the **highest decile of past 1-month returns** *and* **highest decile of turnover**.\n       - **Short** stocks in the **lowest decile of past 1-month returns** *and* **highest decile of turnover**.\n       - Generates **+1.37% per month (16.4% annualized)** with strong persistence (12 months) and scalability, especially among **large-cap, liquid stocks**.\n       - Performs best when **skipping the last 3 trading days of the formation month** to avoid liquidity-driven reversals.\n\n    2. **Short-Term Reversal (STREV*)**:\n       - **Long** stocks in the **lowest decile of past 1-month returns** *and* **lowest decile of turnover**.\n       - **Short** stocks in the **highest decile of past 1-month returns** *and* **lowest decile of turnover**.\n       - Generates **-1.41% per month (-16.9% annualized)**, but the effect is **short-lived (3 months)** and stronger among **small-cap, illiquid stocks**.\n       - Performs best when using **end-of-month values** for sorting.\n\n    Both strategies are **value-weighted**, **rebalanced monthly**, and robust across **U.S. and international markets (22 developed countries)**. STMOM is more scalable and less sensitive to transaction costs than STREV*, which is prone to microstructure noise.\n\n    **Key Mechanisms**:\n    - STMOM is driven by **underreaction to information** in high-turnover stocks, where price adjustments are gradual.\n    - STREV* is driven by **overreaction/liquidity effects** in low-turnover stocks, where prices correct quickly.\n    - The interaction of **1-month returns \u00d7 turnover** predicts future **fundamental growth (earnings, profits)**, supporting the economic rationale.\n\n    **Risk Profile**:\n    - STMOM has **lower crash risk** than conventional momentum (12-2 month strategy) and acts as a **hedge in bear markets** (beta = -0.51).\n    - STREV* is exposed to **volatility risk** (loads positively on VIX changes).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily price and volume data** for all U.S. stocks (or international markets) from a source like QuantConnect\u2019s built-in datasets (e.g., `QuantBook.AddEquity`).\n    - Calculate the following for each stock at the end of each month:\n      1. **Past 1-month return (r\u2081,\u2080)**: Cumulative return from day *d-20* to *d-1* (or *d-23* to *d-4* if skipping the last 3 days).\n      2. **Turnover (TO\u2081,\u2080)**: Average daily trading volume over the same period, divided by shares outstanding (or use dollar volume as a proxy).\n      3. **Market capitalization**: For size-based filtering (optional).\n    - Exclude stocks with **missing data**, **low liquidity (e.g., <$5 price or <100k avg. volume)**, or **extreme outliers (e.g., |returns| > 50%)**.\n    ",
+    "\n\n    **Step 2: Double-Sorting Procedure**\n    - At the end of each month (e.g., last trading day), perform the following sorts:\n      1. **First Sort (Returns)**: Rank all stocks into **deciles (D1 to D10)** based on *r\u2081,\u2080* (D1 = losers, D10 = winners).\n      2. **Second Sort (Turnover)**: Within each return decile, rank stocks into **turnover deciles (TO1 to TO10)** based on *TO\u2081,\u2080* (TO1 = lowest turnover, TO10 = highest turnover).\n      3. **Focus on Extremes**:\n         - For **STMOM**: Use stocks in **D10 (high returns) \u00d7 TO10 (high turnover)** for the *long leg* and **D1 (low returns) \u00d7 TO10** for the *short leg*.\n         - For **STREV***: Use stocks in **D1 \u00d7 TO1 (low turnover)** for the *long leg* and **D10 \u00d7 TO1** for the *short leg*.\n    - Alternatively, use **quintiles (5\u00d75)** for a coarser but more stable strategy.\n    ",
+    "\n\n    **Step 3: Portfolio Construction**\n    - **Value-Weighted Portfolios**:\n      1. For STMOM:\n         - Long portfolio: All stocks in **D10 \u00d7 TO10**.\n         - Short portfolio: All stocks in **D1 \u00d7 TO10**.\n      2. For STREV*:\n         - Long portfolio: All stocks in **D1 \u00d7 TO1**.\n         - Short portfolio: All stocks in **D10 \u00d7 TO1**.\n    - **Equal-Weighted Option**: If avoiding large-cap bias, assign equal weights to each stock in the portfolios.\n    - **Leverage Neutrality**: Scale long/short legs to achieve **dollar neutrality** (e.g., 100% long, 100% short).\n    ",
+    "\n\n    **Step 4: Rebalancing and Execution**\n    - Rebalance **monthly** on the last trading day (or first trading day of the new month).\n    - **STMOM Optimization**: Skip the **last 3 trading days** of the formation month to avoid liquidity-driven reversals (e.g., use returns from *d-23* to *d-4*).\n    - **STREV* Optimization**: Use **end-of-month values** (e.g., *d-20* to *d-1*) for stronger reversal effects.\n    - **Transaction Cost Mitigation**:\n      - Use **limit orders** to reduce slippage.\n      - Exclude **microcaps** (e.g., bottom 20% by market cap) to lower costs.\n      - For STMOM, focus on **large-caps (top 500 stocks)** where costs are ~0.37%/month.\n    ",
+    "\n\n    **Step 5: Risk Management**\n    - **Size Filtering**: For STMOM, restrict to **large-caps (e.g., top 30% by market cap)** to improve scalability.\n    - **Liquidity Filtering**: Exclude stocks with **turnover < 5%** or **price < $5**.\n    - **Volatility Control**: Cap position sizes based on **stock volatility** (e.g., inverse-volatility weighting).\n    - **Market Neutrality**: Hedge market exposure by regressing portfolio returns on the market factor (or use futures).\n    - **Bear Market Adjustment**: Increase STMOM allocation during **high-VIX periods** (acts as a hedge).\n    ",
+    "\n\n    **Step 6: Performance Evaluation**\n    - Calculate **monthly returns** for the long-short portfolio.\n    - Adjust for:\n      1. **Transaction costs**: Estimate bid-ask spreads (e.g., 0.1% per trade) and subtract from gross returns.\n      2. **Factor exposure**: Regress returns on Fama-French 6 factors (MKT, SMB, HML, RMW, CMA, MOM) to compute alphas.\n      3. **Industry neutrality**: Demean returns by industry averages (e.g., using 49 Fama-French industries).\n    - Compute **Sharpe ratio**, **max drawdown**, and **skewness** to assess risk-adjusted performance.\n    ",
+    "\n\n    **Step 7: International Extension (Optional)**\n    - Repeat steps 1\u20136 for **22 developed markets** (e.g., MSCI World ex-U.S.).\n    - Adjust for **local market liquidity** (e.g., exclude stocks with turnover < 2%).\n    - Currency-hedge returns if implementing a global portfolio.\n    ",
+    "\n\n    **Step 8: Variations and Enhancements**\n    - **Industry-Adjusted STMOM**:\n      1. Regress *r\u2081,\u2080* and *TO\u2081,\u2080* on industry dummies.\n      2. Use residuals for sorting to remove industry effects.\n    - **Analyst Coverage Filter**: Focus on stocks with **high analyst coverage** (e.g., >5 analysts) to improve STMOM signals.\n    - **Earnings Announcement Exclusion**: Skip stocks with **earnings announcements** in the past 3 days to avoid PEAD contamination.\n    - **Volatility Scaling**: Scale positions inversely to **past 30-day volatility** to target constant risk.\n    "
+  ],
+  "keywords": [
+    "short-term momentum",
+    "short-term reversal",
+    "turnover",
+    "double sorting",
+    "value-weighted portfolios",
+    "liquidity",
+    "market neutrality",
+    "1-month return",
+    "transaction costs",
+    "large-cap bias",
+    "international markets",
+    "Fama-French factors",
+    "industry adjustment",
+    "analyst coverage",
+    "volatility scaling",
+    "VIX hedging",
+    "end-of-month effect",
+    "microstructure noise",
+    "underreaction",
+    "overreaction"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily price data (open/high/low/close)",
+    "daily volume data",
+    "shares outstanding (for turnover calculation)",
+    "market capitalization",
+    "industry classification (e.g., Fama-French 49 industries)",
+    "analyst coverage data (optional, for enhancements)",
+    "earnings announcement dates (optional, for PEAD exclusion)"
+  ],
+  "limitations": "\n    - **Transaction Costs**: STREV* is sensitive to costs due to illiquid stocks; STMOM is more robust but still incurs ~0.37%/month in costs.\n    - **Data Snooping**: The strategy is discovered via extensive sorting; out-of-sample validation is critical.\n    - **Market Impact**: Large positions in small-cap STREV* stocks may move prices adversarially.\n    - **Turnover Calculation**: Proxying turnover with dollar volume may introduce noise; shares outstanding data is preferred.\n    - **Survivorship Bias**: Delisted stocks must be included to avoid overstating returns.\n    - **International Data**: Some markets may lack reliable turnover data.\n    - **Short-Selling Constraints**: STREV*\u2019s short leg (low-turnover winners) may be hard to borrow.\n    - **Time Decay**: STREV* profits decay within 3 months; STMOM persists for 12 months.\n    - **Macro Risks**: STMOM underperforms in **high-volatility regimes** (e.g., 2008 crisis).\n  ",
+  "confidence_score": "92%"
+}

@@ -1,0 +1,43 @@
+{
+  "title": "Panic-Aware Portfolio Optimization and Tail-Risk Modelling",
+  "relevant": true,
+  "summary": "This paper introduces a framework for constructing and manipulating joint return distributions that capture asymmetric, extreme downside events using a 'panic copula'. The strategy involves stress-testing portfolios, adjusting risk premiums, and designing hedging strategies based on these distributions.",
+  "implementation_steps": [
+    "Step 1: Construct a panic copula that embeds a small probability of extreme downside correlation (e.g., \u03c1 = 90%, \u03b2 = 2%).",
+    "Step 2: Use the panic copula to generate realistic stress-test scenarios for portfolios.",
+    "Step 3: Feed these scenarios into a portfolio optimizer to select allocations that are robust to extreme market crashes.",
+    "Step 4: Generate a large-dimensional panic copula that captures asymmetric tail dependence.",
+    "Step 5: Apply this copula to evaluate portfolio risk under extreme joint movements, informing risk limits or hedging strategies.",
+    "Step 6: Adjust Monte-Carlo scenario probabilities using entropy pooling to enforce non-negative expected returns while preserving the original distribution shape.",
+    "Step 7: Use the adjusted scenario set to calibrate risk-premium models or to back-test trading strategies under realistic downside conditions.",
+    "Step 8: Compute risk metrics (e.g., VaR, CVaR, skewness, kurtosis) for an equally weighted portfolio under the panic copula versus a purely normal market (\u03b2 = 0).",
+    "Step 9: Compare these metrics to assess how much tail risk is added by the panic component; adjust position sizing or hedging accordingly.",
+    "Step 10: Use the Copula-Marginal Algorithm (CMA) to allow arbitrary transformations (e.g., rotations, linear mixes) of any copula, not just elliptical families.",
+    "Step 11: Rotate the panic copula (angle \u03b1 \u2248 2 rad) to shift the direction of downside stress to affect different securities.",
+    "Step 12: Design portfolio rotations or re-weightings that align or counteract the rotated panic scenarios, effectively creating 'tail-hedged' or 'tail-exposed' positions.",
+    "Step 13: Use importance sampling and entropy pooling to refine scenario weights, calibrating scenario probabilities to market data or investor views.",
+    "Step 14: Use the provided tools to build custom joint distributions for a portfolio of assets, then back-test trading rules that exploit or protect against the identified tail dependencies."
+  ],
+  "keywords": [
+    "panic copula",
+    "tail-risk modelling",
+    "portfolio optimization",
+    "stress-testing",
+    "Copula-Marginal Algorithm",
+    "entropy pooling",
+    "importance sampling"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "options"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "historical return data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. Requires understanding of copula theory and advanced statistical methods.",
+  "confidence_score": "75%"
+}

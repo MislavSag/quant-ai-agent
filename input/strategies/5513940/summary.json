@@ -1,0 +1,41 @@
+{
+  "relevant": true,
+  "title": "Structural-Revaluation Decomposition of Factor Returns in Indian Equity Markets: Implications for Quantitative Trading Strategies",
+  "summary": "\n  This paper decomposes factor returns (value, size, profitability, investment, momentum) in the Indian equity market into **structural** (long-term fundamental differences) and **revaluation** (short-term valuation changes) components. The key findings are:\n  1. **Structural premia dominate long-term returns**, while revaluation effects average to zero but contribute to volatility.\n  2. **Momentum (WML) shows predictive power at 12-month horizons**, while other factors (value, size, profitability, investment) exhibit limited timing ability.\n  3. **Equal-weighted (EW) factor portfolios outperform value-weighted (VW) composites** due to higher exposure to smaller firms with stronger factor intensities.\n  4. **Tactical timing based on structural signals is fragile** and often economically insignificant after transaction costs, reinforcing the case for **long-term structural exposure**.\n\n  The paper suggests a **hybrid strategy**:\n  - **Core**: Hold a diversified, equal-weighted portfolio of structural factors (value, size, momentum) as a long-term anchor.\n  - **Satellite (optional)**: Use **12-month momentum (WML) structural signals** for tactical tilts, rebalanced quarterly or semi-annually.\n  - **Risk management**: Avoid over-reliance on revaluation-driven timing, as it introduces noise without consistent alpha.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Factor Universe Selection**\n    - **Assets**: Use the top 500 liquid Indian equities (e.g., Nifty 500 constituents) to ensure factor signals are robust.\n    - **Factors to Implement**:\n      - **Value (HML)**: Book-to-market ratio (high minus low).\n      - **Size (SMB)**: Market cap (small minus big).\n      - **Momentum (WML)**: 12-month price momentum (winners minus losers, skipping the most recent month to avoid reversals).\n      - **Profitability (RMW)**: Gross profitability (high minus low).\n      - **Investment (CMA)**: Asset growth (conservative minus aggressive).\n    - **Data Requirements**:\n      - Monthly price/return data (adjusted for splits/dividends).\n      - Fundamental data: book value, market cap, gross profits, total assets (from financial statements).\n      - Filter out stocks with missing fundamentals or extreme outliers (e.g., top/bottom 1% of any metric).\n    ",
+    "\n    **Step 2: Factor Construction (Monthly)**\n    - **Value (HML)**:\n      1. Rank stocks by book-to-market ratio (B/M = Book Value / Market Cap).\n      2. Divide into quintiles; long top quintile (high B/M), short bottom quintile (low B/M).\n      3. Equal-weight stocks within each quintile.\n    - **Size (SMB)**:\n      1. Rank stocks by market cap.\n      2. Divide into small (bottom 30%) and big (top 30%).\n      3. Long small-cap portfolio, short big-cap portfolio (equal-weighted).\n    - **Momentum (WML)**:\n      1. Calculate 12-month cumulative returns (skip the most recent month).\n      2. Rank stocks; long top decile, short bottom decile (equal-weighted).\n    - **Profitability (RMW)**:\n      1. Rank stocks by gross profits-to-assets (GP/A = (Revenue - COGS) / Total Assets).\n      2. Long high GP/A quintile, short low GP/A quintile.\n    - **Investment (CMA)**:\n      1. Rank stocks by asset growth (\u0394Assets / Assets).\n      2. Long low asset growth quintile, short high asset growth quintile.\n    - **Equal-Weighted Composite**:\n      1. Combine all 5 factors into a single portfolio by equal-weighting their returns.\n    ",
+    "\n    **Step 3: Structural vs. Revaluation Decomposition (Optional for Signal Refinement)**\n    - For each factor, decompose returns into:\n      - **Structural (STR)**: Rolling 5-year average of factor returns (proxy for long-term premium).\n      - **Revaluation (REV)**: Residual return after subtracting STR from total return.\n    - **Signal for Momentum Timing**:\n      1. Calculate the 12-month rolling STR for WML.\n      2. If STR > 0, increase allocation to momentum; if STR < 0, reduce or avoid.\n      3. Rebalance this tilt quarterly.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Core Portfolio (80%)**:\n      - Allocate equally to the 5 factor portfolios (HML, SMB, WML, RMW, CMA).\n      - Rebalance monthly to maintain equal weights.\n    - **Satellite Portfolio (20%, Optional)**:\n      - Overweight/underweight momentum (WML) based on its 12-month STR signal (from Step 3).\n      - If STR(WML) > 1 standard deviation above its historical mean, allocate 100% of satellite to WML.\n      - If STR(WML) < 0, allocate satellite to cash or reduce momentum exposure.\n    - **Risk Controls**:\n      - Cap individual stock weights at 2% of the portfolio.\n      - Exclude stocks with illiquidity (e.g., 30-day average volume < \u20b910M).\n    ",
+    "\n    **Step 5: Execution & Rebalancing**\n    - **Frequency**: Rebalance core portfolio monthly; rebalance satellite quarterly.\n    - **Transaction Costs**:\n      - Assume 20 bps slippage + 10 bps brokerage per trade.\n      - Optimize trades to minimize turnover (e.g., partial rebalancing for small drifts).\n    - **Backtest Period**: 2005\u20132023 (post-2000 to avoid pre-liberalization regime shifts).\n    ",
+    "\n    **Step 6: Performance Evaluation**\n    - **Metrics**:\n      - Annualized return, volatility, Sharpe ratio (risk-free rate = 6% annualized, India\u2019s avg. RFR).\n      - Max drawdown, turnover, and factor exposure consistency.\n    - **Benchmarks**:\n      - Nifty 500 (market benchmark).\n      - Equal-weighted Nifty 500 (small-cap benchmark).\n      - Long-only versions of each factor.\n    - **Robustness Checks**:\n      - Test with alternative factor definitions (e.g., P/E instead of B/M for value).\n      - Test with sector-neutral portfolios to isolate factor effects.\n    "
+  ],
+  "keywords": [
+    "factor investing",
+    "structural vs. revaluation decomposition",
+    "equal-weighted portfolios",
+    "momentum timing",
+    "value (HML)",
+    "size (SMB)",
+    "profitability (RMW)",
+    "investment (CMA)",
+    "rolling OLS",
+    "Indian equity markets",
+    "long-horizon predictability",
+    "factor premia persistence",
+    "tactical asset allocation",
+    "transaction cost sensitivity"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly adjusted price data (20+ years)",
+    "fundamental data (book value, market cap, gross profits, total assets, asset growth)",
+    "liquidity filters (volume, bid-ask spreads)",
+    "risk-free rate (for Sharpe ratio calculations)"
+  ],
+  "limitations": "\n  - **Data Availability**: Fundamental data for Indian small-caps may be noisy or delayed.\n  - **Transaction Costs**: High turnover in equal-weighted portfolios may erode alpha (test with 30\u201350 bps round-trip costs).\n  - **Regime Dependence**: Structural premia may vary pre/post-2008 financial crisis or during market stress (e.g., 2020 COVID crash).\n  - **Momentum Timing**: The 12-month STR signal for WML is statistically significant but may not be robust out-of-sample.\n  - **Implementation Complexity**: Decomposing STR/REV requires long return histories (5+ years) and may suffer from look-ahead bias in live trading.\n  ",
+  "confidence_score": "75%"
+}

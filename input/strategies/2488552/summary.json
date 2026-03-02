@@ -1,0 +1,37 @@
+{
+  "title": "Strategies for Improving Risk and Drawdown Properties of Constant-Mix Portfolios",
+  "relevant": true,
+  "summary": "The paper discusses various strategies to improve the risk and drawdown properties of constant-mix portfolios. These strategies include incorporating momentum overlays, rebalancing techniques, and other methods to mitigate drawdown risks and enhance performance.",
+  "implementation_steps": [
+    "Step 1: Define the asset universe for the portfolio, such as equities and bonds.",
+    "Step 2: Implement a constant-mix strategy by periodically rebalancing the portfolio to maintain a fixed weight allocation, e.g., 60% equities and 40% bonds.",
+    "Step 3: For the momentum overlay, calculate the momentum of each asset by comparing its current price to its price over a specified lookback period, e.g., 6 months.",
+    "Step 4: Apply the momentum overlay by adjusting the portfolio weights based on the momentum signals. For example, increase the weight of assets with positive momentum and decrease the weight of assets with negative momentum.",
+    "Step 5: Implement the rebalancing process by selling assets that have appreciated and buying assets that have depreciated to maintain the desired weight allocation.",
+    "Step 6: Combine the momentum overlay with the rebalancing process to improve the timing of rebalancing and reduce drawdowns.",
+    "Step 7: For the moving average cross-over system, calculate the short-term and long-term moving averages of the asset prices.",
+    "Step 8: Generate buy signals when the short-term moving average crosses above the long-term moving average, and sell signals when the short-term moving average crosses below the long-term moving average.",
+    "Step 9: Implement the buy-and-hold strategy by holding the portfolio without trading for a specified period, allowing the capital allocation to drift as market prices change.",
+    "Step 10: Monitor the performance of the portfolio and adjust the strategies as needed based on market conditions and performance metrics."
+  ],
+  "keywords": [
+    "momentum overlay",
+    "constant-mix portfolio",
+    "rebalancing",
+    "drawdown mitigation",
+    "moving average cross-over",
+    "buy-and-hold"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "historical returns"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The performance of these strategies can vary depending on market conditions and the specific implementation.",
+  "confidence_score": "85%"
+}

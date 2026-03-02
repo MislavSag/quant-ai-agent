@@ -1,0 +1,37 @@
+{
+  "title": "Momentum Trading Strategy Using Exponential Moving Averages",
+  "relevant": true,
+  "summary": "The paper describes a momentum trading strategy that uses a combination of short-, intermediate-, and long-term exponential moving averages (EMAs) to generate trading signals. The strategy is tested on various asset classes, including G10 currencies, emerging market currencies, and cryptocurrencies. The results show that a time series-based momentum strategy works best for traditional fiat currencies, while a cross-sectional approach is more suitable for cryptocurrencies. The strategy involves normalizing the signal by the moving standard deviation of the exchange rate and transforming it into a signal that takes values between -1 and 1 to determine the magnitude of the investment.",
+  "implementation_steps": [
+    "Step 1: Define the asset universe. Select the currencies or assets to be included in the strategy, such as G10 currencies, emerging market currencies, or cryptocurrencies.",
+    "Step 2: Calculate the short, intermediate, and long-term EMAs. Choose appropriate time periods for the EMAs, such as 5.2 days, 21 days, and 66.2 days.",
+    "Step 3: Generate the trading signal `xk` by calculating the difference between the short EMA and the long EMA. A positive `xk` indicates a positive trend, while a negative `xk` indicates a negative trend.",
+    "Step 4: Normalize the signal `xk` to `yk` by dividing it by the moving standard deviation of the exchange rate. This step intensifies the signal during periods of low volatility and dampens it during periods of high volatility.",
+    "Step 5: Transform the normalized signal `yk` into `zk` and subsequently into `uk`, which takes values between -1 and 1. The `uk` signal is calculated using the formula `uk(zk) = zk * e^(-z^2) / sqrt(2 * e^(-1/2))`.",
+    "Step 6: Determine the magnitude of the investment based on the `uk` signal. For example, a signal of 1 would result in investing 1/n units of USD in the foreign currency, while a signal of -1 would result in selling 1/n units of USD worth of the foreign currency.",
+    "Step 7: Implement the time series portfolio by investing according to the value of the signal, with a maximum investment of 1 unit of USD.",
+    "Step 8: Implement the cross-sectional portfolio by investing equally in the top 3 currencies with the largest signals (and shorting the bottom 3 currencies with the smallest signals), with a total investment of 1 unit of USD.",
+    "Step 9: Backtest the strategy on historical data to evaluate its performance. Compare the results of the time series portfolio and the cross-sectional portfolio for different asset classes.",
+    "Step 10: Optimize the strategy by adjusting the EMA time periods, signal normalization, and investment magnitude to improve performance and reduce risk."
+  ],
+  "keywords": [
+    "momentum",
+    "exponential moving averages",
+    "time series portfolio",
+    "cross-sectional portfolio",
+    "normalized signal",
+    "volatility"
+  ],
+  "asset_classes": [
+    "forex",
+    "cryptocurrencies"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "exchange rate data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and does not account for transaction costs. The performance may vary depending on market conditions and asset classes.",
+  "confidence_score": "85%"
+}

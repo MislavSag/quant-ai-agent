@@ -1,0 +1,32 @@
+{
+  "title": "Incongruent Value/Glamour Trading Strategy",
+  "relevant": true,
+  "summary": "The strategy exploits expectation errors in value/glamour stocks by identifying firms where expectations implied by their current value/glamour classification are incongruent with the strength of their fundamentals. The strategy involves buying value stocks with strong fundamentals and selling glamour stocks with poor fundamentals, generating significant returns.",
+  "implementation_steps": [
+    "Step 1: Define the universe of stocks to analyze. This could be the entire universe of stocks or a subset based on market capitalization, liquidity, or other criteria.",
+    "Step 2: Calculate the Book-to-Market (BM) ratio for each stock to classify them as value or glamour. Typically, stocks with high BM ratios are considered value stocks, and those with low BM ratios are considered glamour stocks.",
+    "Step 3: Calculate the FSCORE for each stock. FSCORE is a measure of a firm's fundamental strength based on financial performance metrics. Higher FSCORE indicates stronger fundamentals.",
+    "Step 4: Identify incongruent value/glamour stocks. These are value stocks with high FSCORE (strong fundamentals) and glamour stocks with low FSCORE (poor fundamentals).",
+    "Step 5: Form a long-short portfolio by going long on incongruent value stocks and short on incongruent glamour stocks.",
+    "Step 6: Rebalance the portfolio periodically (e.g., monthly, quarterly, or annually) to maintain the long-short positions based on the latest BM ratios and FSCORE calculations.",
+    "Step 7: Monitor the portfolio performance and adjust the strategy as needed based on market conditions and performance metrics."
+  ],
+  "keywords": [
+    "value/glamour",
+    "FSCORE",
+    "Book-to-Market ratio",
+    "long-short strategy",
+    "fundamental analysis"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "book value data",
+    "financial statement data"
+  ],
+  "limitations": "The strategy assumes that historical price and financial data are available and that transaction costs and market impact are negligible. The effectiveness of the strategy may vary based on market conditions and investor sentiment.",
+  "confidence_score": "85%"
+}

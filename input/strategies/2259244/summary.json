@@ -1,0 +1,54 @@
+{
+  "title": "Betting Against Beta (BAB) and Industry-Neutral Strategies",
+  "relevant": true,
+  "summary": "The paper discusses various strategies based on the Betting Against Beta (BAB) factor, which involves buying low-beta stocks and shorting high-beta stocks. It explores industry-neutral approaches to eliminate industry tilts and improve risk-adjusted returns. The strategies aim to be market-neutral and can be implemented using standard quantitative techniques.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for the desired universe of stocks, including daily or weekly prices and market capitalizations.",
+    "Step 1.2: Calculate beta for each stock relative to a market index (e.g., S&P 500) using a rolling regression over a suitable lookback period (e.g., 252 trading days).",
+    "Step 2: Portfolio Construction",
+    "Step 2.1: For the Regular BAB Strategy:",
+    "Step 2.1.1: Sort stocks by their beta values.",
+    "Step 2.1.2: Select the top N% of stocks with the lowest beta values for the long portfolio.",
+    "Step 2.1.3: Select the top N% of stocks with the highest beta values for the short portfolio.",
+    "Step 2.1.4: Ensure the long and short portfolios are market-neutral by scaling them by their betas.",
+    "Step 2.2: For the Industry-Neutral BAB Strategy:",
+    "Step 2.2.1: Sort stocks within each industry by their beta values.",
+    "Step 2.2.2: For each industry, select the top N% of stocks with the lowest beta values for the long portfolio and the top N% of stocks with the highest beta values for the short portfolio.",
+    "Step 2.2.3: Construct a long-short portfolio within each industry, ensuring it is market-neutral.",
+    "Step 2.2.4: Aggregate the industry-neutral portfolios by taking an equal-weighted average.",
+    "Step 2.3: For the Industry BAB Strategy:",
+    "Step 2.3.1: Sort industries by their average beta values.",
+    "Step 2.3.2: Select the top N% of industries with the lowest beta values for the long portfolio.",
+    "Step 2.3.3: Select the top N% of industries with the highest beta values for the short portfolio.",
+    "Step 2.3.4: Construct a long-short portfolio of industries, ensuring it is market-neutral.",
+    "Step 3: Rebalancing",
+    "Step 3.1: Rebalance the portfolios at a specified frequency (e.g., monthly or quarterly) to maintain the desired beta exposure and market neutrality.",
+    "Step 4: Performance Evaluation",
+    "Step 4.1: Calculate the returns of the long and short portfolios.",
+    "Step 4.2: Compute the net returns of the long-short portfolio.",
+    "Step 4.3: Evaluate the risk-adjusted performance using metrics such as Sharpe ratio, Sortino ratio, and maximum drawdown."
+  ],
+  "keywords": [
+    "Betting Against Beta",
+    "low-beta stocks",
+    "high-beta stocks",
+    "industry-neutral",
+    "market-neutral",
+    "beta-adjusted",
+    "portfolio construction",
+    "rebalancing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "beta data",
+    "market capitalization data",
+    "industry classification data"
+  ],
+  "limitations": "Assumes historical price data and beta calculations are accurate. The strategy may be sensitive to market conditions and requires regular rebalancing to maintain market neutrality.",
+  "confidence_score": "85%"
+}

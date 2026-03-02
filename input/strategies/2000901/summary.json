@@ -1,0 +1,47 @@
+{
+  "title": "Peer Performance-Based Hedge Fund Selection Strategy",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the **outperformance ratio (\u03c0+)** and **underperformance ratio (\u03c0-)** to identify hedge funds with persistent outperformance or underperformance relative to their peers. The core idea is that traditional ranking methods (e.g., alpha or percentile ranks) often misclassify funds due to false discoveries (e.g., luck vs. skill). By estimating \u03c0+ (proportion of peer funds a fund outperforms) and \u03c0- (proportion it underperforms), the strategy isolates funds with statistically significant and persistent performance.\n\n    **Key Mechanisms:**\n    1. **Outperformance Ratio (\u03c0+):** A high \u03c0+ indicates the fund outperforms most peers, suggesting skill rather than luck.\n    2. **Underperformance Ratio (\u03c0-):** A high \u03c0- indicates consistent underperformance, signaling potential avoidance or shorting.\n    3. **Equal-Performance Ratio (\u03c00):** Funds with high \u03c00 (e.g., >80%) are 'middle performers' and are excluded to focus on extremes.\n    4. **Style-Specific Peers:** Comparing funds within the same investment style (e.g., Equity Hedge, Macro) improves signal accuracy.\n    5. **Rebalancing Frequency:** Quarterly, semi-annual, or annual rebalancing based on updated \u03c0+ and \u03c0- estimates.\n\n    **Empirical Evidence:**\n    - Top-quintile \u03c0+ portfolios outperform bottom-quintile by **1.95% quarterly**, **3.54% semi-annually**, and **6.33% annually** (risk-adjusted).\n    - Combining \u03c0+ with other signals (e.g., alpha, fund flow, age) further enhances returns.\n    - Smaller, younger funds with high \u03c0+ in **Equity Hedge** or **Macro** styles show the strongest persistence.\n\n    **Implementation:**\n    The strategy constructs a **long-short portfolio**:\n    - **Long:** Top-quintile \u03c0+ funds (highest outperformance).\n    - **Short:** Bottom-quintile \u03c0- funds (highest underperformance).\n    - **Exclude:** Funds with \u03c00 > 80% (indistinguishable from peers).\n    - **Controls:** Adjust for fund size (AUM), age, and flow to avoid biases (e.g., larger funds tend to underperform).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Required Data:**\n      1. Monthly net returns for a universe of hedge funds (minimum 5 years of history).\n      2. Fund metadata: investment style (e.g., Equity Hedge, Macro), assets under management (AUM), age, and flow (capital inflows/outflows).\n      3. Peer group definitions: Group funds by investment style to ensure fair comparisons.\n      4. Risk-free rate (e.g., 3-month Treasury bill) for alpha calculations.\n    - **Sources:** Use QuantConnect\u2019s hedge fund databases (e.g., HFR, BarclayHedge) or simulate with ETFs/mutual funds as proxies.\n    - **Cleaning:** Remove funds with <36 months of return data or missing metadata.\n    ",
+    "\n    **Step 2: Calculate Performance Metrics for Each Fund**\n    For each fund *i* at time *t*:\n    - **Raw Alpha (\u03b1):** Estimate using a linear regression of fund returns on factor models (e.g., Fama-French 3-factor or 7-factor model for hedge funds).\n      - Regression: *R_i,t - R_f,t = \u03b1 + \u03b2\u2081(MKT) + \u03b2\u2082(SMB) + \u03b2\u2083(HML) + ... + \u03b5_i,t*\n      - *R_f,t* = risk-free rate; *MKT*, *SMB*, *HML* = factor returns.\n    - **Percentile Rank:** Rank funds by alpha within their style peer group (traditional method, used as a benchmark).\n    - **Outperformance Ratio (\u03c0+):**\n      - For fund *i*, count the proportion of peer funds (same style) it outperforms over a lookback window (e.g., 3 years).\n      - Adjust for false discoveries using a significance threshold (\u03b3+ = 0.4 recommended).\n      - Formula: *\u03c0+ = (Number of peers with \u03b1_j < \u03b1_i) / (Total peers)*, adjusted for multiple testing.\n    - **Underperformance Ratio (\u03c0-):**\n      - Proportion of peers that outperform fund *i*, adjusted for false negatives (\u03b3- = 0.6 recommended).\n      - Formula: *\u03c0- = (Number of peers with \u03b1_j > \u03b1_i) / (Total peers)*.\n    - **Equal-Performance Ratio (\u03c00):**\n      - *\u03c00 = 1 - \u03c0+ - \u03c0-* (funds with performance statistically indistinguishable from peers).\n    ",
+    "\n    **Step 3: Screen and Rank Funds**\n    - **Exclusion Rules:**\n      1. Exclude funds with *\u03c00 > 80%** (middle performers).\n      2. Exclude funds with *AUM > $1B* (size effect: larger funds underperform).\n      3. Exclude funds older than 10 years (age effect: older funds tend to underperform).\n    - **Ranking:**\n      - Sort remaining funds by *\u03c0+* (descending) and *\u03c0-* (ascending).\n      - Divide into quintiles (Q1 to Q5) based on *\u03c0+*.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Long Portfolio:**\n      - Select funds in **top quintile (Q1) of \u03c0+**.\n      - Weight equally or by inverse volatility (to control risk).\n    - **Short Portfolio:**\n      - Select funds in **bottom quintile (Q5) of \u03c0-** (highest underperformance).\n      - Weight equally or by AUM (to avoid shorting small, illiquid funds).\n    - **Neutralize Exposures:**\n      - Hedge style factors (e.g., market beta) to isolate alpha.\n      - Ensure dollar-neutrality (long $1 = short $1).\n    ",
+    "\n    **Step 5: Rebalancing and Execution**\n    - **Frequency:** Rebalance quarterly (aligned with hedge fund reporting lags).\n    - **Transaction Rules:**\n      1. Replace funds that drop out of Q1 (long) or Q5 (short).\n      2. Avoid churn: Only replace if a fund\u2019s \u03c0+ or \u03c0- changes by >20% since last rebalance.\n      3. Use limit orders to minimize slippage (hedge funds are less liquid).\n    - **Leverage:** Optional 1.5x leverage to amplify spreads (backtested in paper).\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Stop-Loss:** Close positions if a long fund\u2019s \u03c0+ drops below 30% or a short fund\u2019s \u03c0- drops below 70%.\n    - **Volatility Targeting:** Scale portfolio volatility to 10% annualized using historical standard deviation.\n    - **Style Drift Monitoring:** Reclassify funds if their investment style changes (e.g., Equity Hedge \u2192 Macro).\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - **Benchmark:** Compare against:\n      1. HFR Global Hedge Fund Index (passive hedge fund exposure).\n      2. Style-specific indices (e.g., HFR Equity Hedge Index).\n    - **Metrics:**\n      - Annualized alpha, Sharpe ratio, Sortino ratio.\n      - Maximum drawdown and recovery time.\n      - Peer-adjusted performance (\u03c0+ of the portfolio vs. universe).\n    "
+  ],
+  "keywords": [
+    "outperformance ratio (\u03c0+)",
+    "underperformance ratio (\u03c0-)",
+    "equal-performance ratio (\u03c00)",
+    "false discovery rate adjustment",
+    "hedge fund selection",
+    "peer group analysis",
+    "style-specific comparison",
+    "alpha persistence",
+    "long-short portfolio",
+    "quintile ranking",
+    "fund size effect",
+    "fund age effect",
+    "capital flow",
+    "risk-adjusted returns",
+    "volatility targeting",
+    "factor neutralization"
+  ],
+  "asset_classes": [
+    "hedge funds",
+    "mutual funds (as proxies)",
+    "ETFs (as proxies)"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "monthly hedge fund net returns (minimum 36 months)",
+    "fund metadata (AUM, age, style, flow)",
+    "risk-free rate (e.g., 3-month Treasury)",
+    "factor model data (e.g., Fama-French factors)",
+    "peer group definitions (by investment style)"
+  ],
+  "limitations": "\n    1. **Data Availability:** Hedge fund returns are self-reported and may suffer from survivorship bias. Use databases like HFR or BarclayHedge, or proxy with liquid alternatives (e.g., ETFs).\n    2. **Liquidity Constraints:** Hedge funds often have lock-up periods; the strategy assumes quarterly liquidity.\n    3. **Style Classification:** Misclassification of fund styles can distort peer groups. Use third-party classifiers (e.g., HFR) or cluster-based methods.\n    4. **False Discovery Adjustments:** The paper uses \u03b3+ = 0.4 and \u03b3- = 0.6 for \u03c0+ and \u03c0-; these may need calibration for different universes.\n    5. **Transaction Costs:** Shorting hedge funds is impractical; in practice, avoid shorting or use inverse ETFs as proxies.\n    6. **Lookback Window:** The 3-year window for \u03c0+ estimation may not capture regime changes; test robustness with 1-year or 5-year windows.\n    7. **Scalability:** The strategy is capacity-constrained; performance may degrade with large AUM due to crowding in top-quintile funds.\n  ",
+  "confidence_score": "75%"
+}

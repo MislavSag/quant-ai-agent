@@ -1,0 +1,35 @@
+{
+  "title": "Shorting Overvalued Firms Using the O-Score Model",
+  "relevant": true,
+  "summary": "This strategy involves identifying firms that are substantially overvalued using the O-Score model, which is based on financial-statement fraud indicators and operating-investment-financing characteristics. The strategy aims to short these firms and hold the positions for approximately 12 months to capture the predicted abnormal price declines of -22% to -25% net of transaction costs.",
+  "implementation_steps": [
+    "Step 1: Calculate the O-Score for each firm in the universe. The O-Score is a composite index that assigns 1 point each for the following characteristics: high PROBM (probability of earnings overstatement), high sales growth, low operating cash-flow/total assets, recent acquisition, and recent equity issuance.",
+    "Step 2: Identify the top ~2.5% of firms with the highest O-Scores, indicating they are substantially overvalued.",
+    "Step 3: Construct a short portfolio consisting of these high O-Score firms at the time of portfolio formation.",
+    "Step 4: Monitor institutional ownership of the shorted firms. If institutions increase their holdings around and after portfolio formation, it suggests they are not exploiting the signal, confirming the short strategy.",
+    "Step 5: Implement low-cost execution strategies such as using limit orders, batching trades, or algorithmic execution to minimize transaction costs and preserve the predicted gains.",
+    "Step 6: Hold the short positions for approximately 12 months to capture the predicted abnormal price declines.",
+    "Step 7: Rebalance the portfolio periodically (e.g., quarterly) to adjust for changes in O-Scores and institutional ownership."
+  ],
+  "keywords": [
+    "O-Score",
+    "short selling",
+    "overvalued firms",
+    "financial-statement fraud",
+    "operating-investment-financing characteristics",
+    "PROBM",
+    "institutional ownership"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "financial statements",
+    "institutional ownership data",
+    "price data",
+    "volume data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and that transaction costs can be minimized through low-cost execution methods. It also assumes that institutional ownership data is accurate and timely.",
+  "confidence_score": "85%"
+}

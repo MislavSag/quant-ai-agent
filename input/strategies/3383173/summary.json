@@ -1,0 +1,61 @@
+{
+  "title": "Crisis Alpha: A Portfolio of Hedge Strategies for Equity Market Drawdowns and Recessions",
+  "relevant": true,
+  "summary": "\n    This paper evaluates multiple strategies designed to perform well during equity market crises, drawdowns, and recessions. The most actionable and implementable strategies are:\n\n    1. **Time-Series Momentum (TSMOM) with Equity Position Cap**:\n       - A dynamic futures-based strategy that takes long/short positions in 50 futures markets (e.g., commodities, bonds, equities, FX) based on their past N-day returns, scaled by volatility.\n       - The 'EQ position cap' variant caps long equity exposure at zero, improving crisis performance by avoiding long equity bets during drawdowns.\n       - Three lookback periods are tested: 1-month (N=22), 3-month (N=65), and 12-month (N=261). The 1- and 3-month versions perform best during crises.\n\n    2. **Long-Short Quality Factor Strategy**:\n       - A cross-sectional stock-selection strategy that ranks US equities (mid/large-cap, >$2bn market cap) by 'quality' metrics (e.g., profitability, payout ratio, safety) and constructs a beta-neutral portfolio.\n       - Quality stocks tend to outperform during crises due to a 'flight-to-quality' effect. The strategy is implemented as a dollar-neutral long-short portfolio to isolate the quality factor.\n       - A composite quality score (averaging multiple quality metrics) can also be used for stock selection.\n\n    **Key Insights for Implementation**:\n    - The TSMOM and quality strategies are **uncorrelated**, making them complementary hedges in a portfolio.\n    - Both strategies are **dynamic** (rebalanced monthly) and can be implemented using standard futures and equity data.\n    - Transaction costs are estimated at ~0.6\u20130.8% for TSMOM and ~1.0\u20132.0% for the quality strategy, which are manageable for institutional portfolios.\n    - The paper provides empirical evidence (Tables 1\u20133) showing these strategies outperform during the 8 worst S&P 500 drawdowns since 1985 and NBER-defined recessions.\n\n    **Why These Strategies Are Actionable**:\n    - No proprietary data is required; standard price/return data for futures and equities suffices.\n    - The rules are explicit (e.g., momentum lookback periods, quality metrics, position capping).\n    - QuantConnect supports futures trading, equity universes, and cross-sectional ranking, making implementation feasible.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Time-Series Momentum (TSMOM) Strategy with EQ Position Cap**\n    **A. Universe Selection**:\n    - Select 50 liquid futures contracts across asset classes: equities (e.g., S&P 500, NASDAQ), bonds (e.g., 10Y Treasury), commodities (e.g., gold, oil), and FX (e.g., EUR/USD).\n    - Ensure contracts have sufficient liquidity and history (e.g., exclude illiquid markets).\n    ",
+    "\n    **B. Momentum Signal Calculation**:\n    - For each futures contract, calculate the **N-day compounded return** (where N = 22 for 1-month, 65 for 3-month, or 261 for 12-month).\n    - Annualize the return: (1 + raw_return)^(252/N) - 1.\n    - Scale the return by the **20-day realized volatility** (annualized) to normalize across assets: signal = annualized_return / annualized_volatility.\n    - Cap the signal at \u00b110 to avoid extreme leverage.\n    ",
+    "\n    **C. Position Sizing**:\n    - For each contract, compute the **target position** as: signal * volatility_target (e.g., 10% annualized volatility per asset).\n    - Apply the **EQ position cap**: If the contract is an equity futures (e.g., S&P 500), set the target position to min(0, target) to avoid long equity exposure.\n    - Normalize positions to achieve a portfolio volatility target (e.g., 10% annualized).\n    ",
+    "\n    **D. Portfolio Construction**:\n    - Allocate capital equally across the 50 futures contracts (or by volatility parity).\n    - Rebalance monthly (or weekly for higher frequency).\n    - Roll futures contracts 1\u20135 days before expiration to the next active contract.\n    ",
+    "\n    **E. Risk Management**:\n    - Implement a **volatility scaling** rule: Reduce overall portfolio leverage if the portfolio\u2019s realized volatility exceeds the target (e.g., 10%).\n    - Set a **maximum drawdown limit** (e.g., 20%) to pause trading if breached.\n    ",
+    "\n    **Step 2: Long-Short Quality Factor Strategy**\n    **A. Universe Selection**:\n    - Start with all US-listed equities with market cap > $2bn (adjusted for inflation historically).\n    - Filter for liquidity: exclude stocks with average daily volume < $5M or price < $5.\n    ",
+    "\n    **B. Quality Metrics Calculation**:\n    - For each stock, compute the following **quality metrics** (cross-sectionally standardized to z-scores):\n      1. **Profitability**: Gross profits-to-assets (GPA) or return on equity (ROE).\n      2. **Payout**: Dividend payout ratio or share buyback yield.\n      3. **Safety**: Leverage ratio (debt-to-equity) or earnings stability (3-year std dev of ROE).\n      4. **Composite Quality**: Average of the above z-scores (equal-weighted).\n    ",
+    "\n    **C. Portfolio Construction**:\n    - Rank stocks by the composite quality score and divide into deciles.\n    - Go **long the top decile** (highest quality) and **short the bottom decile** (lowest quality).\n    - Weight positions by the quality score (or equally within deciles).\n    - Construct a **beta-neutral** portfolio by hedging market exposure (e.g., regress stock returns on S&P 500 and neutralize beta).\n    - Alternatively, implement a **dollar-neutral** portfolio (long $1 of high-quality, short $1 of low-quality).\n    ",
+    "\n    **D. Rebalancing**:\n    - Rebalance monthly to maintain beta neutrality and target exposures.\n    - Adjust for corporate actions (e.g., dividends, splits) and survivorship bias.\n    ",
+    "\n    **E. Transaction Cost Control**:\n    - Use volume-weighted average price (VWAP) execution to minimize market impact.\n    - Limit turnover by applying a buffer (e.g., only trade if a stock moves outside the top/bottom 2 deciles).\n    ",
+    "\n    **Step 3: Combined Hedge Portfolio**\n    - Allocate capital between the TSMOM strategy (e.g., 50%) and the quality strategy (e.g., 50%).\n    - Optionally, add a small allocation to passive hedges (e.g., 10% to long gold futures or Treasury bonds) for diversification.\n    - Rebalance the hedge portfolio quarterly to maintain target weights.\n    ",
+    "\n    **Step 4: Backtesting and Validation**\n    - Test the strategies over 1985\u2013present using survivorship-bias-free data.\n    - Validate performance during the 8 worst S&P 500 drawdowns (e.g., 1987 crash, 2008 financial crisis, 2020 COVID crash).\n    - Compare against benchmarks (e.g., S&P 500, long puts, Treasury bonds) using metrics like:\n      - Annualized return, volatility, and Sharpe ratio.\n      - Drawdown protection (e.g., % of drawdowns where the strategy had positive returns).\n      - Correlation with S&P 500 during crisis periods vs. normal periods.\n    ",
+    "\n    **Step 5: Implementation on QuantConnect**\n    - **Futures Data**: Use QuantConnect\u2019s futures database (e.g., continuous contracts for S&P 500, gold, Treasury bonds).\n    - **Equity Data**: Use US equity universe filtered by market cap and liquidity.\n    - **Momentum Calculation**: Use QuantConnect\u2019s `History` API to fetch N-day returns and volatility.\n    - **Quality Metrics**: Pull fundamental data (e.g., `GrossProfit`, `TotalAssets`, `DividendYield`) from QuantConnect\u2019s `Fundamental` dataset.\n    - **Portfolio Construction**: Use `PortfolioTarget` for futures and `AddEquity`/`AddSecurity` for stocks.\n    - **Risk Management**: Implement volatility targeting with `Portfolio.Beta` and `Portfolio.Volatility`.\n    "
+  ],
+  "keywords": [
+    "time-series momentum",
+    "TSMOM",
+    "cross-sectional momentum",
+    "quality factor",
+    "profitability",
+    "payout ratio",
+    "safety metrics",
+    "beta-neutral",
+    "dollar-neutral",
+    "futures trading",
+    "volatility scaling",
+    "equity position cap",
+    "flight-to-quality",
+    "crisis alpha",
+    "hedge portfolio",
+    "drawdown protection",
+    "NBER recessions",
+    "composite quality score",
+    "survivorship bias",
+    "rolling futures contracts"
+  ],
+  "asset_classes": [
+    "futures",
+    "equities",
+    "commodities",
+    "bonds",
+    "FX"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily futures price/return data (50+ contracts)",
+    "daily equity price/return data (US stocks, >$2bn market cap)",
+    "fundamental data (profitability, leverage, payout ratios)",
+    "20-day rolling volatility for each asset",
+    "corporate action data (dividends, splits)",
+    "NBER recession dates (for backtesting)",
+    "S&P 500 drawdown periods (for validation)"
+  ],
+  "limitations": "\n    - **Transaction Costs**: Estimated at 0.6\u20132.0% annually; higher costs could erode returns, especially for the quality strategy.\n    - **Futures Roll Risk**: Rolling contracts may introduce tracking error or slippage.\n    - **Survivorship Bias**: Historical tests may overstate performance if delisted stocks are excluded.\n    - **Leverage Constraints**: Volatility targeting may limit upside in strong trending markets.\n    - **Data Availability**: Fundamental data (e.g., gross profits) may not be available for all stocks historically.\n    - **Regime Dependence**: Performance may vary if bond-equity correlations shift (e.g., 2022 inflationary environment).\n    - **Short-Selling Costs**: Borrowing fees for low-quality stocks could increase costs.\n  ",
+  "confidence_score": "92%"
+}

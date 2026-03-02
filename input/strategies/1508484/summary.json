@@ -1,0 +1,53 @@
+{
+  "title": "Lagged U.S. Equity Returns as a Leading Indicator for International Markets",
+  "relevant": true,
+  "summary": "This strategy leverages the predictive power of lagged U.S. equity returns to forecast and trade non-U.S. equity markets. The strategy is based on the empirical finding that U.S. equity returns lead returns in other developed markets, particularly Sweden and Switzerland, due to information frictions and market concentration.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "1.1. Gather historical monthly price data for U.S. equity market (e.g., S&P 500) and target non-U.S. equity markets (e.g., FTSE 100, DAX, CAC 40, Nikkei 225, etc.).",
+    "1.2. Ensure data includes at least 10 years of historical data for robust regression analysis.",
+    "Step 2: Data Preprocessing",
+    "2.1. Calculate monthly returns for each market.",
+    "2.2. Adjust for market closing time differences by excluding the last trading day of the month when the target market closes earlier than the U.S. market.",
+    "Step 3: Model Construction",
+    "3.1. For each target non-U.S. market, construct a predictive regression model using the previous month\u2019s U.S. return as the primary predictor.",
+    "3.2. Optionally, include lagged U.S. macro variables (e.g., GDP growth, inflation, PMI) as additional predictors.",
+    "3.3. Use adaptive elastic net for variable selection to identify the most informative signals and build a multi-factor predictive model.",
+    "Step 4: Model Estimation",
+    "4.1. Estimate the regression model using Ordinary Least Squares (OLS) or adaptive elastic net on the historical data.",
+    "4.2. Calculate the coefficients (\u03b2i,USA) for each target market, indicating the predictive power of lagged U.S. returns.",
+    "Step 5: Strategy Implementation",
+    "5.1. For each target market, generate a trading signal based on the predicted return from the regression model.",
+    "5.2. Go long the target market if the predicted return is positive, and go short if the predicted return is negative.",
+    "5.3. Weight the exposure based on the magnitude of the lagged U.S. return and the estimated coefficient (\u03b2i,USA).",
+    "Step 6: Risk Management",
+    "6.1. Implement position sizing based on forecast confidence or volatility to manage risk.",
+    "6.2. Use stop-loss orders to limit potential losses.",
+    "Step 7: Backtesting",
+    "7.1. Backtest the strategy on a hold-out period to confirm predictive power and robustness.",
+    "7.2. Evaluate performance metrics such as Sharpe ratio, maximum drawdown, and alpha.",
+    "Step 8: Live Trading",
+    "8.1. Deploy the strategy in a live trading environment.",
+    "8.2. Monitor performance and adjust parameters as needed based on market conditions."
+  ],
+  "keywords": [
+    "lagged U.S. returns",
+    "predictive regression",
+    "cross-market momentum",
+    "adaptive elastic net",
+    "news-diffusion model",
+    "information frictions",
+    "market concentration"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical price data",
+    "historical macroeconomic data",
+    "market closing times"
+  ],
+  "limitations": "The strategy assumes that historical relationships between U.S. and non-U.S. markets will persist. It also requires careful adjustment for market closing time differences and may be sensitive to transaction costs and slippage.",
+  "confidence_score": "85%"
+}

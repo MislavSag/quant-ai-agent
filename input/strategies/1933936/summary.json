@@ -1,0 +1,46 @@
+{
+  "title": "Volatility Forecasting and Jump-Driven Trading Strategies Based on Realized Semivariance and High-Frequency Data",
+  "relevant": true,
+  "summary": "\n    This paper proposes a **volatility-forecasting trading strategy** leveraging high-frequency data (1-minute business-time sampling) and realized semivariance to exploit the predictive power of jumps in the FTSE 100 index. The core idea is that:\n    1. **Negative jumps** (sudden downward price movements) are empirically linked to higher future volatility, while positive jumps have weaker predictive power.\n    2. The **HAR-C\u2206J model** (a Heterogeneous Autoregressive model extended with signed jump variation) outperforms traditional HAR models in forecasting one-day-ahead volatility.\n    3. **Pre-averaging in business time** (1-minute intervals) mitigates microstructure noise and enhances signal quality.\n\n    The strategy involves:\n    - Computing **realized semivariance (RSV\u2212 for negative jumps, RSV+ for positive jumps)** from intraday returns.\n    - Using the **HAR-C\u2206J model** to forecast next-day volatility, where negative jumps act as a bullish signal for volatility (i.e., higher expected volatility after negative jumps).\n    - Trading volatility-sensitive instruments (e.g., VIX futures, options, or leveraged ETFs) or adjusting portfolio risk exposure based on forecasted volatility spikes.\n    - Rebalancing **daily** using 1-minute business-time pre-averaged data to avoid noise.\n\n    The key insight is that **asymmetric jump effects** (negative jumps matter more) can be monetized by anticipating volatility regimes, particularly in trending markets (e.g., bullish periods where negative jumps are more predictive).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Source**: Obtain 1-minute intraday price data for the FTSE 100 index (or a proxy like futures/ETFs) over a multi-year period (e.g., 2010\u20132023).\n    - **Business Time Adjustment**: Convert calendar time to business time by excluding non-trading hours (e.g., overnight, weekends) to align with the paper\u2019s methodology.\n    - **Pre-averaging**: Apply the pre-averaging heuristic to 1-minute returns to reduce microstructure noise. For each day, compute overlapping 5-minute windows of 1-minute returns and average them to smooth noise while preserving jump signals.\n      - Formula: For a window of *K* returns (e.g., *K*=5), the pre-averaged return is the average of the *K* consecutive 1-minute returns.\n    - **Log Returns**: Calculate log returns for each pre-averaged interval: *r_t = log(P_t / P_{t-1})*.\n    ",
+    "\n    **Step 2: Compute Realized Measures**\n    For each trading day, calculate the following realized volatility components using pre-averaged returns:\n    - **Realized Volatility (RV)**:\n      *RV_t = \u03a3_{i=1}^N r_{t,i}^2* (sum of squared intraday returns).\n    - **Bipower Variation (BPV)**:\n      *BPV_t = \u03bc_1^2 \u03a3_{i=2}^N |r_{t,i}| |r_{t,i-1}|* (where *\u03bc_1 \u2248 0.7979* for normality).\n    - **Threshold Bipower Variation (TBPV)**:\n      Filter BPV to exclude returns below a threshold (e.g., 1.5\u00d7 median absolute return) to isolate jumps.\n    - **Realized Semivariances (RSV\u2212 and RSV+)**:\n      *RSV\u2212_t = \u03a3_{i=1}^N r_{t,i}^2 \u00d7 I(r_{t,i} < 0)* (sum of squared negative returns),\n      *RSV+_t = \u03a3_{i=1}^N r_{t,i}^2 \u00d7 I(r_{t,i} > 0)* (sum of squared positive returns).\n    - **Signed Jump Variation (\u2206J)**:\n      *\u2206J_t = RSV\u2212_t \u2212 RSV+_t* (difference between negative and positive semivariances).\n    ",
+    "\n    **Step 3: Fit the HAR-C\u2206J Model**\n    Estimate the following regression daily to forecast next-day volatility (*RV_{t+1}*):\n    *\n      RV_{t+1} = \u03b2_0 + \u03b2_D RV_t^D + \u03b2_W RV_t^W + \u03b2_M RV_t^M + \u03b2_\u2206J \u2206J_t + \u03b5_{t+1},\n    *\n    where:\n    - *RV_t^D*, *RV_t^W*, *RV_t^M*: Daily, weekly (5-day avg), and monthly (22-day avg) realized volatility.\n    - *\u2206J_t*: Signed jump variation from Step 2.\n    - Use **ordinary least squares (OLS)** to estimate coefficients (*\u03b2_0, \u03b2_D, \u03b2_W, \u03b2_M, \u03b2_\u2206J*) over a rolling window (e.g., 252 trading days).\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    - **Volatility Forecast**: Predict *RV_{t+1}* using the HAR-C\u2206J model. Normalize the forecast to annualized volatility (multiply by \u221a252).\n    - **Signal Rules**:\n      1. **Long Volatility**: If *\u2206J_t < \u2212\u03b8* (threshold, e.g., \u22120.1\u00d7 historical std) **and** forecasted *RV_{t+1}* is in the top quartile of recent forecasts, expect higher volatility. Go long VIX futures, volatility ETFs (e.g., VXX), or reduce equity exposure.\n      2. **Short Volatility**: If *\u2206J_t > \u03b8* and forecasted *RV_{t+1}* is in the bottom quartile, expect lower volatility. Short volatility instruments (e.g., SVXY) or increase equity exposure.\n      3. **Neutral**: Otherwise, hold cash or maintain baseline exposure.\n    - **Threshold (*\u03b8*)**: Calibrate using historical quantiles (e.g., 20th percentile for *\u2206J_t*).\n    ",
+    "\n    **Step 5: Risk Management and Execution**\n    - **Position Sizing**: Scale positions linearly with the forecasted volatility rank (e.g., top decile = max position, bottom decile = zero).\n    - **Stop-Loss**: Exit long volatility trades if *RV_{t+1}* realized is below the 30th percentile of recent forecasts (false signal).\n    - **Rebalancing**: Update forecasts and signals **daily** at market close using the latest 1-minute data.\n    - **Transaction Costs**: Limit turnover by only trading when the signal crosses the \u00b1\u03b8 threshold or when volatility forecasts change by >20%.\n    ",
+    "\n    **Step 6: Backtesting and Validation**\n    - **Metrics**: Evaluate strategy performance using:\n      - Sharpe ratio (annualized return/volatility).\n      - Maximum drawdown.\n      - QLIKE loss (to compare forecast accuracy vs. benchmark models like HAR).\n    - **Robustness Checks**:\n      - Test on out-of-sample data (e.g., post-2011).\n      - Compare against a baseline HAR model without jump components.\n      - Vary the pre-averaging window (e.g., 3-minute or 10-minute) to assess sensitivity to noise.\n    "
+  ],
+  "keywords": [
+    "realized semivariance",
+    "jump detection",
+    "HAR-C\u2206J model",
+    "volatility forecasting",
+    "pre-averaging",
+    "business time sampling",
+    "asymmetric jumps",
+    "negative jumps",
+    "high-frequency data",
+    "FTSE 100",
+    "VIX trading",
+    "mean-reversion in volatility",
+    "heterogeneous autoregressive model",
+    "threshold bipower variation",
+    "signed jump variation"
+  ],
+  "asset_classes": [
+    "equity indices",
+    "volatility futures (e.g., VIX)",
+    "volatility ETFs/ETNs (e.g., VXX, SVXY)",
+    "options (implied volatility strategies)",
+    "leveraged ETFs"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "1-minute intraday price data for FTSE 100 (or equivalent index/futures)",
+    "daily realized volatility time series (RV, BPV, RSV\u2212, RSV+)",
+    "business time alignment (exclude non-trading hours)",
+    "historical volatility forecasts for backtesting (e.g., 5+ years)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean, high-frequency data with no gaps or errors; noisy data may distort jump detection.\n    - **Market Regime Risk**: Performance may degrade in low-volatility or sideways markets where jumps are less predictive.\n    - **Transaction Costs**: High-frequency rebalancing could erode profits if not managed (e.g., slippage in VIX futures).\n    - **Model Risk**: HAR-C\u2206J assumes linearity; extreme jumps (e.g., flash crashes) may violate assumptions.\n    - **Index-Specific**: Calibrated for FTSE 100; may need adjustment for other assets (e.g., S&P 500).\n    - **Look-Ahead Bias**: Rolling window estimation must avoid future data leakage in backtests.\n  ",
+  "confidence_score": "88%"
+}

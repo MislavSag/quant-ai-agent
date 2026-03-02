@@ -1,0 +1,49 @@
+{
+  "title": "Defensive Asset Allocation (DAA) with Canary-Based Crash Protection",
+  "relevant": true,
+  "summary": "\n    The Defensive Asset Allocation (DAA) strategy is a momentum-based asset allocation framework that integrates a 'canary universe' for crash protection.\n    The core idea is to use a small set of assets (e.g., VWO and BND) as 'canaries' to signal market stress. The strategy dynamically adjusts the cash fraction (CF)\n    based on the number of canary assets with non-positive momentum (\u2264 0). The remaining portfolio is allocated to the top *T* risky assets selected via relative momentum.\n    This approach reduces drawdowns while maintaining lower average cash exposure compared to traditional momentum strategies like Vigilant Asset Allocation (VAA).\n    The strategy is flexible, allowing adjustments to the breadth parameter (*B*), momentum window, and universe size to balance risk and return.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define Universes**\n    - **Canary Universe (P2):** Select 2\u20134 assets that are likely to underperform during market stress (e.g., VWO for emerging-market equity and BND for U.S. bonds).\n      These assets will act as 'canaries' to signal market downturns.\n    - **Risky Universe (P1):** Define a diversified set of risky assets (e.g., G12: 12 global ETFs covering equities, commodities, and REITs).\n      This universe will be used for relative momentum-based asset selection.\n    - **Cash/Bond Universe (C3):** Define 1\u20133 low-volatility assets for the cash portion (e.g., SHV for short-term Treasuries, IEF for intermediate-term Treasuries, or UST for long-term Treasuries).\n      These will be used when the cash fraction (CF) is greater than 0.\n    ",
+    "\n    **Step 2: Compute Momentum for Canary and Risky Assets**\n    - For each asset in the **canary universe (P2)** and **risky universe (P1)**, calculate the **13612-week (26-year) total return momentum**.\n      This is done by computing the compounded return over the lookback period for each asset.\n      - Formula: Momentum = (Price_today / Price_{t-13612}) - 1\n      - If the momentum of a canary asset is \u2264 0, it is marked as 'bad' (binary indicator: 1 if bad, 0 otherwise).\n    - Rank the assets in the **risky universe (P1)** by their momentum values in descending order.\n    ",
+    "\n    **Step 3: Determine Cash Fraction (CF)**\n    - Count the number of 'bad' canary assets (denoted as *b*). For example, if both VWO and BND have momentum \u2264 0, then *b* = 2.\n    - Set the **breadth parameter (*B*)** (default: *B* = 2). This controls the sensitivity of the cash allocation.\n    - Calculate the **cash fraction (CF)** as: CF = *b* / *B*.\n      - If *B* = 2 and *b* = 1, CF = 0.5 (50% cash).\n      - If *B* = 2 and *b* = 2, CF = 1.0 (100% cash).\n      - If *B* = 1, CF becomes binary (0% or 100%).\n    ",
+    "\n    **Step 4: Allocate Portfolio Based on CF and Momentum**\n    - **If CF = 0:**\n      - Allocate 100% of the portfolio to the **top *T* assets** from the risky universe (P1), ranked by momentum.\n      - Use **equal-weight allocation** among the selected *T* assets.\n    - **If CF > 0:**\n      - Allocate **(1 - CF)** of the portfolio to the **top *T* assets** from the risky universe (P1), ranked by momentum.\n      - Allocate **CF** of the portfolio to the **cash/bond universe (C3)**, using equal-weight allocation among the cash assets.\n      - Example: If CF = 0.5, allocate 50% to the top *T* risky assets and 50% to the cash/bond assets.\n    - Default *T* can be set to 6 for a 12-asset universe (G12) or adjusted based on the size of the risky universe.\n    ",
+    "\n    **Step 5: Rebalance Portfolio**\n    - Rebalance the portfolio **weekly** (or at the chosen frequency, e.g., monthly).\n    - Recalculate momentum for all assets in the canary and risky universes.\n    - Update the cash fraction (CF) based on the latest canary signals.\n    - Re-select the top *T* assets from the risky universe and reallocate the portfolio accordingly.\n    ",
+    "\n    **Step 6: Risk Management and Performance Monitoring**\n    - **Turnover Control:** Limit turnover by only rebalancing when the momentum rankings or canary signals change significantly.\n      This can be implemented by setting a minimum threshold for changes in momentum rank or CF.\n    - **Drawdown Metrics:** Monitor the **Ulcer Performance Index (UPI)** and **K-ratio (K50/K25)** to evaluate risk-adjusted performance.\n      - UPI = (Annualized Return) / (Ulcer Index, a measure of drawdown depth and duration).\n      - K50/K25 = Return divided by the 50th/25th percentile of drawdowns.\n    - **Tracking Error:** Ensure the strategy does not deviate excessively from the benchmark (e.g., equal-weight risky universe) by keeping CF and turnover low.\n    ",
+    "\n    **Step 7: Optional Enhancements**\n    - **Aggressive Crash Protection:** Set *B* = 1 for binary cash allocation (0% or 100%). This increases CF but provides faster crash protection.\n    - **Leveraged Assets:** Include leveraged ETFs (e.g., 2x ETFs) in the risky or cash universes to amplify returns or hedging. Note that this may increase volatility and borrowing costs.\n    - **Secondary Crash-Protection Portfolio (P2):** Allocate a small portion of the portfolio to a secondary protective universe (e.g., VWO + BND) to further reduce drawdowns.\n    - **Optimize *T* and *B*:** Use in-sample data to optimize the number of top assets (*T*) and breadth parameter (*B*) for the desired risk-return profile.\n    "
+  ],
+  "keywords": [
+    "defensive asset allocation (DAA)",
+    "vigilant asset allocation (VAA)",
+    "canary universe",
+    "crash protection",
+    "breadth momentum",
+    "relative momentum",
+    "top-T asset selection",
+    "cash fraction (CF)",
+    "equal-weight allocation",
+    "13612-week momentum",
+    "drawdown control",
+    "Ulcer Performance Index (UPI)",
+    "K-ratio",
+    "tracking error",
+    "turnover control",
+    "leveraged ETFs",
+    "risk-adjusted returns"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "bonds",
+    "commodities",
+    "REITs",
+    "leveraged ETFs"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "weekly price data (total returns) for all assets in canary, risky, and cash universes",
+    "13612-week (26-year) historical price data for momentum calculation",
+    "benchmark data for performance comparison (e.g., SPY, equal-weight risky universe)"
+  ],
+  "limitations": "\n    - **Data Availability:** Requires 26 years of historical price data for accurate momentum calculations, which may not be available for all assets.\n    - **Lookahead Bias:** Optimizing *T* and *B* using in-sample data may introduce overfitting; out-of-sample testing is critical.\n    - **Transaction Costs:** Frequent rebalancing (e.g., weekly) may incur higher transaction costs, especially for large universes.\n    - **Leverage Risks:** Using leveraged ETFs introduces additional volatility, tracking error, and borrowing costs.\n    - **Canary Selection:** The choice of canary assets (e.g., VWO and BND) is subjective and may not universally signal crashes across all market regimes.\n    - **Market Regime Dependence:** Performance may vary significantly depending on whether the market is in a bull, bear, or sideways regime.\n  ",
+  "confidence_score": "88%"
+}

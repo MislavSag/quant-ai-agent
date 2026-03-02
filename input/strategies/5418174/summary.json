@@ -1,0 +1,45 @@
+{
+  "title": "Enhanced Momentum Trading Strategies Using Double-Sorted Portfolios and Blended Factors",
+  "relevant": true,
+  "summary": "\n    This paper explores momentum-based trading strategies with a focus on **double-sorted portfolios** and **blended momentum factors**. The core idea is that combining multiple momentum signals\u2014specifically **12-month past returns (MOM12)** and **price-to-52-week-high (P52H)**\u2014can enhance profitability and robustness compared to traditional single-signal momentum strategies.\n\n    Key findings include:\n    1. **Double-Sorted Portfolios**: Stocks are sorted into terciles (or other breakpoints) based on **both MOM12 and P52H**. Portfolios in the top terciles for both signals generate the highest returns, while those in the bottom terciles underperform. This suggests a **long-top/short-bottom** approach.\n    2. **Blended Momentum Strategy**: A two-step filter is applied:\n       - First, select stocks near their 52-week high (high P52H).\n       - Then, within this subset, pick stocks with the highest 12-month returns (high MOM12).\n       This 'blended' approach outperforms single-signal strategies.\n    3. **Long-Only vs. Long-Short**: Long-only portfolios (buying top-ranked stocks) show stronger returns than long-short portfolios, especially when combining high MOM12 and high P52H.\n    4. **Mean Reversion and Trend Persistence**:\n       - Stocks with **low MOM12 and low P52H** exhibit mean reversion (potential short candidates).\n       - Stocks with **high MOM12 but low P52H** may be in early-stage uptrends (long candidates).\n    5. **Risk-Adjusted Returns**: The strategies remain profitable after controlling for market, size, and value factors (Fama-French models), with alphas ranging from **0.34% to 0.42% monthly**.\n    6. **Practical Implementation**: The paper aligns with industry practices (e.g., MSCI Momentum Indexes) and suggests **semi-annual rebalancing** to minimize turnover costs.\n\n    The strategy is **factor-neutral** (can be hedged against market/FF factors) and adaptable to **long-only or long-short** frameworks. It leverages standard price/return data, making it implementable in platforms like QuantConnect.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily or monthly price data** for a universe of stocks (e.g., NYSE/AMEX/NASDAQ).\n    - Calculate the following for each stock:\n      1. **12-month momentum (MOM12)**: Cumulative return over the past 12 months (skip the most recent month to avoid short-term reversal effects).\n         - Formula: MOM12 = (Price_t / Price_{t-12}) - 1\n      2. **Price-to-52-week-high (P52H)**: Current price divided by the highest price in the past 52 weeks.\n         - Formula: P52H = Price_t / Max(Price_{t-252:t})\n      3. **6-month momentum (MOM6)**: Cumulative return over the past 6 months (optional, for alternative strategies).\n         - Formula: MOM6 = (Price_t / Price_{t-6}) - 1\n    - Ensure survivorship-bias-free data (include delisted stocks if possible).\n    ",
+    "\n    **Step 2: Portfolio Construction (Double-Sorted Approach)**\n    - **Sort stocks into terciles** (or quintiles) for **both MOM12 and P52H**. This creates a 3x3 matrix of portfolios (e.g., Low/Low, Low/Medium, ..., High/High).\n    - **Label portfolios** as follows (example for terciles):\n      - **MOM12_Top**: Top 33% of stocks by 12-month return.\n      - **MOM12_Bottom**: Bottom 33% of stocks by 12-month return.\n      - **P52H_Top**: Top 33% of stocks by P52H (closest to 52-week high).\n      - **P52H_Bottom**: Bottom 33% of stocks by P52H (farthest from 52-week high).\n    - **Combine sorts** to form 9 portfolios (e.g., MOM12_Top & P52H_Top, MOM12_Top & P52H_Middle, etc.).\n    ",
+    "\n    **Step 3: Strategy Selection (Choose One)**\n    - **Option A: Blended Momentum (Long-Only)**\n      1. Select stocks in the **top tercile for both MOM12 and P52H** (MOM12_Top & P52H_Top).\n      2. Allocate capital equally (or by signal strength) among these stocks.\n      3. Hold for **1 month** (or until next rebalance).\n    - **Option B: Long-Short Double-Sorted**\n      1. Go **long** the portfolio with **MOM12_Top & P52H_Top**.\n      2. Go **short** the portfolio with **MOM12_Bottom & P52H_Bottom**.\n      3. Ensure dollar-neutrality (equal long/short exposure).\n    - **Option C: 6-Month Momentum (Alternative)**\n      1. Rank stocks by **MOM6** (6-month return).\n      2. Go long the top decile and short the bottom decile (or use P52H as a secondary filter).\n    - **Option D: Mean Reversion Play**\n      1. Identify stocks in **MOM12_Bottom & P52H_Bottom** (potential mean reversion candidates).\n      2. Go long these stocks (or short if using a pairs trade).\n    ",
+    "\n    **Step 4: Rebalancing and Turnover Management**\n    - Rebalance **monthly or semi-annually** (semi-annual reduces transaction costs but may lower returns).\n    - To minimize turnover:\n      1. Use **buffer rules**: Only rebalance a stock if it moves out of its current tercile by a buffer (e.g., 5%).\n      2. **Weight by signal strength**: Allocate more capital to stocks with higher combined MOM12 + P52H ranks.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Neutralize factor exposures** (optional):\n      - Regress portfolio returns against Fama-French factors (market, size, value) to ensure momentum is the primary driver.\n      - Construct a **residual momentum factor** by removing FF3 exposures.\n    - **Volatility scaling**: Adjust position sizes inversely to portfolio volatility (e.g., target 10% annualized volatility).\n    - **Stop-loss rules**: Exit positions if a stock falls more than 10-15% from entry (optional).\n    ",
+    "\n    **Step 6: Performance Evaluation**\n    - Calculate **monthly returns** for the portfolio (long, short, or long-short).\n    - Compute **Sharpe ratio**, **max drawdown**, and **alpha** (vs. FF3 or FF5 models).\n    - Compare against benchmarks:\n      - Traditional momentum (MOM12 only).\n      - P52H-only strategy.\n      - Market index (e.g., S&P 500).\n    - Test robustness with:\n      - Different lookback periods (e.g., 6-month vs. 12-month momentum).\n      - Alternative breakpoints (quintiles vs. terciles).\n      - Transaction cost assumptions (e.g., 10 bps per trade).\n    ",
+    "\n    **Step 7: Implementation in QuantConnect**\n    - **Universe Selection**: Use `QuantConnect.Securities.Equity` for US stocks. Filter for liquidity (e.g., price > $5, volume > 1M).\n    - **Indicators**:\n      - Use `Identity` and `Maximum` indicators to calculate P52H.\n      - Use `ROC` (Rate of Change) for MOM12/MOM6.\n    - **Portfolio Construction**:\n      - Use `Insight` objects to generate long/short signals.\n      - Allocate capital equally or by rank.\n    - **Rebalancing**: Schedule monthly/semi-annual rebalancing with `Schedule.On`.\n    - **Risk Management**: Use `PortfolioTarget` to enforce leverage constraints.\n    "
+  ],
+  "keywords": [
+    "momentum trading",
+    "double-sorted portfolios",
+    "12-month momentum (MOM12)",
+    "price-to-52-week-high (P52H)",
+    "blended momentum",
+    "long-short",
+    "long-only",
+    "mean reversion",
+    "Fama-French factors",
+    "residual momentum",
+    "terciles",
+    "turnover management",
+    "factor neutrality",
+    "MSCI Momentum Index",
+    "6-month momentum (MOM6)",
+    "signal strength weighting",
+    "volatility scaling"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily or monthly price data (OHLCV)",
+    "52-week high prices",
+    "delisting information (to avoid survivorship bias)",
+    "Fama-French factor data (optional, for risk adjustment)"
+  ],
+  "limitations": "\n    - **Transaction costs**: Frequent rebalancing may erode returns; semi-annual rebalancing is suggested to mitigate this.\n    - **Market impact**: Small-cap stocks may have higher slippage.\n    - **Momentum crashes**: Momentum strategies can underperform during market stress (e.g., 2009). The paper suggests **6-month momentum** is less crash-prone than 12-month.\n    - **Data quality**: Requires clean, survivorship-bias-free data for accurate backtests.\n    - **Leverage constraints**: Long-short strategies may require margin accounts.\n    - **Lookahead bias**: Ensure 52-week highs and momentum calculations use only past data.\n  ",
+  "confidence_score": "90%"
+}

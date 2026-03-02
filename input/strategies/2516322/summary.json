@@ -1,0 +1,56 @@
+{
+  "title": "Corporate Bond Factor Investing: A Multi-Factor Long-Only Strategy",
+  "relevant": true,
+  "summary": "\n    This paper presents a **long-only multi-factor quantitative trading strategy** for corporate bonds, leveraging four well-documented factors: **Size, Low-Risk, Value, and Momentum**. The strategy constructs equally weighted portfolios of the top 10% of bonds ranked by each factor's exposure, then combines them into a diversified multi-factor portfolio (25% allocation per factor). The strategy is implemented separately for **Investment Grade (IG)** and **High Yield (HY)** bonds, with a **12-month holding period** and monthly rebalancing.\n\n    **Key Findings:**\n    - Single-factor portfolios (Size, Low-Risk, Value) generate statistically significant alphas (0.30%\u20135.50% annualized) vs. the corporate bond market index.\n    - The **multi-factor portfolio** improves risk-adjusted returns (higher Sharpe/information ratios) due to diversification, with alphas of **0.84% (IG) and 3.65% (HY)** annualized.\n    - The strategy is robust to transaction costs (break-even costs: ~1% for IG, ~1.8% for HY), alternative factor definitions, and portfolio weighting schemes.\n    - Combining equity and corporate bond factors in a multi-asset portfolio can increase annual alpha by **>1%** vs. equity-only factor investing.\n\n    **Mechanism:**\n    1. **Factor Definitions:**\n       - **Size:** Long bonds from small issuers (measured by total index weight of issuer\u2019s bonds).\n       - **Low-Risk:** Long high-rated, short-dated bonds; short low-rated, long-dated bonds (composite of rating and maturity).\n       - **Value:** Long bonds with high credit spreads relative to their 'fair' spread (residual from cross-sectional regression on rating, maturity, and sector).\n       - **Momentum:** Long bonds with high past 6\u201312-month returns (excluding the most recent month).\n    2. **Portfolio Construction:**\n       - Rank bonds by factor exposure, select top 10%, and equally weight them.\n       - Combine factors into a multi-factor portfolio (25% per factor).\n       - Rebalance monthly with a 12-month holding period (overlapping portfolios).\n    3. **Risk Management:**\n       - Diversification across factors reduces tracking error and improves information ratios.\n       - Neutralize exposures to rating, maturity, and sector if desired (though tests show minimal impact).\n\n    **Edge:** The strategy exploits persistent mispricings in corporate bonds tied to issuer characteristics, credit risk, and investor behavior, similar to equity factor premia but with low correlation to equity factors (18\u201341%).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **monthly corporate bond data** for Investment Grade (IG) and High Yield (HY) segments, including:\n      - Bond identifiers (ISIN/CUSIP), issuer names, and issuer total bond index weights (for Size).\n      - Credit ratings (e.g., S&P/Moodys), maturity dates, and coupon rates (for Low-Risk).\n      - Credit spreads (yield minus risk-free rate), bond prices, and returns (for Value and Momentum).\n      - Sector classifications (for neutrality adjustments, if applied).\n    - Source: Use QuantConnect\u2019s **US Corporate Bond dataset** (or synthetic data if unavailable) with at least 10 years of history.\n    - Filter for bonds with **>1 year to maturity** and **minimum liquidity** (e.g., $100M outstanding).\n    ",
+    "\n    **Step 2: Factor Calculation (Monthly)**\n    For each bond in the universe, compute the following factors:\n\n    **A. Size Factor:**\n    - Calculate the **total index weight** of all bonds issued by the same company (sum of bond weights in the corporate bond index).\n    - Rank issuers by total index weight (ascending) and assign the **Size score** as the percentile rank (0\u2013100).\n    - *Note:* Smaller issuers (lower total weight) have higher Size scores.\n\n    **B. Low-Risk Factor:**\n    - Standardize **credit rating** (convert to numerical scale, e.g., AAA=1, AA+=2, ..., CCC=20).\n    - Standardize **time-to-maturity** (in years, capped at 30 years).\n    - Compute **Low-Risk score** as:\n      `Low-Risk Score = (Rating Score) - (Maturity Score)`\n      - Higher scores = higher-rated, shorter-dated bonds.\n    - Rank bonds by Low-Risk score (ascending) and assign percentile ranks.\n\n    **C. Value Factor:**\n    - Run a **cross-sectional regression** of credit spreads on:\n      - Credit rating (numerical), maturity (years), and sector dummies.\n    - Calculate **residual spreads** (actual spread minus predicted spread from regression).\n    - Rank bonds by residual spreads (descending) and assign percentile ranks (highest residual = best value).\n\n    **D. Momentum Factor:**\n    - Compute **past 6\u201312-month total returns** (skipping the most recent month to avoid reversals).\n    - Rank bonds by momentum returns (descending) and assign percentile ranks.\n    ",
+    "\n    **Step 3: Single-Factor Portfolio Construction**\n    For each factor (Size, Low-Risk, Value, Momentum) and each segment (IG/HY):\n    - Select the **top 10% of bonds** with the highest factor scores.\n    - Equally weight the selected bonds to form a **long-only factor portfolio**.\n    - *Example:* For the Size factor, hold the smallest 10% of issuers (by total index weight).\n    ",
+    "\n    **Step 4: Multi-Factor Portfolio Construction**\n    - Allocate **25% to each of the 4 single-factor portfolios** (Size, Low-Risk, Value, Momentum).\n    - Combine into a **single multi-factor portfolio** for IG and HY separately.\n    - *Optional:* Apply rating/maturity/sector neutrality by regressing factor portfolios on these variables and removing exposures.\n    ",
+    "\n    **Step 5: Rebalancing and Holding Period**\n    - Rebalance **monthly** using the latest factor scores.\n    - Maintain a **12-month holding period** for each bond (overlapping portfolios):\n      - Each month, add new bonds to the portfolio and remove bonds that have been held for 12 months.\n      - *Implementation:* Use a queue to track bond entry/exit dates.\n    ",
+    "\n    **Step 6: Transaction Cost Adjustment**\n    - Assume **bid-ask spreads** of 0.5% (IG) and 1.0% (HY) per trade.\n    - Adjust returns by estimating round-trip costs:\n      `Adjusted Return = Gross Return - (Spread \u00d7 2 \u00d7 Turnover)`\n      - Turnover is ~10\u201320% monthly (depending on factor).\n    ",
+    "\n    **Step 7: Performance Evaluation**\n    - Calculate **monthly returns** for each factor and multi-factor portfolio.\n    - Compute risk-adjusted metrics:\n      - **Sharpe ratio** (excess return / volatility).\n      - **Information ratio** (active return / tracking error vs. corporate bond index).\n      - **CAPM-alpha** and **Fama-French-Carhart alpha** (regress portfolio returns on market, size, value, and momentum factors).\n    - Compare against benchmarks:\n      - **IG/HY corporate bond indices** (e.g., Bloomberg Barclays US Corporate IG/HY).\n      - **Equity multi-factor portfolios** (if implementing a multi-asset strategy).\n    ",
+    "\n    **Step 8: Robustness Checks (Optional)**\n    - Test alternative factor definitions:\n      - **Size:** Use market cap of issuer\u2019s equity instead of bond index weight.\n      - **Low-Risk:** Replace rating/maturity with duration or credit default swap (CDS) spreads.\n      - **Value:** Use yield-to-maturity instead of credit spreads.\n      - **Momentum:** Vary lookback periods (3\u201312 months).\n    - Test **value-weighted portfolios** instead of equal-weighted.\n    - Test **liquidity filters** (e.g., top 50% most liquid bonds).\n    ",
+    "\n    **Step 9: Multi-Asset Extension (Optional)**\n    To implement the **equity + corporate bond factor investing** strategy:\n    - Allocate **50% to an equity multi-factor portfolio** (e.g., Fama-French 5-factor portfolio).\n    - Allocate **25% to IG multi-factor bonds** and **25% to HY multi-factor bonds**.\n    - Rebalance quarterly to maintain target weights.\n    "
+  ],
+  "keywords": [
+    "corporate bonds",
+    "multi-factor investing",
+    "Size factor",
+    "Low-Risk factor",
+    "Value factor",
+    "Momentum factor",
+    "credit spreads",
+    "rating neutrality",
+    "maturity neutrality",
+    "long-only portfolio",
+    "overlapping portfolios",
+    "Sharpe ratio",
+    "information ratio",
+    "transaction costs",
+    "Investment Grade",
+    "High Yield",
+    "cross-sectional regression",
+    "issuer concentration",
+    "strategic asset allocation",
+    "factor premia"
+  ],
+  "asset_classes": [
+    "corporate bonds (Investment Grade)",
+    "corporate bonds (High Yield)",
+    "equities (optional for multi-asset extension)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly corporate bond prices and returns (10+ years history)",
+    "bond issuer identifiers and total bond index weights (for Size)",
+    "credit ratings (e.g., S&P/Moodys) and maturity dates (for Low-Risk)",
+    "credit spreads (yield minus risk-free rate) and sector classifications (for Value)",
+    "historical bond returns (for Momentum)",
+    "corporate bond market index returns (for benchmarking)",
+    "risk-free rate (e.g., Treasury yields) for spread calculations",
+    "equity factor data (optional, for multi-asset extension)"
+  ],
+  "limitations": "\n    - **Data Availability:** Corporate bond data in QuantConnect may lack depth (e.g., credit ratings, issuer-level bond weights). Synthetic data or approximations (e.g., using equity market cap for Size) may be needed.\n    - **Liquidity:** High Yield bonds may have higher transaction costs (1%+ spreads), reducing net alphas.\n    - **Factor Definitions:** Momentum in corporate bonds is weaker than in equities; alternative definitions (e.g., equity momentum spillover) may improve results.\n    - **Implementation Complexity:** Requires cross-sectional regressions (for Value) and overlapping portfolio accounting, which may increase backtest runtime.\n    - **Benchmark Dependence:** Alphas are sensitive to the choice of benchmark (CAPM vs. Fama-French-Carhart).\n    - **Macro Risks:** Unhedged interest rate risk may dominate factor exposures; consider using Treasury futures for duration hedging (not covered in steps).\n  ",
+  "confidence_score": "75%"
+}

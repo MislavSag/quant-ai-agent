@@ -1,0 +1,44 @@
+{
+  "title": "Demographic-Based Equity Price Prediction and Trading Strategy",
+  "relevant": true,
+  "summary": "\n    The paper proposes that demographic shifts\u2014specifically, the relative sizes of age cohorts (e.g., young vs. middle-aged populations)\u2014drive predictable long-term cycles in equity prices, interest rates, and price-earnings (PE) ratios. The core idea is that:\n    1. **Demographic Cohort Ratios**: The ratio of middle-aged (40\u201349) to young (20\u201329) cohorts (MY ratio) correlates with equity demand. When the MY ratio rises, equity prices and PE ratios tend to rise (e.g., 1980s\u20132000s), and vice versa (e.g., 1960s\u20131970s).\n    2. **40-Year Cycle**: Equity prices alternate between high and low states based on demographic waves, with a peak-to-trough ratio of ~7.1 and trough-to-peak of ~0.14. For example:\n       - **Low Equity Prices**: Occur when a large young cohort dominates (high interest rates ~5.6%, low PE ~7.8).\n       - **High Equity Prices**: Occur when the large cohort ages into middle-age (low interest rates ~1.5%, high PE ~13.1).\n    3. **Predictable Transitions**: The model predicts a ~70\u2013140% increase in equity prices when a large cohort moves from youth to middle-age, and a subsequent decline in PE ratios (e.g., from ~30 to 5\u201316 over 20 years).\n    4. **Trading Signals**: The MY ratio can act as a leading indicator:\n       - **Buy Signal**: Rising MY ratio (equity prices likely to rise).\n       - **Sell Signal**: Falling MY ratio (equity prices likely to decline).\n\n    The strategy exploits these demographic-driven cycles by timing equity exposure based on cohort ratios, with a horizon of decades (not suitable for high-frequency trading).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Demographic Data**: Obtain historical and projected population data by age cohort (e.g., 20\u201329, 40\u201349) for the target market (e.g., US Census Bureau data). Focus on the *middle-young (MY) ratio* = (Population aged 40\u201349) / (Population aged 20\u201329).\n    - **Market Data**: Gather historical equity prices (e.g., S&P 500), PE ratios, and interest rates (e.g., 10-year Treasury yields) for the same period.\n    - **Frequency**: Use annual or decadal data (demographic shifts are slow-moving).\n    ",
+    "\n    **Step 2: Calculate the MY Ratio**\n    - For each year, compute the MY ratio using the formula:\n      *MY_ratio(t) = Population_40_49(t) / Population_20_29(t)*.\n    - Smooth the ratio with a 5-year moving average to reduce noise.\n    ",
+    "\n    **Step 3: Identify Regime Shifts**\n    - **High MY Ratio Regime**: MY_ratio > 1.0 (middle-aged cohort dominates). Historically associated with:\n      - High equity prices (e.g., PE > 12).\n      - Low interest rates (~1.5%).\n    - **Low MY Ratio Regime**: MY_ratio < 1.0 (young cohort dominates). Historically associated with:\n      - Low equity prices (e.g., PE < 8).\n      - High interest rates (~5.6%).\n    - **Transition Thresholds**: Define entry/exit points based on historical percentiles (e.g., buy when MY ratio crosses above its 20-year average, sell when it crosses below).\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    - **Long Equity (Buy)**:\n      - Trigger: MY ratio rises above its 10-year moving average **and** is in the bottom quartile of historical values (indicating a shift from young to middle-aged dominance).\n      - Allocation: 100% equities (e.g., S&P 500 index fund).\n      - Hold until MY ratio peaks (e.g., reaches top quartile).\n    - **Short Equity/Neutral (Sell)**:\n      - Trigger: MY ratio falls below its 10-year moving average **and** is in the top quartile (indicating a shift from middle-aged to young dominance).\n      - Allocation: 0% equities (shift to bonds or cash).\n      - Hold until MY ratio troughs (e.g., reaches bottom quartile).\n    - **Rebalancing**: Reassess annually (demographic shifts are gradual).\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Position Sizing**: Limit equity exposure to 50\u2013100% of portfolio during high-MY regimes; 0\u201320% during low-MY regimes.\n    - **Stop-Loss**: If equity prices decline >20% from entry despite a rising MY ratio, reduce exposure by 50%.\n    - **Interest Rate Hedge**: In low-MY regimes (high interest rates), allocate a portion to long-duration bonds to offset equity underperformance.\n    ",
+    "\n    **Step 6: Backtesting**\n    - **Historical Simulation**: Test the strategy from 1950\u20132020 using:\n      - MY ratio data (US Census).\n      - S&P 500 total returns (adjust for dividends).\n      - 10-year Treasury yields as the risk-free rate.\n    - **Metrics**: Calculate:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Comparison to buy-and-hold equity/bond portfolios.\n    - **Robustness Checks**: Vary the MY ratio thresholds (\u00b110%) and holding periods (5\u201320 years).\n    ",
+    "\n    **Step 7: Implementation on QuantConnect**\n    - **Data Sources**:\n      - Use `USPopulationData` (if available) or manually upload Census data as a CSV.\n      - Equity data: `AddEquity('SPY')`; bond data: `AddEquity('TLT')` (20+ year Treasury ETF).\n    - **Algorithm Logic**:\n      1. Precompute MY ratio annually in `Initialize()`.\n      2. In `OnData()`, check the current MY ratio vs. moving average.\n      3. If MY ratio > threshold, go long SPY; else, hold TLT or cash.\n      4. Rebalance annually on a fixed date (e.g., January 1).\n    - **Assumptions**:\n      - Ignore transaction costs (long-term holds minimize impact).\n      - Assume demographic data is updated annually with a 1-year lag (realistic for Census releases).\n    ",
+    "\n    **Step 8: Limitations and Adjustments**\n    - **Data Lag**: Census data may lag by 1\u20132 years; use projections for real-time signals.\n    - **External Shocks**: Override signals during crises (e.g., 2008) with a volatility filter (e.g., VIX > 30).\n    - **International Adaptation**: For non-US markets, use local demographic data (e.g., Eurostat for Europe).\n    "
+  ],
+  "keywords": [
+    "demographic trading",
+    "cohort ratio",
+    "middle-young ratio (MY ratio)",
+    "price-earnings cycle",
+    "long-term equity timing",
+    "generational investing",
+    "PE ratio mean reversion",
+    "interest rate forecasting",
+    "secular trends",
+    "population pyramid",
+    "baby boomer effect",
+    "equity premium prediction"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "index funds"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "population data by age cohort (e.g., US Census Bureau)",
+    "historical equity prices (e.g., S&P 500 total return)",
+    "historical interest rates (e.g., 10-year Treasury yields)",
+    "price-earnings ratio data (e.g., Shiller CAPE ratio)",
+    "projected demographic data (e.g., UN World Population Prospects)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Relies on accurate, timely demographic data; projections may be inaccurate.\n    - **Long Horizons**: Strategy operates over decades; not suitable for short-term traders.\n    - **Macro Risks**: Geopolitical events or monetary policy shifts can override demographic trends (e.g., 1970s stagflation).\n    - **Liquidity**: Requires patience to hold through multi-year drawdowns (e.g., 1966\u20131982).\n    - **Implementation Lag**: Census data updates may trail real-time shifts by 1\u20132 years.\n    - **Single-Factor Risk**: Demographics alone may not explain all equity movements; combine with valuation metrics (e.g., CAPE ratio) for robustness.\n  ",
+  "confidence_score": "75%"
+}

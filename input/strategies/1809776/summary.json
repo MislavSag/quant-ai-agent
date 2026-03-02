@@ -1,0 +1,52 @@
+{
+  "title": "Cross-Sectional FX Momentum Strategy",
+  "relevant": true,
+  "summary": "This strategy involves constructing a portfolio that goes long the top-performing currencies (winners) and short the bottom-performing currencies (losers) based on their past returns over a specified look-back period. The strategy aims to capture the excess return spread between these two groups, which has been documented to be up to approximately 10% per year. The strategy is distinct from traditional carry trades and is not explained by standard risk factors, making it a unique source of profit.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for a broad set of currency pairs, including both major and emerging-market currencies. Ensure the data includes bid and ask prices for both spot and forward contracts.",
+    "Step 1.2: Collect data on country risk scores and exchange-rate stability metrics to filter out currencies with high idiosyncratic volatility and country-specific risks.",
+    "Step 2: Universe Selection",
+    "Step 2.1: Filter out currencies that are tightly pegged or part of a monetary union to avoid short-lived momentum.",
+    "Step 2.2: Exclude currencies with low capital-account openness scores to ensure tradability.",
+    "Step 3: Signal Generation",
+    "Step 3.1: Compute the past excess return for each currency over a look-back period (e.g., 1 month, 6 months, or 12 months).",
+    "Step 3.2: Rank currencies from highest to lowest based on their past excess returns.",
+    "Step 4: Portfolio Construction",
+    "Step 4.1: Form a long-short portfolio by going long the top decile (winners) and short the bottom decile (losers).",
+    "Step 4.2: Size the positions equally or weight by volatility to maintain a dollar-neutral exposure.",
+    "Step 5: Risk Management",
+    "Step 5.1: Impose a maximum exposure limit to any single country-risk score to avoid over-concentration in the riskiest economies.",
+    "Step 5.2: Apply liquidity filters to ensure minimum average daily turnover and keep transaction costs manageable.",
+    "Step 6: Cost Adjustment",
+    "Step 6.1: Estimate realistic bid-ask spreads for each currency pair and subtract expected costs from the gross momentum signal before execution.",
+    "Step 7: Rebalancing",
+    "Step 7.1: Update rankings and rebalance the portfolio monthly to maintain the momentum signal.",
+    "Step 8: Monitoring and Adjustment",
+    "Step 8.1: Monitor the momentum signal's strength over time and adjust position sizes dynamically based on the signal's strength.",
+    "Step 8.2: Scale back or go flat during low-signal regimes to manage risk."
+  ],
+  "keywords": [
+    "cross-sectional momentum",
+    "FX momentum",
+    "long-short portfolio",
+    "excess returns",
+    "country risk",
+    "exchange-rate stability",
+    "transaction costs",
+    "liquidity filters",
+    "dollar-neutral exposure"
+  ],
+  "asset_classes": [
+    "forex"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical price data",
+    "bid and ask prices",
+    "country risk scores",
+    "exchange-rate stability metrics"
+  ],
+  "limitations": "The strategy is sensitive to transaction costs and requires accurate modeling of bid-ask spreads and execution slippage. Additionally, the strategy involves holding risky short positions, which may be challenging to hedge. The profitability of the strategy can vary over time, and it requires dynamic position sizing and risk management.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,51 @@
+{
+  "title": "Regime-Based Adaptive Trading Strategy Using State Switching Markov Autoregressive Models",
+  "relevant": true,
+  "summary": "\n    This paper proposes a **regime-adaptive trading strategy** that dynamically switches between four market regimes\u2014**accumulation, distribution, advance, and decline**\u2014using **State Switching Markov Autoregressive models**. The core idea is to align trading strategies (e.g., trend-following, range-trading, breakout, or retracement) with the identified regime to optimize performance.\n\n    **Key Components:**\n    1. **Regime Identification**: The market is classified into one of four regimes using statistical models (e.g., Markov-switching or moving average regimes). Each regime has distinct characteristics:\n       - **Advance (Bullish Low Variance)**: Uptrend with low volatility. Suitable for **trend-following, long on pullbacks/breakouts**.\n       - **Accumulation (Bullish High Variance)**: Consolidation before a breakout. Suitable for **range-trading or breakout strategies**.\n       - **Decline (Bearish High Variance)**: Downtrend with high volatility. Suitable for **short-selling or defensive asset allocation (e.g., gold, bonds)**.\n       - **Distribution (Bearish Low Variance)**: Consolidation before a breakdown. Suitable for **range-trading or shorting resistances**.\n\n    2. **Strategy Selection per Regime**:\n       - **Advance Regime**: Enter long positions on **pullbacks to Fibonacci 61.8% or Bollinger Band lower crossover**. Exit at **EMA + 3*ATR**.\n       - **Decline Regime**: Enter short positions on **rallies to Fibonacci 38% or Bollinger Band upper crossover**. Use **RSI 70 as a short signal**.\n       - **Accumulation/Distribution**: Use **range-trading strategies** (e.g., buy at lower Bollinger Band, sell at upper Bollinger Band) or wait for breakouts confirmed by **MACD crossovers**.\n\n    3. **Adaptive Alpha Combination**:\n       - Combine signals from **Bollinger Bands, Fibonacci retracements, MACD, and RSI** to generate regime-specific trades.\n       - Apply **filters to avoid whipsaws**:\n         - Require a **1% bullish move** to confirm an advance regime entry.\n         - Require a **5% bearish move** to confirm a decline regime entry.\n\n    4. **Risk Management**:\n       - Dynamically adjust position sizing based on regime volatility (e.g., smaller positions in high-variance regimes).\n       - Use **trailing stops** (e.g., ATR-based) to lock in profits.\n\n    The paper claims this adaptive approach outperforms static strategies, achieving a **12.5% CAGR and 68.6 Sharpe ratio** in backtests, compared to 6.57% CAGR and 29 Sharpe for the best single strategy.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Regime Identification**\n    - **Method**: Use a **Markov-switching model** or a simplified moving-average regime classifier to label each day as one of four regimes:\n      1. **Advance**: Price > 200-day MA AND 50-day MA > 200-day MA AND volatility (e.g., 20-day std dev) < historical median.\n      2. **Accumulation**: Price > 200-day MA AND 50-day MA > 200-day MA AND volatility > historical median.\n      3. **Decline**: Price < 200-day MA AND 50-day MA < 200-day MA AND volatility > historical median.\n      4. **Distribution**: Price < 200-day MA AND 50-day MA < 200-day MA AND volatility < historical median.\n    - **Data Required**: Daily OHLCV data for the asset (e.g., SPY for equities).\n    - **Implementation**:\n      - Calculate 50-day and 200-day moving averages.\n      - Calculate 20-day standard deviation as a volatility proxy.\n      - Apply the above rules to classify each day.\n    ",
+    "\n    **Step 2: Signal Generation per Regime**\n    - **Indicators to Compute**:\n      1. **Bollinger Bands**: 20-day MA \u00b1 2 standard deviations.\n      2. **Fibonacci Retracements**: 38.2% and 61.8% levels of the last significant swing (high to low or vice versa).\n      3. **MACD**: 12-day EMA minus 26-day EMA, with 9-day signal line.\n      4. **RSI**: 14-day RSI with thresholds at 30, 60, and 70.\n      5. **ATR**: 14-day Average True Range for stop-loss placement.\n      6. **EMA**: 20-day Exponential Moving Average for trend confirmation.\n    - **Regime-Specific Rules**:\n      - **Advance Regime (Bullish Low Variance)**:\n        - **Entry**: Long when price crosses **below Fibonacci 61.8%** OR **touches lower Bollinger Band**.\n        - **Exit**: Take profit at **EMA + 3*ATR** OR when RSI > 70.\n        - **Filter**: Require a **1% upward move** from the entry point to confirm the trade.\n      - **Decline Regime (Bearish High Variance)**:\n        - **Entry**: Short when price crosses **above Fibonacci 38%** OR **touches upper Bollinger Band**.\n        - **Exit**: Cover at **EMA - 3*ATR** OR when RSI < 30.\n        - **Filter**: Require a **5% downward move** from the entry point to confirm the trade.\n      - **Accumulation/Distribution Regimes**:\n        - **Entry**: Long/short when price touches **lower/upper Bollinger Band** AND **MACD crosses above/below signal line**.\n        - **Exit**: When price touches the opposite Bollinger Band OR RSI reaches 70/30.\n    ",
+    "\n    **Step 3: Trade Execution and Risk Management**\n    - **Position Sizing**:\n      - Allocate **25% of capital per trade** in low-variance regimes (advance/distribution).\n      - Reduce to **10% of capital per trade** in high-variance regimes (accumulation/decline).\n    - **Stop-Loss**:\n      - **Initial Stop**: 1.5 * ATR below/above entry for long/short trades.\n      - **Trailing Stop**: Trail at 1 * ATR once the trade is profitable.\n    - **Trade Frequency**: Daily regime check, but trades are executed on **confirmed signals** (e.g., end-of-day or next open).\n    ",
+    "\n    **Step 4: Backtesting and Validation**\n    - **Data Period**: Use at least 10 years of daily data for robustness.\n    - **Metrics to Track**:\n      - CAGR, Sharpe ratio, max drawdown, win rate.\n      - Regime-specific performance (e.g., PnL in advance vs. decline).\n    - **Walk-Forward Optimization**: Re-optimize parameters (e.g., Bollinger Band width, RSI thresholds) every 2 years to avoid overfitting.\n    ",
+    "\n    **Step 5: Adaptive Alpha Combination (Optional Enhancement)**\n    - **Combine Signals**: If multiple indicators (e.g., Bollinger Band + RSI) agree, increase position size by 50%.\n    - **Regime Switching**: If the regime changes mid-trade, exit the position unless the new regime\u2019s rules also support the trade.\n    - **Asset Allocation**: In decline regimes, allocate 50% to **inverse ETFs (e.g., SH)** or **gold (GLD)** as a hedge.\n    "
+  ],
+  "keywords": [
+    "regime switching",
+    "Markov models",
+    "adaptive trading",
+    "Bollinger Bands",
+    "Fibonacci retracements",
+    "MACD",
+    "RSI",
+    "ATR",
+    "trend following",
+    "range trading",
+    "breakout trading",
+    "volatility filtering",
+    "dynamic position sizing",
+    "market regimes",
+    "accumulation",
+    "distribution",
+    "advance",
+    "decline"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "commodities (gold)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily OHLCV data (10+ years)",
+    "moving averages (50-day, 200-day)",
+    "standard deviation (20-day)",
+    "Bollinger Bands (20-day, \u00b12 std dev)",
+    "Fibonacci retracement levels (38.2%, 61.8%)",
+    "MACD (12, 26, 9)",
+    "RSI (14-day)",
+    "ATR (14-day)"
+  ],
+  "limitations": "\n    - **Regime Classification**: Simplified moving-average rules may not capture all regime shifts accurately; a full Markov model would require advanced statistical tools not natively available in QuantConnect.\n    - **Parameter Sensitivity**: Bollinger Band width, RSI thresholds, and ATR multipliers may need optimization for different assets.\n    - **Transaction Costs**: Frequent regime switches could lead to higher trading costs, especially in high-variance regimes.\n    - **Asset-Specific Tuning**: The strategy may need adjustments for assets with different volatility profiles (e.g., commodities vs. stocks).\n    - **Look-Ahead Bias Risk**: Fibonacci levels require defining 'significant swings,' which may introduce subjectivity in backtests.\n  ",
+  "confidence_score": "85%"
+}

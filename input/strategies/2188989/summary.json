@@ -1,0 +1,55 @@
+{
+  "title": "Two-State Predictive Regression Model for Stock Market Returns Using Time-Series Momentum (TMR) and Economic Predictors",
+  "relevant": true,
+  "summary": "\n    This paper introduces a **two-state predictive regression model** that leverages **Time-Series Momentum (TMR)** and other economic variables (e.g., conditional variance, net equity expansion, default yield spread, inflation) to forecast stock market returns. The model distinguishes between **'good times'** (expansions) and **'bad times'** (recessions), defined by a **200-day moving average (MA) indicator**, and demonstrates that:\n    - **TMR negatively predicts returns in good times** (suggesting mean reversion) and **positively predicts returns in bad times** (suggesting momentum).\n    - The strategy generates **out-of-sample R\u00b2 of 0.96% (good times) and 1.72% (bad times)**, with a **mean-variance investor earning 1.19% (good times) and 6.91% (bad times) annualized certainty equivalent return (CER)**.\n    - Other predictors (e.g., conditional variance, default spread) enhance forecasting power, particularly in good times.\n    - A **volatility-scaled TMR** further improves CER gains to **4.06% annually** (3.00% after 50bps transaction costs).\n\n    The core idea is a **regime-switching strategy** that:\n    1. Uses the **200-day MA** to classify market states (good/bad).\n    2. Applies **TMR-based mean reversion in good times** (short high-TMR assets) and **momentum in bad times** (long high-TMR assets).\n    3. Optionally integrates additional economic predictors (e.g., conditional variance) to refine signals.\n    4. Rebalances monthly, targeting **market-neutral or long-only portfolios** depending on the regime.\n\n    The paper also highlights TMR\u2019s ability to predict **cross-sectional portfolios** (e.g., size, book-to-market, industries) and **tail risks** (left/right tails of return distributions), suggesting extensions to **long-short equity strategies** or **tail-risk hedging**.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define Market States Using 200-Day Moving Average**\n    - Calculate the **200-day simple moving average (SMA)** of the market\u2019s closing prices (e.g., S&P 500).\n    - Classify each month as:\n      - **\u2018Good times\u2019**: If the current price > 200-day SMA (expansion).\n      - **\u2018Bad times\u2019**: If the current price \u2264 200-day SMA (recession).\n    - Store the binary state (0/1) for each month in the dataset.\n    ",
+    "\n    **Step 2: Compute Time-Series Momentum (TMR) Signal**\n    - For each asset (or market index), calculate **TMR** as the **12-month lagged return** (skip the most recent month to avoid short-term reversal effects):\n      - TMR_t = (Price_{t-13} - Price_{t-252}) / Price_{t-252}\n    - Optional: Apply **volatility scaling** to TMR:\n      - Volatility_t = Standard Deviation of daily returns over the past 252 days.\n      - Scaled_TMR_t = TMR_t / Volatility_t\n    - Rank assets by TMR (or Scaled_TMR) each month.\n    ",
+    "\n    **Step 3: Generate Predictions for Each Regime**\n    - **Good Times (Price > 200-day SMA)**:\n      - TMR has a **negative predictive coefficient**: Higher TMR \u2192 Lower expected returns (mean reversion).\n      - Strategy: **Short high-TMR assets** (or underweight) and **long low-TMR assets** (or overweight).\n    - **Bad Times (Price \u2264 200-day SMA)**:\n      - TMR has a **positive predictive coefficient**: Higher TMR \u2192 Higher expected returns (momentum).\n      - Strategy: **Long high-TMR assets** and **short low-TMR assets**.\n    - Optional: Combine TMR with other predictors (e.g., conditional variance, default spread) using a **linear regression** to refine expected returns:\n      - Expected Return = \u03b1 + \u03b2\u2081*TMR + \u03b2\u2082*Conditional Variance + \u03b2\u2083*Default Spread + ...\n      - Use **rolling 60-month windows** to estimate coefficients dynamically.\n    ",
+    "\n    **Step 4: Construct the Portfolio**\n    - **Market-Neutral Approach**:\n      - Rank all assets by TMR (or combined signal).\n      - Go **long the top decile** and **short the bottom decile** (equal-weighted or volatility-weighted).\n      - Scale positions to target a **fixed volatility** (e.g., 10% annualized).\n    - **Long-Only Approach**:\n      - Allocate capital to assets based on their **predicted returns** (from Step 3).\n      - Use **mean-variance optimization** (with risk aversion = 3) to determine weights.\n      - Constraint: Maximum 5% per asset to avoid concentration.\n    - **Regime-Specific Allocation**:\n      - In **good times**, tilt toward **low-TMR assets** (mean reversion).\n      - In **bad times**, tilt toward **high-TMR assets** (momentum).\n    ",
+    "\n    **Step 5: Risk Management and Execution**\n    - **Rebalance monthly** on the last trading day of the month.\n    - **Transaction Costs**: Assume 50bps per trade (adjust position sizes accordingly).\n    - **Leverage**: Target 1x leverage for long-only; 0.5x gross exposure for market-neutral.\n    - **Stop-Loss**: If the market state flips (e.g., good \u2192 bad), liquidate positions and rebalance immediately.\n    - **Volatility Targeting**: Scale portfolio exposure inversely to recent volatility (e.g., 20-day rolling std dev).\n    ",
+    "\n    **Step 6: Backtest and Validate**\n    - **Data**: Use **monthly price/return data** for assets (e.g., S&P 500 constituents) from 1960\u2013present.\n    - **Metrics**:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Out-of-sample R\u00b2 vs. historical mean benchmark.\n      - Certainty Equivalent Return (CER) gain vs. buy-and-hold.\n    - **Robustness Checks**:\n      - Test with **alternative TMR lags** (e.g., 6-month, 18-month).\n      - Replace 200-day MA with **NBER recession dates** or **other regime classifiers** (e.g., VIX > 30).\n      - Exclude microcaps or illiquid assets.\n    ",
+    "\n    **Step 7: Extensions (Optional)**\n    - **Cross-Sectional Strategies**:\n      - Apply TMR to **Fama-French portfolios** (size, value) or **industry portfolios**, going long high-TMR industries in bad times.\n    - **Tail-Risk Hedging**:\n      - Use TMR\u2019s predictability of **left-tail returns** (bad times) to dynamically hedge with puts or VIX futures.\n    - **International Markets**:\n      - Test the strategy on **global indices** (e.g., MSCI World) using local 200-day MAs.\n    - **Macro Overlay**:\n      - Combine TMR with **macro predictors** (e.g., term spread, inflation) in a unified model.\n    "
+  ],
+  "keywords": [
+    "time-series momentum (TMR)",
+    "two-state predictive regression",
+    "regime switching",
+    "200-day moving average",
+    "mean reversion",
+    "momentum",
+    "market timing",
+    "conditional variance",
+    "default yield spread",
+    "net equity expansion",
+    "certainty equivalent return (CER)",
+    "out-of-sample R\u00b2",
+    "volatility scaling",
+    "cross-sectional predictability",
+    "tail-risk hedging",
+    "mean-variance optimization",
+    "market-neutral",
+    "long-short equity",
+    "rolling regression",
+    "transaction costs"
+  ],
+  "asset_classes": [
+    "equities",
+    "indices",
+    "ETFs",
+    "futures (for hedging)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price/return data (1960\u2013present)",
+    "200-day moving average for market state classification",
+    "12-month lagged returns for TMR calculation",
+    "rolling 60-month windows for regression coefficients",
+    "conditional variance (e.g., GARCH or realized volatility)",
+    "macro predictors (default spread, inflation, term spread) (optional)",
+    "dividend/earnings data for cash-flow analysis (optional)",
+    "industry/classification data for cross-sectional strategies (optional)"
+  ],
+  "limitations": "\n    - **Regime Dependency**: Performance relies on accurate classification of 'good'/'bad' times; misclassification may lead to poor trades.\n    - **Transaction Costs**: High turnover in market-neutral strategies may erode gains (assumes 50bps costs).\n    - **Look-Ahead Bias**: Rolling regressions require careful handling to avoid data leakage.\n    - **Macro Predictor Availability**: Some economic variables (e.g., default spread) may not be available in real-time.\n    - **Concentration Risk**: Long-short portfolios may expose the strategy to sector-specific shocks.\n    - **Volatility Scaling**: Requires robust volatility estimation; GARCH models may add complexity.\n    - **Out-of-Sample Decay**: Predictive power of TMR may weaken in periods not covered by the study (e.g., post-2020).\n  ",
+  "confidence_score": "88%"
+}

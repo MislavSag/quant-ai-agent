@@ -1,0 +1,48 @@
+{
+  "title": "Lumber-Gold Relative Momentum Strategy for Risk-Adjusted Portfolio Allocation",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the 13-week relative momentum between Lumber and Gold futures to dynamically adjust portfolio risk exposure.\n    The core idea is that Lumber's outperformance over Gold signals expansionary economic conditions (lower volatility, higher equity returns),\n    while Gold's outperformance signals contractionary conditions (higher volatility, defensive positioning).\n    The strategy rotates between aggressive assets (e.g., small caps, high beta, tech/growth) and defensive assets (e.g., Treasuries, low volatility)\n    based on weekly leadership changes, with empirical evidence showing improved risk-adjusted returns (e.g., 10.9% annualized return with 10% volatility\n    vs. buy-and-hold S&P 500's 9.5% return with 15.1% volatility). The signal is binary (Lumber > Gold or vice versa) and re-evaluated weekly.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **weekly closing prices** for:\n      1. **Lumber futures** (e.g., CME Random Length Lumber Futures, symbol 'LB'), front-month contract, rolled weekly.\n      2. **Gold futures** (e.g., COMEX Gold Futures, symbol 'GC'), front-month contract, rolled weekly.\n      3. **S&P 500 Index** (benchmark, symbol 'SPX' or 'SPY' ETF).\n      4. **Asset classes for rotation** (select one pair from below):\n         - *Aggressive*: Russell 2000 (IWM), S&P 500 High Beta Index, NASDAQ Composite (QQQ), or S&P 500 Growth Index.\n         - *Defensive*: 5-Year Treasury Futures (ZF), 10-Year Treasury Futures (ZN), or S&P 500 Low Volatility Index (SPLV).\n    - Ensure data spans at least 10+ years for backtesting (2010\u2013present recommended).\n    - Source: QuantConnect's built-in futures/equity data (no proprietary datasets needed).\n    ",
+    "\n    **Step 2: Signal Calculation**\n    - For each week, compute the **13-week total return** for Lumber and Gold:\n      1. Calculate weekly returns: `return_t = (price_t / price_{t-1}) - 1`.\n      2. Compound returns over 13 weeks: `cumulative_return = (1 + return_1) * (1 + return_2) * ... * (1 + return_13) - 1`.\n    - Compare cumulative returns:\n      - If **Lumber's 13-week return > Gold's 13-week return**: *Offense signal* (allocate to aggressive asset).\n      - If **Gold's 13-week return > Lumber's 13-week return**: *Defense signal* (allocate to defensive asset).\n    - Track **leadership changes** (e.g., switch from Gold to Lumber) to trigger rebalancing.\n    ",
+    "\n    **Step 3: Portfolio Construction**\n    - **Baseline Allocation**:\n      - 100% S&P 500 (SPY) when no signal is active (optional; can start with 50/50 aggressive/defensive).\n    - **Signal-Based Allocation**:\n      - *Offense (Lumber > Gold)*: Allocate 100% to the aggressive asset (e.g., IWM for small caps).\n      - *Defense (Gold > Lumber)*: Allocate 100% to the defensive asset (e.g., ZF for 5-Year Treasuries).\n    - **Alternative Allocations** (for risk-adjusted variants):\n      1. *LG Bond Strategy*: Rotate between SPY (offense) and ZF/ZN (defense).\n      2. *LG Low Volatility*: Rotate between SPY (offense) and SPLV (defense).\n      3. *LG Small Cap/Treasury*: Rotate between IWM (offense) and ZF (defense).\n    - **Rebalancing**: Execute trades at the **weekly close** if the signal changes (no intra-week adjustments).\n    ",
+    "\n    **Step 4: Risk Management**\n    - **Volatility Targeting** (optional):\n      - Scale position sizes inversely to the **rolling 20-week volatility** of the aggressive asset (e.g., reduce IWM exposure if its volatility > 25%).\n    - **Drawdown Control**:\n      - If the portfolio drawdown exceeds 10% from peak, temporarily shift 50% to cash until the Lumber-Gold signal stabilizes.\n    - **Transaction Costs**:\n      - Assume 0.1% slippage per trade (QuantConnect's default futures/equity fees).\n    ",
+    "\n    **Step 5: Backtesting**\n    - **Performance Metrics** to track:\n      1. Annualized return, volatility, Sharpe ratio (vs. buy-and-hold SPY).\n      2. Max drawdown, beta to SPY, and alpha.\n      3. Win rate of Lumber-Gold signals (e.g., % of weeks where offense/defense outperformed).\n    - **Benchmark**: Compare against a 60/40 SPY/ZF portfolio.\n    - **Robustness Checks**:\n      - Test with alternative defensive assets (e.g., utilities ETF 'XLU' instead of Treasuries).\n      - Vary the lookback window (e.g., 8-week or 20-week instead of 13-week).\n    ",
+    "\n    **Step 6: Live Implementation (QuantConnect)**\n    - **Algorithm Setup**:\n      1. Add Lumber (LB1), Gold (GC1), and asset pair (e.g., IWM + ZF) to the universe.\n      2. Use `Schedule.On` to run signal checks every Friday at market close.\n      3. Implement signal logic in `OnData` to rebalance if leadership changes.\n    - **Order Execution**:\n      - Liquidate existing positions before entering new ones (avoid overlap).\n      - Use `MarketOrder` for futures/ETFs (high liquidity assumed).\n    - **Monitoring**:\n      - Log weekly signal changes and portfolio beta/volatility.\n      - Set alerts for failed order fills (e.g., futures contract expiration gaps).\n    "
+  ],
+  "keywords": [
+    "relative momentum",
+    "intermarket analysis",
+    "Lumber-Gold ratio",
+    "risk-on/risk-off",
+    "volatility targeting",
+    "sector rotation",
+    "Treasury futures",
+    "small cap premium",
+    "defensive assets",
+    "rolling 13-week returns",
+    "binary signal",
+    "weekly rebalancing",
+    "drawdown control",
+    "beta rotation",
+    "commodity futures",
+    "economic regime detection"
+  ],
+  "asset_classes": [
+    "futures",
+    "equities",
+    "ETFs",
+    "Treasuries",
+    "commodities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "weekly closing prices for Lumber (LB) and Gold (GC) futures",
+    "weekly total returns for aggressive/defensive assets (e.g., IWM, ZF, SPLV)",
+    "S&P 500 benchmark data for performance comparison",
+    "rolling volatility data (for risk management)",
+    "dividend-adjusted prices (for ETFs)"
+  ],
+  "limitations": "\n    - **Futures Roll Risk**: Lumber and Gold futures require rolling, which may introduce tracking error if not handled properly (use QuantConnect's `Futures.ContinuousContract`).\n    - **Liquidity Constraints**: Small-cap ETFs (e.g., IWM) or Treasury futures may have wider bid-ask spreads during stress periods.\n    - **Lookback Sensitivity**: The 13-week window is empirically chosen; shorter/longer windows may underfit/overfit.\n    - **Regime Dependence**: Strategy may underperform during prolonged sideways markets (e.g., 2011\u20132019).\n    - **Transaction Costs**: Frequent rotation between futures/ETFs can erode returns if fees exceed 0.2% per trade.\n    - **Survivorship Bias**: Backtests assume tradable assets exist continuously (e.g., SPLV launched in 2011).\n  ",
+  "confidence_score": "92%"
+}

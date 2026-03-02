@@ -1,0 +1,31 @@
+[project]
+name = "quant-ai-agent"
+version = "0.1.0"
+description = "AI agent for automated quantitative investment research"
+requires-python = ">= 3.12"
+dependencies = [
+    "openai>=1.60.0",
+    "pandas>=2.2.0",
+    "numpy>=2.0.0",
+    "pyarrow>=18.0.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.8.0"]
+confirm = ["vectorbt>=0.26.0"]
+
+[project.scripts]
+quant-agent = "quant_agent.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quant_agent"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py312"

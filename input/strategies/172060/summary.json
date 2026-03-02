@@ -1,0 +1,34 @@
+{
+  "title": "Asymmetric Response to Earnings Surprises in Growth Stocks",
+  "relevant": true,
+  "summary": "The paper discusses the asymmetric response of growth stocks to earnings surprises, particularly negative ones. Growth stocks tend to react more negatively to bad news compared to value stocks. This asymmetry can be exploited in trading strategies by shorting growth stocks before earnings announcements, especially if they have a history of negative earnings surprises.",
+  "implementation_steps": [
+    "Step 1: Identify growth stocks using a metric such as market-to-book (MB) ratio or price-to-earnings (P/E) ratio.",
+    "Step 2: Collect historical earnings announcement dates and earnings surprises for these growth stocks.",
+    "Step 3: Analyze the historical data to identify stocks with a pattern of negative earnings surprises.",
+    "Step 4: Monitor preannouncements and other signals that might indicate an upcoming negative earnings surprise.",
+    "Step 5: Short the identified growth stocks before their earnings announcements, focusing on the 31 days leading up to the announcement.",
+    "Step 6: Cover the short positions after the earnings announcement or when the stock price stabilizes post-announcement.",
+    "Step 7: Repeat the process for each earnings season, updating the list of growth stocks and their historical performance."
+  ],
+  "keywords": [
+    "earnings surprises",
+    "growth stocks",
+    "negative earnings surprises",
+    "shorting",
+    "preannouncements"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "historical earnings announcement dates",
+    "earnings surprises",
+    "stock prices",
+    "market-to-book ratios",
+    "price-to-earnings ratios"
+  ],
+  "limitations": "The strategy assumes that historical patterns of earnings surprises will continue into the future. It also requires accurate identification of growth stocks and timely data on earnings announcements and surprises.",
+  "confidence_score": "80%"
+}

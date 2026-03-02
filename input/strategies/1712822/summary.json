@@ -1,0 +1,38 @@
+{
+  "title": "Order Flow Imbalance and Price Impact",
+  "relevant": true,
+  "summary": "The paper discusses the relationship between order flow imbalance (OFI) and price changes, suggesting that OFI can be used as a predictive signal for short-term price movements. The authors find a linear relationship between OFI and price changes, which is robust across different time scales and stocks. They also highlight the importance of market depth in understanding price impact and adverse selection in limit order executions.",
+  "implementation_steps": [
+    "Step 1: Collect high-frequency market data including bid prices, ask prices, bid volumes, ask volumes, and trade data for the stocks of interest.",
+    "Step 2: Calculate the Order Flow Imbalance (OFI) for each time interval. OFI can be computed as the difference between the volume of buy orders and sell orders at the best bid and ask prices.",
+    "Step 3: Compute the price changes (\u0394P) for each time interval. This can be done by taking the difference between the mid-prices at the beginning and end of each interval.",
+    "Step 4: Estimate the linear relationship between OFI and price changes using a regression model. The model can be specified as \u0394P = \u03b1 + \u03b2 * OFI + \u03b5, where \u03b1 is the intercept, \u03b2 is the slope, and \u03b5 is the error term.",
+    "Step 5: Use the estimated regression model to predict short-term price changes based on the current OFI.",
+    "Step 6: Develop a trading strategy that uses the predicted price changes to make trading decisions. For example, if the predicted price change is positive, consider buying; if negative, consider selling.",
+    "Step 7: Incorporate market depth into the trading strategy. Market depth can be used to adjust the trading decisions based on the liquidity of the market. For instance, if the market is shallow, the strategy might avoid large orders to minimize price impact.",
+    "Step 8: Backtest the strategy using historical data to evaluate its performance. This involves simulating the strategy's trades over a historical period and calculating metrics such as return on investment, Sharpe ratio, and maximum drawdown.",
+    "Step 9: Optimize the strategy parameters, such as the time interval for calculating OFI and the regression model parameters, to improve performance.",
+    "Step 10: Implement the strategy in a live trading environment, ensuring that it complies with all relevant regulations and risk management practices."
+  ],
+  "keywords": [
+    "order flow imbalance",
+    "price impact",
+    "market depth",
+    "limit order",
+    "adverse selection",
+    "high-frequency trading"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "bid prices",
+    "ask prices",
+    "bid volumes",
+    "ask volumes",
+    "trade data"
+  ],
+  "limitations": "The strategy assumes that the linear relationship between OFI and price changes remains stable over time and across different market conditions. It also requires high-frequency market data, which may not be readily available for all assets.",
+  "confidence_score": "80%"
+}

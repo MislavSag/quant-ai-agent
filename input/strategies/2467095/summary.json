@@ -1,0 +1,48 @@
+{
+  "title": "Forecasting Stock Returns Using Commodity Prices: A Cointegration and Error-Correction Approach",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the empirically documented long-run cointegrating relationship between stock prices and commodity prices (proxied by the S&P GSCI index) to forecast stock returns. The core idea is that deviations from the equilibrium ratio of stock-to-commodity prices (measured as the log of the S&P 500 price divided by the GSCI price) contain predictive power for future stock returns. The strategy uses an **error-correction model (ECM)** where the stock/commodity price ratio acts as the equilibrium-reverting term, combined with rolling window regressions to adapt to structural breaks in the relationship.\n\n    Key findings from the paper:\n    1. The stock/commodity price ratio is **stationary** (mean-reverting), suggesting a long-run equilibrium relationship.\n    2. The ratio has **predictive power** for stock returns, especially when combined with dividend yields and interest rates.\n    3. **Rolling forecasts** (with window sizes of 40\u201380 periods) outperform static models, as the relationship evolves over time.\n    4. A **simple trading rule** (long stocks when forecasts are positive, short when negative) generates economically significant returns compared to a historical mean benchmark.\n\n    The strategy is implemented as follows:\n    - Calculate the **log stock/commodity price ratio (pcr)** as the primary predictor.\n    - Estimate a **predictive regression** of stock returns on pcr, dividend yield, and interest rates using rolling windows.\n    - Generate **one-step-ahead forecasts** of stock returns and trade directionally based on the forecast sign.\n    - Rebalance the portfolio **monthly** (or at the chosen forecast frequency) based on updated forecasts.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **monthly total return data** for:\n      - S&P 500 Index (proxy for stock market).\n      - S&P GSCI Commodity Index (proxy for commodity market).\n      - S&P 500 dividend yield (monthly dividend divided by price).\n      - 3-month Treasury bill yield (proxy for short-term interest rates).\n    - Ensure all series are **log-transformed** for stationarity:\n      - Stock price: log(S&P 500 price).\n      - Commodity price: log(GSCI price).\n      - Dividend yield: log(dividend yield).\n      - Interest rate: raw yield (no log transformation needed).\n    - Calculate **monthly returns** for stocks and commodities as the first difference of log prices.\n    ",
+    "\n    **Step 2: Construct the Stock/Commodity Price Ratio (pcr)**\n    - Compute the **price ratio (pcr)** as:\n      pcr_t = log(S&P 500 price_t) - log(GSCI price_t).\n    - This ratio captures the relative valuation of stocks vs. commodities. A high pcr suggests stocks are expensive relative to commodities (potential mean reversion downward), and vice versa.\n    ",
+    "\n    **Step 3: Stationarity and Cointegration Tests (Optional Verification)**\n    - Perform an **Augmented Dickey-Fuller (ADF) test** on pcr_t to confirm stationarity (reject null hypothesis of a unit root).\n    - If pcr_t is stationary, it implies a long-run equilibrium relationship between stock and commodity prices.\n    - *Note: This step is for validation; the strategy can proceed without it if assumed stationary.*\n    ",
+    "\n    **Step 4: Rolling Window Regression Setup**\n    - Choose a **rolling window size** (e.g., 60 months/5 years) for parameter estimation.\n    - For each month t in the out-of-sample period:\n      1. Select the **most recent 'window size' months** of data (e.g., t-59 to t-1).\n      2. Estimate the **predictive regression**:\n         r_stocks(t) = \u03b1 + \u03b21 * pcr(t-1) + \u03b22 * dividend_yield(t-1) + \u03b23 * interest_rate(t-1) + \u03b5(t),\n         where r_stocks(t) is the next month's stock return.\n      3. Record the estimated coefficients (\u03b21, \u03b22, \u03b23) and intercept (\u03b1).\n    ",
+    "\n    **Step 5: Generate One-Step-Ahead Forecasts**\n    - For month t, use the coefficients from Step 4 to forecast the next month's stock return (r_forecast(t+1)):\n      r_forecast(t+1) = \u03b1 + \u03b21 * pcr(t) + \u03b22 * dividend_yield(t) + \u03b23 * interest_rate(t).\n    - The forecast is the **expected return** for the next month.\n    ",
+    "\n    **Step 6: Trading Rule Implementation**\n    - **Directional Trading**:\n      - If r_forecast(t+1) > 0: Go **long** the S&P 500 (or a stock index ETF like SPY).\n      - If r_forecast(t+1) < 0: Go **short** the S&P 500 (or exit long positions).\n    - **Portfolio Weighting** (Optional):\n      - Scale position size proportionally to the magnitude of r_forecast(t+1) (e.g., higher forecasts \u2192 larger positions).\n      - Enforce a **maximum leverage constraint** (e.g., 100% long/short).\n    - **Rebalancing**: Execute trades at the **end of each month** based on the new forecast.\n    ",
+    "\n    **Step 7: Performance Evaluation**\n    - Calculate **monthly strategy returns** as:\n      Return_t = Sign(r_forecast(t)) * r_stocks(t),\n      where Sign(r_forecast(t)) is +1 (long) or -1 (short).\n    - Compare against benchmarks:\n      - **Historical mean model**: Always long the S&P 500.\n      - **Buy-and-hold**: Passive investment in the S&P 500.\n    - Metrics to track:\n      - **Success Ratio (SR)**: % of correct directional forecasts.\n      - **Mean Absolute Error (MAE)**: Average absolute forecast error.\n      - **Sharpe Ratio**: Risk-adjusted returns.\n      - **Maximum Drawdown**: Peak-to-trough decline.\n    ",
+    "\n    **Step 8: Robustness Checks (Optional Enhancements)**\n    - **Alternative Window Sizes**: Test 40-, 60-, and 80-month windows to see which performs best.\n    - **Additional Predictors**: Include lagged commodity returns or macroeconomic variables (e.g., inflation).\n    - **Volatility Scaling**: Adjust position sizes inversely to recent volatility (e.g., lower positions after high volatility).\n    - **Transaction Costs**: Deduct 10\u201320 bps per trade to account for slippage and fees.\n    ",
+    "\n    **Step 9: Backtesting**\n    - Implement the strategy on **QuantConnect** using the following steps:\n      1. Add S&P 500 (e.g., SPY ETF) and GSCI (or a commodity ETF like GSG) to the universe.\n      2. Use a **rolling window** to estimate the regression coefficients monthly.\n      3. Generate forecasts and trade directionally at the end of each month.\n      4. Log returns and compare against benchmarks.\n    - *Note: For GSCI, use a commodity ETF or futures contract if direct index data is unavailable.*\n    "
+  ],
+  "keywords": [
+    "cointegration",
+    "error-correction model (ECM)",
+    "stock/commodity price ratio",
+    "predictive regression",
+    "rolling window",
+    "mean reversion",
+    "dividend yield",
+    "interest rates",
+    "S&P 500",
+    "S&P GSCI",
+    "stationarity",
+    "forecasting",
+    "directional trading",
+    "success ratio",
+    "long/short"
+  ],
+  "asset_classes": [
+    "equities",
+    "commodities",
+    "ETFs"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly S&P 500 total return data (price and dividends)",
+    "monthly S&P GSCI total return data (or commodity ETF like GSG)",
+    "monthly S&P 500 dividend yield",
+    "monthly 3-month Treasury bill yield",
+    "log-transformed price series for stationarity"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires long historical series for stocks, commodities, dividend yields, and interest rates (minimum 20+ years for robust rolling windows).\n    - **Structural Breaks**: The relationship between stocks and commodities may change over time (e.g., post-2008 financial crisis), requiring adaptive window sizes.\n    - **Transaction Costs**: Frequent rebalancing (monthly) may erode returns in high-cost environments.\n    - **Commodity Proxy**: The GSCI index may not be perfectly tradable; a commodity ETF or futures contract is a practical alternative but may introduce tracking error.\n    - **Leverage Constraints**: Short-selling the S&P 500 may require margin accounts or inverse ETFs (e.g., SH), which have their own risks.\n    - **Model Risk**: The linear regression assumes stable relationships; non-linear models (e.g., machine learning) could improve forecasts but add complexity.\n  ",
+  "confidence_score": "85%"
+}

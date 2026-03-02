@@ -1,0 +1,31 @@
+{
+  "title": "Exploiting the Size Effect and January Effect in Small-Cap Stocks",
+  "relevant": true,
+  "summary": "This strategy aims to exploit the size effect and January effect by investing in small-cap stocks with market capitalizations under $5 million at the beginning of January and selling them at the end of the month. The strategy is based on empirical evidence suggesting that smaller firms tend to outperform larger firms, particularly during the month of January.",
+  "implementation_steps": [
+    "Step 1: Identify small-cap stocks with market capitalizations under $5 million.",
+    "Step 2: Filter the stocks to ensure they are listed and have sufficient liquidity for trading.",
+    "Step 3: At the beginning of January, purchase the identified small-cap stocks.",
+    "Step 4: Hold the stocks throughout the month of January.",
+    "Step 5: At the end of January, sell all the held small-cap stocks.",
+    "Step 6: Repeat the process annually to capture the January effect."
+  ],
+  "keywords": [
+    "size effect",
+    "January effect",
+    "small-cap stocks",
+    "market capitalization",
+    "seasonal strategy"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "market capitalization data",
+    "liquidity data"
+  ],
+  "limitations": "The strategy assumes the continued existence of the size and January effects, which may not be consistent over time. Transaction costs and liquidity risks are not accounted for in this basic implementation.",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,45 @@
+{
+  "title": "Characteristics-Based Demand and Cross-Sectional Stock Return Predictability",
+  "relevant": true,
+  "summary": "\n    This paper proposes a **quantitative trading strategy** based on **characteristics-based demand** and **latent demand mean reversion**. The core idea is that stock returns are driven by demand shocks (both observed and unobserved) and that these demand shocks exhibit mean-reverting behavior. The strategy exploits this by:\n    1. **Constructing a demand-based sentiment measure** using observed stock characteristics (e.g., market equity, book equity, profitability, investment, dividends, and market beta) and latent demand (unobserved investor preferences).\n    2. **Ranking stocks** based on their implied long-run expected returns, derived from mean reversion in latent demand.\n    3. **Implementing a long-short portfolio** that buys stocks with high expected returns (low latent demand, likely undervalued) and sells stocks with low expected returns (high latent demand, likely overvalued).\n    4. **Rebalancing periodically** (e.g., quarterly) to capture the mean-reverting behavior of demand.\n\n    The paper empirically shows that a **one standard deviation increase in the long-run expected return** (derived from latent demand mean reversion) predicts a **0.18% monthly return premium**, robust across market caps. The strategy can be enhanced by combining it with institutional demand tracking (e.g., mimicking 'smart money' investors like investment advisors) or multi-characteristic sorting (e.g., size, value, profitability).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    Gather the following data for a universe of stocks (e.g., NYSE/AMEX/NASDAQ):\n    - **Price and volume data**: Daily/weekly/monthly OHLCV (Open-High-Low-Close-Volume).\n    - **Fundamental data**:\n      - Market equity (price \u00d7 shares outstanding).\n      - Book equity (from balance sheets).\n      - Profitability (operating income / book equity).\n      - Investment (annual log growth rate of total assets).\n      - Dividends (annual dividends / book equity).\n      - Market beta (from a 60-month rolling regression of stock excess returns on market excess returns).\n    - **Institutional holdings data (optional)**: From Thomson Reuters or similar sources, to track 'smart money' demand (e.g., investment advisors' positions).\n    - **Risk-free rate**: 1-month Treasury bill yield for excess return calculations.\n    ",
+    "\n    **Step 2: Compute Stock Characteristics**\n    For each stock and rebalancing period (e.g., quarterly):\n    1. Calculate **log market equity** = log(market cap).\n    2. Calculate **log book equity** = log(book value of equity).\n    3. Calculate **profitability** = operating income / book equity.\n    4. Calculate **investment** = log(total assets_t / total assets_{t-1}).\n    5. Calculate **dividend yield** = annual dividends / book equity.\n    6. Estimate **market beta** using a rolling 60-month regression of stock excess returns (R_i - R_f) on market excess returns (R_m - R_f).\n    7. (Optional) Compute **institutional demand tilt** for each stock:\n       - For each institution type (e.g., investment advisors), calculate the average portfolio weight across all stocks.\n       - For each stock, compute its deviation from the average weight (high deviation = high demand).\n    ",
+    "\n    **Step 3: Estimate Latent Demand and Expected Returns**\n    The paper suggests latent demand follows a mean-reverting process. To proxy for this:\n    1. **Standardize characteristics**: For each characteristic (e.g., log book equity), compute cross-sectional z-scores at each rebalancing date.\n    2. **Compute combined characteristic score**:\n       - For each stock, average the z-scores of all characteristics (equal-weighted or factor-loaded).\n       - Alternatively, use a polynomial function to combine characteristics (e.g., wi,t(n) = \u03b20*market equity + \u03b21*book equity + ... + \u03b5).\n    3. **Derive implied expected returns**:\n       - Sort stocks into deciles based on their combined characteristic score.\n       - Assume stocks in the **bottom decile** (low score) have **high latent demand** (overvalued) and **low future returns**.\n       - Assume stocks in the **top decile** (high score) have **low latent demand** (undervalued) and **high future returns**.\n       - (Advanced) Use a cross-sectional regression to estimate the relationship between characteristics and future returns, then predict returns for each stock.\n    ",
+    "\n    **Step 4: Construct the Long-Short Portfolio**\n    1. **Rank stocks** by their implied expected returns (from Step 3).\n    2. **Form decile portfolios**:\n       - **Long leg**: Top decile (highest expected returns).\n       - **Short leg**: Bottom decile (lowest expected returns).\n    3. **Weight stocks equally** within each leg to avoid concentration risk.\n    4. **(Optional) Multi-characteristic enhancement**:\n       - Sort stocks into deciles for **each characteristic** (e.g., size, value, profitability).\n       - Compute an **average decile rank** for each stock (e.g., (size decile + value decile + profitability decile) / 3).\n       - Long the **top 30%** of stocks by average rank, short the **bottom 30%**.\n    ",
+    "\n    **Step 5: Rebalance and Execute Trades**\n    1. **Rebalance frequency**: Quarterly (aligned with institutional reporting cycles).\n    2. **Transaction costs**: Assume 10 bps per trade (adjust based on backtest).\n    3. **Portfolio construction**:\n       - Allocate capital equally between long and short legs (dollar-neutral).\n       - Ensure no sector/country overconcentration (apply sector-neutral constraints if needed).\n    4. **Risk management**:\n       - Cap individual stock weights at 2% of portfolio value.\n       - Monitor leverage (target 100% long, 100% short).\n       - Stop-loss: Liquidate positions if drawdown exceeds 10% from peak.\n    ",
+    "\n    **Step 6: Backtest and Validate**\n    1. **Backtest period**: 2000\u20132023 (avoid look-ahead bias).\n    2. **Performance metrics**:\n       - Annualized return, Sharpe ratio, max drawdown.\n       - Alpha vs. Fama-French 5-factor model.\n       - Turnover and transaction cost impact.\n    3. **Robustness checks**:\n       - Exclude microcaps (market cap < $200M).\n       - Test in bull/bear markets separately.\n       - Compare to benchmark strategies (e.g., pure momentum, pure value).\n    ",
+    "\n    **Step 7: (Optional) Incorporate Institutional Demand Signals**\n    If institutional holdings data is available:\n    1. Identify 'smart money' institutions (e.g., investment advisors with high historical alpha).\n    2. For each stock, compute the **net institutional demand** as the change in aggregate holdings by smart money investors.\n    3. Combine with characteristic scores:\n       - Long: High characteristic score + increasing smart money demand.\n       - Short: Low characteristic score + decreasing smart money demand.\n    "
+  ],
+  "keywords": [
+    "characteristics-based demand",
+    "latent demand",
+    "mean reversion",
+    "cross-sectional returns",
+    "institutional demand",
+    "smart money",
+    "multi-characteristic sorting",
+    "value investing",
+    "profitability",
+    "market beta",
+    "sentiment",
+    "disagreement",
+    "long-short portfolio",
+    "Fama-French factors",
+    "decile ranking"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "price data (daily/monthly)",
+    "volume data",
+    "fundamental data (market cap, book equity, operating income, total assets, dividends)",
+    "market beta (from historical returns)",
+    "risk-free rate (Treasury bills)",
+    "(optional) institutional holdings data (Thomson Reuters or similar)"
+  ],
+  "limitations": "\n    - **Latent demand is unobserved**: The strategy uses characteristics as proxies, which may not fully capture demand shocks.\n    - **Data availability**: Institutional holdings data (for smart money signals) may require paid subscriptions.\n    - **Transaction costs**: High turnover from quarterly rebalancing could erode returns in live trading.\n    - **Market impact**: Shorting small-cap stocks with low liquidity may be costly.\n    - **Regime dependence**: Mean reversion may break down during extreme market stress (e.g., 2008, 2020).\n    - **Look-ahead bias risk**: Characteristic weights (\u03b2 coefficients) must be estimated without future data.\n  ",
+  "confidence_score": "80%"
+}

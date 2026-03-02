@@ -1,0 +1,34 @@
+{
+  "title": "Modified Moving Average Crossover Strategy with Dynamic Trailing Stop",
+  "relevant": true,
+  "summary": "The paper proposes a modification to traditional moving average crossover strategies by introducing a dynamic trailing stop based on the entry price. This modification aims to improve performance metrics such as cumulative return, Sharpe ratio, maximum drawdown, and drawdown duration. The strategy is tested on various financial series, including indices, ETFs, and exchange rates, and shows significant improvements over standard crossover strategies.",
+  "implementation_steps": [
+    "Step 1: Define the moving average types and periods to be used. For example, use a 20-day exponential moving average (EMA) and a 50-day EMA for the crossover signals.",
+    "Step 2: Calculate the moving averages for the selected periods. For each day, compute the EMA of the closing prices over the specified periods.",
+    "Step 3: Generate crossover signals. A buy signal is generated when the short-term moving average (e.g., 20-day EMA) crosses above the long-term moving average (e.g., 50-day EMA).",
+    "Step 4: Implement the dynamic trailing stop. When a buy signal is generated, record the entry price. The dynamic trailing stop is set to the entry price. The position is held as long as the current price is greater than or equal to the entry price.",
+    "Step 5: Generate exit signals. An exit signal is generated when the current price falls below the entry price (dynamic trailing stop) or when the short-term moving average crosses below the long-term moving average.",
+    "Step 6: Execute trades based on the signals. Buy when a buy signal is generated and exit when an exit signal is generated.",
+    "Step 7: Evaluate the strategy's performance using metrics such as total return, Sharpe ratio, maximum drawdown, and drawdown duration.",
+    "Step 8: Optimize the strategy by testing different moving average types (e.g., simple, weighted, exponential) and periods to find the best performing combination."
+  ],
+  "keywords": [
+    "moving average crossover",
+    "dynamic trailing stop",
+    "exponential moving average",
+    "Sharpe ratio",
+    "maximum drawdown"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "forex"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "volume data"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that transaction costs and slippage are negligible. The performance may vary depending on the asset class and market conditions.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Machine Learning-Driven Directional Trading Strategy for SPY ETF Using Random Forest and Feature Engineering",
+  "relevant": true,
+  "summary": "\n    This strategy leverages a **Random Forest (RF) or LightGBM model** to predict the **daily directional movement (up/down)** of the **SPY ETF** (S&P 500 proxy) and trades based on the predicted sign. The model is trained on a curated set of **technical indicators, commodity prices, FX rates, and volume metrics**, while explicitly excluding noisy or detrimental features like **interest rates and equity indices** (except Nikkei). The strategy is **fully invested daily**, with positions adjusted based on the model\u2019s prediction (long for +1, short for -1 or cash). Performance is optimized for **risk-adjusted returns (Sortino ratio)**, with a focus on **reducing drawdowns** and **capturing extreme moves (>1\u03c3 or >2\u03c3)**.\n\n    Key empirical findings from the paper:\n    - Random Forest achieves a **Sortino ratio of 0.61** (30% higher than buy-and-hold) with **lower max drawdowns (26% vs. 36%)**.\n    - Feature ablation shows **short-term (5-day) and long-term (252-day) momentum, FX rates, energy commodities, and volume spikes** are the most predictive.\n    - The strategy **outperforms during high-volatility regimes** (e.g., 2008 crash) but requires **annual retraining** to adapt to regime shifts.\n    - Neural networks (LSTM, FNN) underperform due to overfitting and are **not recommended**.\n\n    The strategy is implemented via an **expanding-window walk-forward backtest** (5-year training, 1-year validation) with **Bayesian hyperparameter optimization** (Optuna) to avoid overfitting. Transaction costs are ignored for simplicity, but the low-frequency (daily) trading minimizes their impact.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Assets**: SPY ETF (daily price/volume data).\n    - **Timeframe**: 20+ years of historical data (e.g., 2000\u20132024) for robust backtesting.\n    - **Features to Include** (based on feature importance analysis):\n      1. **Technical Indicators**:\n         - Lagged returns (1-day, 5-day, 21-day, 63-day, 252-day).\n         - Cumulative momentum (5-day, 21-day, 63-day, 252-day).\n         - Volume % change (1-day, 5-day).\n         - Volatility (rolling 21-day standard deviation).\n      2. **Macro/FX/Commodities**:\n         - EUR/USD, USD/JPY exchange rates.\n         - Crude oil (WTI) and gold prices (daily % change).\n         - Nikkei 225 index (only equity index retained).\n      3. **Excluded Features** (noisy or detrimental):\n         - 10-year Treasury yield, VIX, other equity indices (e.g., DAX, FTSE).\n         - Medium-term (21-day, 63-day) momentum if feature ablation shows noise.\n    - **Target Variable**: Binary label for next-day SPY return sign (+1 if return > 0, -1 otherwise).\n    - **Preprocessing**:\n      - Normalize all features to zero mean/unit variance.\n      - Handle missing data via forward-fill (for macro/FX) or drop (if >5% missing).\n      - Avoid lookahead bias by using only lagged features.\n    ",
+    "\n    **Step 2: Model Training and Hyperparameter Optimization**\n    - **Model Selection**: Random Forest (primary) or LightGBM (faster alternative).\n    - **Training Framework**:\n      - **Expanding-Window Walk-Forward**:\n        - Initial training window: 5 years (1,260 days).\n        - Each year, retrain on all prior data + the past year (expanding window).\n        - Validate on the next 1 year (out-of-sample).\n      - **Hyperparameter Tuning**:\n        - Use **Bayesian Optimization (Optuna with TPE sampler)** for 50 trials per model.\n        - Search spaces:\n          - Random Forest: `n_estimators` (50\u2013500), `max_depth` (3\u201320), `min_samples_split` (2\u201320), `max_features` (0.1\u20131.0).\n          - LightGBM: `learning_rate` (0.01\u20130.3), `num_leaves` (10\u2013100), `min_child_samples` (5\u201350), `feature_fraction` (0.5\u20131.0).\n        - Optimize for **Sortino ratio** on the validation set.\n    - **Feature Importance Analysis**:\n      - After training, rank features by **permutation importance** or **SHAP values**.\n      - Remove features with near-zero importance to simplify the model.\n    ",
+    "\n    **Step 3: Signal Generation and Trading Rules**\n    - **Daily Prediction**:\n      - At market close, generate `pred_t` (predicted sign for next day) using the trained model.\n      - Convert `pred_t` to a trading signal:\n        - If `pred_t = +1`: Go **long 100% SPY** at next open.\n        - If `pred_t = -1`: Go **short 100% SPY** (or hold cash if shorting is restricted).\n    - **Position Sizing (Optional Refinement)**:\n      - Scale position size by **model confidence** (e.g., if RF predicts +1 with 70% probability, allocate 70% capital).\n      - Alternatively, use **volatility targeting** (e.g., size positions to maintain 10% annualized volatility).\n    - **Risk Filters**:\n      - Skip trades if predicted probability is below a threshold (e.g., <60%).\n      - Reduce position size during high-volatility regimes (e.g., VIX > 30).\n    ",
+    "\n    **Step 4: Backtesting and Performance Evaluation**\n    - **Backtest Framework**:\n      - Simulate trades using **daily close-to-close returns** (ignore intraday moves).\n      - Assume **no transaction costs** (or add 0.05% slippage for realism).\n      - Rebalance **daily at market open** based on prior day\u2019s prediction.\n    - **Metrics to Track**:\n      1. **Primary**: Sortino ratio (target >0.5), annualized return, max drawdown.\n      2. **Secondary**: Sharpe ratio, hit rate (accuracy), information ratio vs. SPY.\n      3. **Regime-Specific**: Performance during crises (e.g., 2008, 2020) vs. bull markets.\n    - **Benchmark Comparisons**:\n      - Buy-and-hold SPY.\n      - Passive 60/40 portfolio (SPY/AGG).\n      - Simple momentum strategy (e.g., 12-month momentum).\n    ",
+    "\n    **Step 5: Model Retraining and Adaptation**\n    - **Retraining Schedule**:\n      - Retrain the model **annually** using the expanding window.\n      - Re-run hyperparameter optimization on the new training set.\n    - **Feature Adaptation**:\n      - Every 2 years, re-evaluate feature importance.\n      - Drop features with consistently low importance (e.g., if 21-day momentum becomes noisy).\n      - Add new features if theoretically justified (e.g., crypto prices post-2017).\n    - **Regime Switching (Optional)**:\n      - Train a secondary model to detect **high-volatility regimes** (e.g., VIX > 25).\n      - Switch to a **conservative Lasso model** during such periods to reduce drawdowns.\n    ",
+    "\n    **Step 6: Live Implementation (QuantConnect)**\n    - **Data Setup**:\n      - Use QuantConnect\u2019s `AddEquity('SPY', Resolution.Daily)`.\n      - Add custom data for FX/commodities via `AddData<GenericData>` or manual CSV imports.\n    - **Model Integration**:\n      - Pre-train the Random Forest model in Python (scikit-learn) and serialize it (e.g., `joblib`).\n      - Load the model in QuantConnect\u2019s `Initialize()` method using `Python.NET` or REST API calls.\n    - **Trading Logic**:\n      - In `OnData()`, fetch the latest features and pass them to the model for `pred_t`.\n      - Execute trades at market open based on `pred_t`.\n    - **Risk Management**:\n      - Set a **stop-loss** (e.g., -5% from entry) to limit downside.\n      - Cap leverage at 1x to avoid margin calls.\n    - **Monitoring**:\n      - Log daily predictions, hit rates, and portfolio volatility.\n      - Alert if Sortino ratio drops below 0.4 (indicating model decay).\n    "
+  ],
+  "keywords": [
+    "Random Forest",
+    "LightGBM",
+    "directional trading",
+    "SPY ETF",
+    "Sortino ratio",
+    "feature importance",
+    "momentum",
+    "volume spikes",
+    "FX rates",
+    "commodity prices",
+    "walk-forward backtest",
+    "Bayesian optimization",
+    "expanding window",
+    "regime switching",
+    "drawdown reduction",
+    "machine learning",
+    "technical indicators",
+    "daily rebalancing",
+    "volatility targeting",
+    "feature ablation"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "forex",
+    "commodities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "SPY daily price/volume data (20+ years)",
+    "EUR/USD and USD/JPY exchange rates (daily)",
+    "WTI crude oil and gold prices (daily)",
+    "Nikkei 225 index (daily)",
+    "US 10-year Treasury yield (optional, for exclusion testing)",
+    "VIX index (optional, for regime filtering)"
+  ],
+  "limitations": "\n    - **Assumes zero transaction costs**: In practice, bid-ask spreads and slippage may reduce returns, especially for short-selling.\n    - **Model decay risk**: Performance may degrade if market regimes shift (e.g., post-2020 monetary policy changes).\n    - **Short-selling constraints**: Shorting SPY may incur borrow costs or be restricted in some accounts.\n    - **Feature availability**: Some macro/FX data (e.g., commodity prices) may require paid APIs (e.g., Bloomberg, Quandl).\n    - **Computational complexity**: Hyperparameter tuning and retraining require significant resources; QuantConnect\u2019s free tier may limit backtest speed.\n    - **Overfitting risk**: Despite walk-forward validation, the strategy\u2019s reliance on historical patterns may not generalize to unseen crises.\n  ",
+  "confidence_score": "88%"
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Protective Asset Allocation (PAA) Strategy with Dual Momentum",
+  "relevant": true,
+  "summary": "The paper describes a Protective Asset Allocation (PAA) strategy that combines absolute and relative momentum with a protective overlay based on multi-market breadth. The strategy aims to minimize losses and achieve high absolute return characteristics by dynamically allocating capital between risky assets and safe bonds based on market regimes.",
+  "implementation_steps": [
+    "Step 1: Define the universe of assets. The universe should include a mix of global multi-asset ETF-proxy funds representing different asset classes.",
+    "Step 2: Calculate the Simple Moving Average (SMA) for each asset in the universe. The SMA should be calculated over a lookback period (e.g., 10 months).",
+    "Step 3: Determine the trend of each asset using the SMA filter. If the latest price is above the SMA, the asset is considered to have a positive trend.",
+    "Step 4: Calculate the return momentum for each asset over a lookback period (e.g., 12 months). The return momentum is calculated as MOM(L) = p0/SMA(L) - 1, where p0 is the latest price and L is the lookback period.",
+    "Step 5: Classify assets as 'good' or 'bad' based on their momentum. Good assets have positive momentum, while bad assets have non-positive momentum.",
+    "Step 6: Calculate the multi-market breadth indicator, which is the ratio of the number of good assets (n) to the total number of assets (N).",
+    "Step 7: Determine the bond fraction (BF) based on the market regime. The BF is calculated as BF = a * (1 - n/N), where a is the protection factor (e.g., 0 for low protection, 1 for medium protection, and 2 for high protection).",
+    "Step 8: Allocate capital between risky assets and safe bonds. The allocation to risky assets is (1 - BF), and the allocation to safe bonds is BF.",
+    "Step 9: Rebalance the portfolio monthly based on the market regime and the momentum of the assets.",
+    "Step 10: Use a safe bond such as IEF (7-10y Intermediate US Treasuries), SHY (1-3y), or BIL (1-3m T-bills) as a risk-free proxy.",
+    "Step 11: Monitor the performance of the strategy using risk and return measures such as Win0 (win-rate for 1-year-rolling-returns >= 0%), Win5 (win-rate for 1-year-rolling-returns >= -5%), MAR (monthly return), SR (Sharpe Ratio), and V (volatility)."
+  ],
+  "keywords": [
+    "momentum",
+    "protective momentum",
+    "dual momentum",
+    "SMA filter",
+    "multi-market breadth",
+    "risky assets",
+    "safe bonds",
+    "PAA strategy"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "ETFs"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "ETF data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and does not account for transaction costs or slippage. The performance of the strategy may be affected by data-snooping and market conditions.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,296 @@
+{
+  "title": "A Comprehensive Evaluation of Pairs Trading Strategies: Distance, Cointegration, and Copula Methods",
+  "relevant": true,
+  "summary": "\n    This paper evaluates three quantitative pairs trading strategies: **Distance Method (DM)**, **Cointegration Method**, and **Copula Method**. Each strategy identifies pairs of stocks with historically correlated prices and trades their relative mispricing.\n\n    - **Distance Method (DM)**: Pairs are selected based on the smallest sum of squared differences (SSD) in normalized prices during a formation period. Trades are triggered when the spread between the pair's prices diverges by 2+ historical standard deviations, and positions are closed when the spread converges back to zero.\n    - **Cointegration Method**: Pairs are selected if their price series are cointegrated (long-term equilibrium relationship). Trades are opened when the spread deviates from its mean and closed when it reverts to equilibrium.\n    - **Copula Method**: Pairs are selected using SSD, but their dependence structure is modeled using copulas (e.g., Student-t or Rotated Gumbel). Mispricing indices (M1, M2) are calculated to determine over/undervaluation, and trades are opened when these indices exceed \u00b10.5.\n\n    The paper also discusses practical considerations like transaction costs, risk management (e.g., stop-loss), and factor exposures (momentum, liquidity). The **DM and Cointegration methods** perform best in terms of risk-adjusted returns, while the **Copula method** offers flexibility in modeling asymmetric dependencies but suffers from higher computational complexity and lower post-cost profitability.\n  ",
+  "implementation_steps": [
+    {
+      "strategy": "Distance Method (DM)",
+      "steps": [
+        {
+          "step": 1,
+          "description": "Data Preparation",
+          "details": [
+            "Obtain daily price data for a universe of stocks (e.g., S&P 500 constituents) over a multi-year period.",
+            "Normalize prices for each stock by dividing by the price at the start of the formation period (e.g., 6 months). This creates a time series of normalized prices for each stock."
+          ]
+        },
+        {
+          "step": 2,
+          "description": "Pair Selection (Formation Period)",
+          "details": [
+            "For all possible pairs of stocks, calculate the sum of squared differences (SSD) between their normalized prices over the formation period (e.g., 6 months). SSD is defined as: SSD = \u03a3 (P1,t - P2,t)^2, where P1,t and P2,t are the normalized prices of the two stocks at time t.",
+            "Rank all pairs by SSD in ascending order.",
+            "Select the top 20 pairs with the smallest SSD values as 'nominated pairs' for the trading period."
+          ]
+        },
+        {
+          "step": 3,
+          "description": "Spread Calculation",
+          "details": [
+            "For each nominated pair, calculate the spread series during the formation period: Spread_t = P1,t - P2,t, where P1,t and P2,t are the normalized prices.",
+            "Compute the mean (\u03bc) and standard deviation (\u03c3) of the spread series over the formation period."
+          ]
+        },
+        {
+          "step": 4,
+          "description": "Trading Rules (Trading Period)",
+          "details": [
+            "At the start of the trading period (e.g., next 6 months), monitor the spread for each nominated pair in real-time.",
+            "If the spread diverges to **\u2265 \u03bc + 2\u03c3** (upper bound), open a **short position in Stock 1** and a **long position in Stock 2** (assuming Stock 1 is overvalued relative to Stock 2).",
+            "If the spread diverges to **\u2264 \u03bc - 2\u03c3** (lower bound), open a **long position in Stock 1** and a **short position in Stock 2** (assuming Stock 1 is undervalued relative to Stock 2).",
+            "Hold the positions until the spread converges back to **\u03bc (mean)**, at which point close both positions."
+          ]
+        },
+        {
+          "step": 5,
+          "description": "Risk Management",
+          "details": [
+            "Implement a stop-loss mechanism to close positions if the spread diverges beyond **\u03bc \u00b1 3\u03c3** to limit extreme losses.",
+            "Ensure positions are market-neutral (equal dollar amounts for long and short legs) to minimize market exposure."
+          ]
+        },
+        {
+          "step": 6,
+          "description": "Rebalancing",
+          "details": [
+            "At the end of the trading period (e.g., 6 months), liquidate all open positions.",
+            "Repeat the process: use the most recent 6 months as the new formation period to select pairs for the next trading period."
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "Cointegration Method",
+      "steps": [
+        {
+          "step": 1,
+          "description": "Data Preparation",
+          "details": [
+            "Obtain daily price data for a universe of stocks (e.g., S&P 500 constituents).",
+            "Compute cumulative log returns for each stock: Cumulative Return_t = \u03a3 ln(Price_t / Price_{t-1})."
+          ]
+        },
+        {
+          "step": 2,
+          "description": "Pair Selection (Formation Period)",
+          "details": [
+            "For all possible pairs, perform the **Engle-Granger cointegration test** on their cumulative return series:",
+            "1. Regress Stock 1's cumulative returns on Stock 2's cumulative returns: Y1,t = \u03b1 + \u03b2 Y2,t + \u03b5_t, where Y1,t and Y2,t are the cumulative returns.",
+            "2. Test the residuals (\u03b5_t) for stationarity using the **Augmented Dickey-Fuller (ADF) test**. If the ADF test rejects the null hypothesis of a unit root (p-value < 0.05), the pair is cointegrated.",
+            "Select the top 20 cointegrated pairs with the smallest SSD (as calculated in the DM method) for trading."
+          ]
+        },
+        {
+          "step": 3,
+          "description": "Spread Modeling",
+          "details": [
+            "For each cointegrated pair, define the spread as: Spread_t = Y1,t - \u03b2 Y2,t, where \u03b2 is the cointegration coefficient from the regression.",
+            "Compute the mean (\u03bc) and standard deviation (\u03c3) of the spread series over the formation period."
+          ]
+        },
+        {
+          "step": 4,
+          "description": "Trading Rules (Trading Period)",
+          "details": [
+            "Monitor the spread in real-time during the trading period.",
+            "If the spread diverges to **\u2265 \u03bc + 2\u03c3**, open a **short position in Stock 1** and a **long position in \u03b2 dollars of Stock 2** (hedge ratio \u03b2 ensures market neutrality).",
+            "If the spread diverges to **\u2264 \u03bc - 2\u03c3**, open a **long position in Stock 1** and a **short position in \u03b2 dollars of Stock 2**.",
+            "Close positions when the spread returns to **\u03bc**."
+          ]
+        },
+        {
+          "step": 5,
+          "description": "Risk Management",
+          "details": [
+            "Use a stop-loss at **\u03bc \u00b1 3\u03c3** to limit losses.",
+            "Ensure the hedge ratio (\u03b2) is applied to maintain market neutrality."
+          ]
+        },
+        {
+          "step": 6,
+          "description": "Rebalancing",
+          "details": [
+            "Close all positions at the end of the trading period.",
+            "Re-run cointegration tests using the most recent formation period to select new pairs."
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "Copula Method",
+      "steps": [
+        {
+          "step": 1,
+          "description": "Data Preparation",
+          "details": [
+            "Obtain daily price data for a universe of stocks.",
+            "Calculate daily returns for each stock: Return_t = ln(Price_t / Price_{t-1})."
+          ]
+        },
+        {
+          "step": 2,
+          "description": "Pair Selection (Formation Period)",
+          "details": [
+            "Select the top 20 pairs with the smallest SSD (as in the DM method).",
+            "For each pair, fit marginal distributions to the returns of Stock 1 and Stock 2. Test the following distributions: Extreme Value, Generalized Extreme Value, Logistic, and Normal. Select the distribution with the highest log-likelihood for each stock."
+          ]
+        },
+        {
+          "step": 3,
+          "description": "Copula Modeling",
+          "details": [
+            "Transform the returns of Stock 1 and Stock 2 into uniform marginals using their fitted distributions: U1,t = F1(Return1,t), U2,t = F2(Return2,t), where F1 and F2 are the CDFs of the selected marginal distributions.",
+            "Fit the following copulas to the uniform marginals (U1,t, U2,t): Gaussian, Student-t, Clayton, Gumbel, Rotated Gumbel, and Frank. Select the copula with the lowest **Akaike Information Criterion (AIC)** or **Bayesian Information Criterion (BIC)**.",
+            "The Student-t copula is recommended as it is selected for ~62% of pairs in the paper."
+          ]
+        },
+        {
+          "step": 4,
+          "description": "Mispricing Indices",
+          "details": [
+            "Define two mispricing indices, M1 and M2, initialized to 0 at the start of the trading period.",
+            "For each day t in the trading period:",
+            "1. Compute the conditional probabilities h1(t) = P(U1,t > u1 | U2,t = u2) and h2(t) = P(U2,t > u2 | U1,t = u1) using the fitted copula, where u1 and u2 are the realized uniform marginals for the day.",
+            "2. Update the mispricing indices:",
+            "   - If h1(t) > 0.5, increment M1 by h1(t) - 0.5 (Stock 1 is overvalued relative to Stock 2).",
+            "   - If h1(t) < 0.5, decrement M1 by 0.5 - h1(t).",
+            "   - Similarly, update M2 based on h2(t)."
+          ]
+        },
+        {
+          "step": 5,
+          "description": "Trading Rules (Trading Period)",
+          "details": [
+            "Monitor M1 and M2 in real-time.",
+            "Open a **long position in Stock 1 and short position in Stock 2** if:",
+            "   - M1 \u2265 0.5 (Stock 1 is undervalued) **and** M2 \u2264 -0.5 (Stock 2 is overvalued).",
+            "Open a **short position in Stock 1 and long position in Stock 2** if:",
+            "   - M1 \u2264 -0.5 (Stock 1 is overvalued) **and** M2 \u2265 0.5 (Stock 2 is undervalued).",
+            "Close positions when both M1 and M2 return to **0** (fair pricing is restored)."
+          ]
+        },
+        {
+          "step": 6,
+          "description": "Risk Management",
+          "details": [
+            "Implement a stop-loss if M1 or M2 diverges beyond \u00b11.0 to limit losses.",
+            "Ensure positions are market-neutral (equal dollar amounts)."
+          ]
+        },
+        {
+          "step": 7,
+          "description": "Rebalancing",
+          "details": [
+            "Close all positions at the end of the trading period.",
+            "Re-select pairs and re-fit copulas using the most recent formation period."
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "General Implementation Notes (All Strategies)",
+      "steps": [
+        {
+          "step": 1,
+          "description": "Transaction Costs",
+          "details": [
+            "Account for transaction costs, including:",
+            "   - **Commissions**: Use historical commission rates (e.g., 70 bps in 1962, declining to 9 bps in recent years).",
+            "   - **Bid-ask spread**: Estimate as 0.5% of the trade value.",
+            "   - **Short-selling costs**: Assume a borrow fee of 50 bps annually.",
+            "Double the transaction costs for each pair trade (since each trade involves two legs: long and short)."
+          ]
+        },
+        {
+          "step": 2,
+          "description": "Performance Metrics",
+          "details": [
+            "Calculate the following metrics to evaluate performance:",
+            "   - **Return on Employed Capital (REC)**: Sum of marked-to-market returns on traded pairs divided by the number of pairs traded in a month.",
+            "   - **Return on Committed Capital (RCC)**: Sum of marked-to-market returns on traded pairs divided by the number of pairs nominated to trade in a month (accounts for unused capital).",
+            "   - **Sharpe Ratio**: Annualized excess return divided by the standard deviation of returns.",
+            "   - **Maximum Drawdown**: Peak-to-trough decline in cumulative returns.",
+            "   - **Sortino Ratio**: Annualized excess return divided by the standard deviation of negative returns.",
+            "   - **Omega Ratio**: Ratio of the probability-weighted sum of returns above a threshold (e.g., 0) to the probability-weighted sum of returns below the threshold."
+          ]
+        },
+        {
+          "step": 3,
+          "description": "Factor Exposure Analysis",
+          "details": [
+            "Regress strategy returns against the Fama-French 5 factors (Market, SMB, HML, RMW, CMA) and momentum to identify factor exposures:",
+            "   - **Momentum (UMD)**: Negatively correlated with pairs trading profits.",
+            "   - **Liquidity**: Negatively affects profits for DM and cointegration methods.",
+            "   - **Profitability (RMW)**: Negatively correlated with before-cost profits.",
+            "   - **Investment (CMA)**: Not significantly correlated.",
+            "Adjust strategy parameters if factor exposures are undesirable (e.g., reduce momentum exposure by increasing the opening threshold)."
+          ]
+        },
+        {
+          "step": 4,
+          "description": "Sensitivity Analysis",
+          "details": [
+            "Test the robustness of the strategy by varying key parameters:",
+            "   - **Opening Threshold**: Increase from 2\u03c3 to 2.5\u03c3 or 3\u03c3 to reduce trade frequency and improve risk-adjusted returns.",
+            "   - **Formation/Trading Period Length**: Test periods of 3, 6, or 12 months to optimize performance.",
+            "   - **Number of Pairs**: Test selecting 10, 20, or 50 pairs to balance diversification and concentration.",
+            "   - **Stop-Loss Levels**: Test stop-loss thresholds at 3\u03c3, 4\u03c3, or 5\u03c3 to limit tail risk."
+          ]
+        },
+        {
+          "step": 5,
+          "description": "Backtesting",
+          "details": [
+            "Implement a walk-forward backtest:",
+            "   - Use rolling windows for formation and trading periods (e.g., 6-month formation, 6-month trading).",
+            "   - Avoid look-ahead bias by ensuring no future data is used in pair selection or trading decisions.",
+            "   - Account for survivorship bias by including delisted stocks in the backtest.",
+            "   - Simulate slippage by assuming trades execute at the worse of the bid or ask price."
+          ]
+        }
+      ]
+    }
+  ],
+  "keywords": [
+    "pairs trading",
+    "statistical arbitrage",
+    "cointegration",
+    "Engle-Granger test",
+    "sum of squared differences (SSD)",
+    "distance method",
+    "copula",
+    "Student-t copula",
+    "mispricing indices",
+    "market neutrality",
+    "spread trading",
+    "mean reversion",
+    "transaction costs",
+    "Sharpe ratio",
+    "Sortino ratio",
+    "Omega ratio",
+    "Fama-French 5 factors",
+    "momentum",
+    "liquidity",
+    "stop-loss",
+    "walk-forward backtesting",
+    "AIC",
+    "BIC",
+    "conditional probability",
+    "hedge ratio",
+    "formation period",
+    "trading period"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price data (open, high, low, close)",
+    "daily volume data (optional, for liquidity filtering)",
+    "corporate actions data (dividends, splits, delistings)",
+    "short interest data (for borrow fee estimation)",
+    "bid-ask spread data (for transaction cost estimation)"
+  ],
+  "limitations": "\n    - **Transaction Costs**: High transaction costs (especially in earlier decades) can erode profits. The copula method is particularly sensitive to costs due to its higher trade frequency.\n    - **Computational Complexity**: The copula method requires fitting multiple marginal distributions and copulas, which is computationally intensive compared to DM or cointegration.\n    - **Non-Convergence Risk**: Some trades may not converge back to equilibrium, leading to prolonged open positions. The copula method has a higher rate of non-converged trades (~30-40%) compared to DM (~20-30%).\n    - **Market Regime Dependence**: Performance varies across market conditions. Cointegration and DM methods outperform during crisis periods, while the copula method is more stable but less profitable.\n    - **Look-Ahead Bias**: Care must be taken in backtesting to avoid using future data (e.g., in pair selection or spread calculation).\n    - **Liquidity Constraints**: Trading illiquid stocks can lead to higher slippage and borrow costs, reducing profitability.\n    - **Model Risk**: The copula method's performance depends on the correct specification of marginal distributions and copula types. Misspecification can lead to poor trading signals.\n  ",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,45 @@
+{
+  "title": "Intraday Momentum Strategy Based on First Half-Hour Returns",
+  "relevant": true,
+  "summary": "This strategy uses the first half-hour return of the market to predict the last half-hour return. The strategy involves taking a long or short position in the market during the last half-hour based on the sign of the first half-hour return. The strategy is particularly effective on high volatility, high volume, recession days, and days with major macroeconomic news releases.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for the market index (e.g., S&P 500) with a frequency of half-hour intervals.",
+    "Step 1.2: Ensure the data includes open, high, low, and close prices for each half-hour interval.",
+    "Step 2: Calculate Half-Hour Returns",
+    "Step 2.1: For each trading day, calculate the return for the first half-hour (r1) as the percentage change from the market open to the end of the first half-hour.",
+    "Step 2.2: Calculate the return for the twelfth half-hour (r12) as the percentage change from the start of the twelfth half-hour to the end of the twelfth half-hour.",
+    "Step 2.3: Calculate the return for the last half-hour (r13) as the percentage change from the start of the last half-hour to the market close.",
+    "Step 3: Implement the Strategy",
+    "Step 3.1: At the start of the last half-hour, check the sign of the first half-hour return (r1).",
+    "Step 3.2: If r1 is positive, take a long position in the market.",
+    "Step 3.3: If r1 is negative or zero, take a short position in the market.",
+    "Step 3.4: Close the position at the market close.",
+    "Step 4: Optional Enhancements",
+    "Step 4.1: Combine the first half-hour return (r1) and the twelfth half-hour return (r12) to improve predictability.",
+    "Step 4.2: Implement the strategy only on high volatility, high volume, recession days, and days with major macroeconomic news releases to enhance performance.",
+    "Step 4.3: Adjust the strategy to account for transaction costs and liquidity constraints."
+  ],
+  "keywords": [
+    "intraday momentum",
+    "first half-hour return",
+    "last half-hour return",
+    "market timing",
+    "volatility",
+    "volume",
+    "recession",
+    "macroeconomic news"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "half-hour price data",
+    "volume data",
+    "macroeconomic news data"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that market conditions remain similar to those observed in the past. Transaction costs and liquidity constraints may impact the strategy's performance.",
+  "confidence_score": "85%"
+}

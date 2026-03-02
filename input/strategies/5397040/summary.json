@@ -1,0 +1,43 @@
+{
+  "title": "Style Rotation and Multi-Factor Weighted Scoring Stock Selection Strategy for S&P 500 Constituents",
+  "relevant": true,
+  "summary": "\n    This strategy is a **monthly rebalanced, multi-factor stock selection model** that leverages **style rotation** between value and growth factors within the S&P 500 universe. The core idea is to:\n    1. **Score stocks** using a weighted combination of 5 fundamental factors: P/B ratio, P/S ratio, ROE, ROC, and Earnings Yield (EY).\n    2. **Select the top 4% (\u224820 stocks)** with the highest composite scores at the start of each month and hold them until month-end.\n    3. **Rotate styles dynamically** by adjusting factor weights based on empirical observations:\n       - Value factors (P/B, P/S, EY) dominate in certain regimes (e.g., pre-2015).\n       - Growth factors (ROE, ROC) dominate in others (e.g., 2015\u20132020).\n       - Hybrid models (e.g., ROE-P/B) outperform single-factor models due to negative correlation between value/growth styles.\n\n    The strategy exploits **auto-correlation in monthly returns** (momentum-like behavior) and **style complementarity** to improve risk-adjusted returns. Backtests (1999\u20132020) show that:\n    - Single-factor models like EY yield ~12.11% annualized returns.\n    - Multi-factor models (e.g., ROE-P/B-ROC) achieve ~13.59% annualized returns.\n    - Growth factors (ROE, ROC) exhibit lower systemic risk than value factors.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Use the **S&P 500 constituent stocks** as the universe.\n    - Filter for liquidity: Exclude stocks with average daily volume < 100K shares or price < $5.\n    - Rebalance the universe at the **close of the last trading day of each month**.\n    ",
+    "\n    **Step 2: Factor Calculation (Monthly)**\n    For each stock in the universe, compute the following factors using the most recent quarterly fundamental data (trailing 12 months where applicable):\n    - **P/B Ratio**: Price / Book Value per Share (sort ascending; lower = better).\n    - **P/S Ratio**: Price / Sales per Share (sort ascending; lower = better).\n    - **ROE**: Net Income / Shareholders' Equity (sort descending; higher = better).\n    - **ROC**: EBIT / (Net Working Capital + Net Fixed Assets) (sort descending; higher = better).\n    - **Earnings Yield (EY)**: EBIT / Enterprise Value (sort descending; higher = better).\n\n    *Normalization*: Rank each factor across all stocks and assign percentile scores (0\u2013100). For ascending sorts (P/B, P/S), score = 100 - percentile. For descending sorts (ROE, ROC, EY), score = percentile.\n    ",
+    "\n    **Step 3: Composite Score Construction**\n    - Assign weights to each factor based on the desired style tilt (e.g., 60% growth/40% value):\n      - **Growth-style weights**: ROE (40%), ROC (30%), EY (10%), P/B (10%), P/S (10%).\n      - **Value-style weights**: EY (40%), P/B (30%), P/S (20%), ROE (5%), ROC (5%).\n      - **Hybrid weights (recommended)**: ROE (30%), ROC (20%), EY (25%), P/B (15%), P/S (10%).\n    - Calculate the composite score for each stock:\n      **Score = (w\u2081 \u00d7 P/B_score) + (w\u2082 \u00d7 P/S_score) + (w\u2083 \u00d7 ROE_score) + (w\u2084 \u00d7 ROC_score) + (w\u2085 \u00d7 EY_score)**.\n    ",
+    "\n    **Step 4: Stock Selection**\n    - Rank all stocks by their composite score.\n    - Select the **top 4% (\u224820 stocks)** with the highest scores.\n    - Ensure sector neutrality: Cap sector exposure at 25% of the portfolio (e.g., max 5 stocks per sector if 20 stocks total).\n    ",
+    "\n    **Step 5: Portfolio Construction**\n    - Allocate capital **equally** (5% per stock) to the selected 20 stocks.\n    - Hold the portfolio until the **last trading day of the month**, then rebalance.\n    - No shorting; cash is held if fewer than 20 stocks meet criteria.\n    ",
+    "\n    **Step 6: Style Timing (Optional Enhancement)**\n    To dynamically rotate between value/growth styles:\n    - Calculate the **rolling 12-month return** of:\n      - A **value-style portfolio** (equal-weighted top 20 stocks by EY + P/B + P/S scores).\n      - A **growth-style portfolio** (equal-weighted top 20 stocks by ROE + ROC scores).\n    - If value portfolio outperforms growth over the past 12 months, use **value-style weights** (Step 3).\n    - If growth outperforms value, use **growth-style weights**.\n    - Otherwise, use **hybrid weights**.\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Max Drawdown Control**: If portfolio drawdown exceeds 15% from peak, reduce position sizes to 2.5% per stock (10 stocks total) until recovery.\n    - **Volatility Scaling**: Scale position sizes inversely to the portfolio's 30-day realized volatility (target 12% annualized volatility).\n    "
+  ],
+  "keywords": [
+    "multi-factor investing",
+    "style rotation",
+    "value vs. growth",
+    "fundamental scoring",
+    "S&P 500",
+    "monthly rebalancing",
+    "P/B ratio",
+    "P/S ratio",
+    "ROE",
+    "ROC",
+    "Earnings Yield",
+    "percentile ranking",
+    "auto-correlation",
+    "sector neutrality",
+    "volatility scaling"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily price/volume data (S&P 500 constituents)",
+    "quarterly fundamental data (book value, sales, net income, equity, EBIT, enterprise value)",
+    "sector classification data",
+    "S&P 500 index constituent lists (monthly)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean, point-in-time fundamental data to avoid look-ahead bias.\n    - **Sector Shifts**: Structural changes in sector composition (e.g., tech growth) may affect factor performance.\n    - **Transaction Costs**: Monthly rebalancing of 20 stocks may incur higher costs in low-liquidity names.\n    - **Style Regime Risk**: Prolonged dominance of one style (e.g., growth post-2015) may lead to underperformance of the non-dominant style.\n    - **Survivorship Bias**: Backtest assumes all S&P 500 constituents are investable; delisted stocks may not be accounted for.\n  ",
+  "confidence_score": "88%"
+}

@@ -1,0 +1,46 @@
+{
+  "title": "SRISK as a Leading Indicator of Macroeconomic Stress and Its Application in Trading Strategies",
+  "relevant": true,
+  "summary": "The paper demonstrates that SRISK, a measure of systemic risk, can serve as a leading indicator of macroeconomic stress. It suggests several trading strategies that utilize SRISK and its variants to manage risk and optimize portfolio performance. The strategies involve using SRISK growth rates to time equity or bond allocations, supplementing short-term risk management with non-financial SRISK, TES, or VIX, and combining these signals with other risk metrics to build a robust, horizon-specific risk-adjusted portfolio.",
+  "implementation_steps": [
+    "Step 1: Calculate SRISK for individual firms using firm size, leverage, and a loss-risk-multiplier (LRMES) estimator.",
+    "Step 2: Aggregate SRISK across firms to create an aggregate SRISK index.",
+    "Step 3: Implement a dynamic SRISK model (GARCH\u2013DCC or dynamic copula) to capture the most timely signal of rising systemic risk.",
+    "Step 4: Monitor the growth rate of SRISK and use it as a macro-forecasting signal for industrial production and unemployment over horizons of 1\u201312 months.",
+    "Step 5: Develop a systematic macro-allocation model that tilts equity exposure higher when SRISK growth is positive and reduces exposure when SRISK growth is negative.",
+    "Step 6: Incorporate non-financial SRISK and TES as short-term risk-adjustment signals to increase hedging or reduce leverage when these measures rise.",
+    "Step 7: Use VIX-based volatility products (e.g., VIX futures or options) for short-term risk management.",
+    "Step 8: Combine SRISK with other risk metrics (e.g., LRMES, leverage, volatility) to construct a multi-signal risk model that weights SRISK more heavily for long horizons.",
+    "Step 9: Use SRISK-ranked firms as a proxy for systemic risk exposure in a portfolio-weighting scheme to improve risk-adjusted returns.",
+    "Step 10: Implement a risk-adjusted exposure strategy to the financial sector by scaling down equity or bond positions in banks when SRISK spikes and increasing exposure when SRISK falls.",
+    "Step 11: Develop an event-driven trading strategy that treats a sharp rise in aggregate SRISK as a trigger to hedge or short the broader market, anticipating a forthcoming downturn.",
+    "Step 12: Construct a portfolio that overweights firms with low SRISK and underweights those at the top of the SRISK ranking, especially during periods of heightened volatility."
+  ],
+  "keywords": [
+    "SRISK",
+    "systemic risk",
+    "macro-forecasting",
+    "risk management",
+    "portfolio construction",
+    "dynamic SRISK",
+    "VIX",
+    "LRMES",
+    "TES"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "financial sector"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "firm size data",
+    "leverage data",
+    "LRMES data",
+    "VIX data",
+    "industrial production data",
+    "unemployment data"
+  ],
+  "limitations": "The strategy assumes the availability of historical and real-time data for SRISK calculation and relies on the predictive power of SRISK for macroeconomic variables. Transaction costs and market impact are not considered.",
+  "confidence_score": "75%"
+}

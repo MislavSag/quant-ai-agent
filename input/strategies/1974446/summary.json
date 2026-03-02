@@ -1,0 +1,54 @@
+{
+  "title": "Diversified Risk-Parity (DRP) Strategy via Principal Component Analysis",
+  "relevant": true,
+  "summary": "The strategy involves constructing a diversified risk-parity portfolio by decomposing the covariance matrix of asset returns using Principal Component Analysis (PCA). The principal portfolios derived from PCA are uncorrelated, and the strategy allocates equal risk budgets to each principal portfolio to achieve a well-diversified portfolio. The strategy can be implemented using standard QuantConnect features and does not require any proprietary datasets or complex external tools.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Collect historical price data for the selected asset classes (e.g., government bonds, developed equities, emerging equities, commodities, credit).",
+    "Step 1.2: Ensure the data is in a suitable format for analysis, such as daily or monthly total return indices.",
+    "Step 2: Covariance Matrix Estimation",
+    "Step 2.1: Calculate the returns for each asset class using the collected price data.",
+    "Step 2.2: Estimate the covariance matrix of asset returns using a rolling window (e.g., 60-month rolling window).",
+    "Step 3: Principal Component Analysis (PCA)",
+    "Step 3.1: Perform PCA on the estimated covariance matrix to obtain the eigenvectors (principal portfolios) and eigenvalues (variances of the principal portfolios).",
+    "Step 3.2: The eigenvectors define the principal portfolios that are uncorrelated, and their variances are the eigenvalues.",
+    "Step 4: Risk Budget Allocation",
+    "Step 4.1: Express any portfolio in terms of weights on these principal portfolios (w\u0303 = E'w).",
+    "Step 4.2: Compute the diversification distribution p_i = w\u0303_i^2 \u03bb_i / Var(R_w) for each principal portfolio.",
+    "Step 4.3: Allocate equal risk budgets to each principal portfolio by setting all p_i approximately equal.",
+    "Step 5: Portfolio Construction",
+    "Step 5.1: Use the exponential of the entropy of the p_i distribution, N_Ent = exp(-\u2211_i p_i ln p_i), as a single diversification metric.",
+    "Step 5.2: Construct the portfolio by allocating weights to the principal portfolios based on the equal risk budget allocation.",
+    "Step 5.3: Transform the principal portfolio weights back to the original asset space using the eigenvectors from PCA.",
+    "Step 6: Rebalancing",
+    "Step 6.1: Rebalance the portfolio monthly to ensure the risk budgets remain equal and the portfolio stays diversified.",
+    "Step 6.2: Update the covariance matrix and perform PCA periodically to account for changes in the market structure.",
+    "Step 7: Performance Evaluation",
+    "Step 7.1: Evaluate the performance of the DRP strategy by comparing it to benchmark strategies such as 1/N (equal-weight), minimum-variance, and conventional risk-parity.",
+    "Step 7.2: Assess the diversification and risk-return trade-offs of the DRP strategy using metrics such as the Sharpe ratio, volatility, and maximum drawdown."
+  ],
+  "keywords": [
+    "Principal Component Analysis",
+    "PCA",
+    "Diversified Risk-Parity",
+    "DRP",
+    "Risk Budget Allocation",
+    "Portfolio Diversification",
+    "Entropy Maximization",
+    "Risk-Parity"
+  ],
+  "asset_classes": [
+    "government bonds",
+    "developed equities",
+    "emerging equities",
+    "commodities",
+    "credit"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical price data",
+    "daily or monthly total return indices"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that the covariance matrix can be accurately estimated. The strategy also assumes that the principal portfolios derived from PCA are representative of the true risk factors in the market. Additionally, the strategy may require periodic rebalancing to maintain the desired risk budget allocation.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,33 @@
+{
+  "title": "Calendar-Based Trading Strategy",
+  "relevant": true,
+  "summary": "This strategy exploits seasonal patterns in equity markets, specifically the Halloween and Turn-of-the-Month (TOM) effects. The strategy involves going long on equities during the Halloween period (November 1 to October 31) and during the TOM window (last trading day of the month through the fourth trading day of the next month). The strategy is designed to capture the excess returns observed during these periods, which are robust to transaction costs and applicable across multiple international markets.",
+  "implementation_steps": [
+    "Step 1: Identify the Halloween period (November 1 to October 31) for each year.",
+    "Step 2: Identify the Turn-of-the-Month (TOM) window as the last trading day of each month through the fourth trading day of the next month.",
+    "Step 3: Combine the Halloween and TOM periods to create a composite trading signal. If a day falls within either the Halloween period or the TOM window, it is a trading day.",
+    "Step 4: On the identified trading days, go long on a broad equity market index (e.g., S&P 500). Consider tilting the portfolio towards value stocks to enhance returns.",
+    "Step 5: Hold the long position through the next trading day or until the end of the month, depending on the specific definition used.",
+    "Step 6: Avoid trading on days that only carry weaker effects (e.g., January, weekend, holiday alone) as they do not provide a meaningful edge.",
+    "Step 7: Rebalance the portfolio at the beginning of each Halloween period and TOM window to ensure compliance with the trading rules.",
+    "Step 8: Monitor transaction costs and ensure they do not exceed 0.10-0.20% to maintain the strategy's profitability."
+  ],
+  "keywords": [
+    "calendar effects",
+    "Halloween effect",
+    "Turn-of-the-Month (TOM)",
+    "seasonal patterns",
+    "equity premium",
+    "value stocks"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "calendar data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and that transaction costs are within the specified range. The strategy may not be profitable in all market conditions and requires careful monitoring of transaction costs.",
+  "confidence_score": "85%"
+}

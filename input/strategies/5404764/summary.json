@@ -1,0 +1,50 @@
+{
+  "title": "Two-Factor ICAPM Model with Hedge Portfolio for Factor-Based Trading Strategies",
+  "relevant": true,
+  "summary": "\n    The paper introduces a **two-factor ICAPM (Intertemporal Capital Asset Pricing Model)** that explains returns on factor portfolios using:\n    1. A **market factor** (standard market portfolio).\n    2. A **hedge portfolio (FH)**, constructed as a long-short zero-net-investment portfolio based on firms' accounting fundamentals (e.g., book-to-price, earnings-to-price, profitability, investment).\n\n    The hedge portfolio is designed to:\n    - **Short side (FH-S)**: Acts as insurance against 'bad times' (down markets), exhibiting lower beta (0.72) in downturns.\n    - **Long side (FH-L)**: Acts as a 'reverse hedge,' delivering higher returns in 'good times' (up markets) with a beta of 2.23.\n\n    **Key Trading Strategies Derived:**\n    1. **Factor Portfolio Construction**:\n       - Go long in **high book-to-price (B/P), high profitability, or high earnings-to-price (E/P)** stocks, as these exhibit reverse-hedge sensitivity (higher returns in up markets).\n       - Short **low B/P or low fundamentals** stocks, which provide hedge-like protection but lower returns.\n       - Rebalance annually based on updated fundamentals.\n\n    2. **Market Regime-Based Hedge Strategy**:\n       - During **down markets (bad times)**: Overweight the **short side (FH-S)** of the hedge portfolio to protect against wealth loss.\n       - During **up markets (good times)**: Overweight the **long side (FH-L)** to capture higher returns.\n       - Use a **Hedge Indicator** (composite fundamental measure) to predict forward returns and time regime switches.\n\n    3. **Avoid Momentum**:\n       - Momentum strategies are identified as **mispriced** (alpha-generating but irrational), with exposure to crashes, higher volatility, and negative skewness. The paper advises against momentum or suggests using it contrarily.\n\n    4. **Size and Profitability Tilts**:\n       - **Large firms** provide better hedge protection than small firms.\n       - **High profitability** (e.g., ROE, cash flow-to-price) portfolios earn returns explained by exposure to the hedge factor (FH), not alpha.\n\n    **Empirical Performance**:\n    - A hypothetical strategy buying **FH-L in up markets** and **FH-S in down markets** yielded **26.29%**, comparable to the market.\n    - Long-only FH-L (through all regimes) returned **28.24%**, while FH-S returned **16.04%** (acting as insurance).\n    - Portfolios sorted on **B/P, profitability, or E/P** show returns fully explained by the two-factor model (no alpha), validating the hedge factor's role.\n\n    **Risk Management**:\n    - The strategy aligns with **intertemporal investing** (multi-period optimization) by balancing hedge exposure and market beta (~1.0).\n    - Avoids momentum's undesirable risk profile (crashes, skewness).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Fundamental Data**: Obtain annual accounting fundamentals for all stocks in the universe (e.g., book value, earnings, profitability metrics like ROE, investment levels).\n      - Sources: Compustat, SEC filings, or QuantConnect's fundamental data API.\n    - **Price Data**: Daily/weekly adjusted closing prices and returns for the same universe.\n    - **Market Data**: Benchmark index returns (e.g., S&P 500) to proxy the market factor.\n    - **Regime Indicator**: Define 'up/down markets' using a rolling 12-month market return (e.g., positive = up, negative = down).\n    ",
+    "\n    **Step 2: Construct the Hedge Portfolio (FH)**\n    - **Ranking**: Each year, rank stocks by a **Hedge Indicator** (composite of:\n      - Book-to-Price (B/P)\n      - Earnings-to-Price (E/P)\n      - Profitability (e.g., ROE, operating profitability)\n      - Investment (e.g., change in CAPX + inventory)\n    ).\n    - **Long Side (FH-L)**: Top decile (10%) of stocks with **highest Hedge Indicator values** (highest risk to future earnings).\n    - **Short Side (FH-S)**: Bottom decile (10%) of stocks with **lowest Hedge Indicator values** (lowest risk, hedge-like).\n    - **Portfolio Construction**:\n      - Equal-weight or value-weight the long and short legs.\n      - Ensure zero net investment (dollar-neutral).\n      - Rebalance annually (e.g., every June).\n    ",
+    "\n    **Step 3: Define Market Regimes**\n    - **Up Market**: Trailing 12-month market return > 0.\n    - **Down Market**: Trailing 12-month market return \u2264 0.\n    - Alternative: Use a volatility-based regime (e.g., VIX > 20 for down markets).\n    ",
+    "\n    **Step 4: Implement the Core Strategy**\n    - **Regime-Based Allocation**:\n      - **Up Markets**: Allocate 100% to **FH-L** (long high-fundamentals stocks).\n      - **Down Markets**: Allocate 100% to **FH-S** (short low-fundamentals stocks, or go cash/long FH-S if shorting is constrained).\n    - **Alternative Static Allocation**:\n      - Always hold **FH-L** (long-only) for a 28.24% historical return.\n      - Or hold **FH-S** for hedge protection (16.04% return).\n    - **Leverage**: If desired, leverage FH-L to beta=1.0 (as in BAB factor) or deleverage FH-S.\n    ",
+    "\n    **Step 5: Factor Portfolio Extensions**\n    - **Book-to-Price (B/P) Strategy**:\n      - Long top B/P decile, short bottom B/P decile.\n      - Expected return driven by reverse-hedge exposure.\n    - **Profitability Strategy**:\n      - Long high ROE/operating profitability, short low profitability.\n      - Returns explained by FH exposure (no alpha).\n    - **Size Strategy**:\n      - Overweight large firms for hedge protection; avoid small firms (lower hedge sensitivity).\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Beta Targeting**: Ensure portfolio beta to the market is ~1.0 (neutral to market risk).\n    - **Avoid Momentum**: Exclude momentum sorts or use momentum as a contrarian signal (e.g., fade extreme momentum stocks).\n    - **Drawdown Control**: In down markets, limit exposure to FH-L; prioritize FH-S.\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - **Performance Metrics**: Calculate annualized returns, Sharpe ratio, max drawdown, and beta to market/FH.\n    - **Regression Analysis**: Run time-series regressions of portfolio returns on:\n      - Market factor (Mkt-RF).\n      - Hedge factor (FH-L - FH-S).\n      - Verify alphas are statistically insignificant (consistent with the paper).\n    - **Robustness Checks**:\n      - Test across different fundamental metrics (e.g., E/P vs. B/P).\n      - Vary regime definitions (e.g., 6-month vs. 12-month lookback).\n    ",
+    "\n    **Step 8: Execution Rules**\n    - **Rebalancing**: Annual (June) for fundamentals; monthly/quarterly for regime switches.\n    - **Transaction Costs**: Assume 10 bps per trade; avoid high-turnover stocks.\n    - **Liquidity Filters**: Exclude stocks with average daily volume < $1M.\n    - **Shorting Constraints**: If shorting is unavailable, replace FH-S with cash or long low-volatility stocks.\n    "
+  ],
+  "keywords": [
+    "two-factor ICAPM",
+    "hedge portfolio",
+    "fundamental factors",
+    "book-to-price (B/P)",
+    "earnings-to-price (E/P)",
+    "profitability (ROE)",
+    "investment (CAPX)",
+    "market regimes",
+    "up/down markets",
+    "reverse hedge",
+    "insurance hedge",
+    "long-short portfolio",
+    "beta targeting",
+    "intertemporal investing",
+    "momentum avoidance",
+    "size effect",
+    "zero-net-investment",
+    "Hedge Indicator",
+    "regime switching",
+    "factor investing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "mixed",
+  "data_requirements": [
+    "annual fundamental data (book value, earnings, ROE, CAPX, etc.)",
+    "daily/weekly price and return data",
+    "market index returns (e.g., S&P 500)",
+    "volume data (for liquidity filters)",
+    "regime indicator (trailing market returns or VIX)"
+  ],
+  "limitations": "\n    - **Fundamental Data Lag**: Accounting data is annual, introducing a 1-year lookahead bias if not handled properly (use June-year-end data).\n    - **Shorting Costs**: FH-S requires shorting, which may incur borrow fees or be unavailable for some stocks.\n    - **Regime Detection**: Up/down markets are defined ex-post; real-time detection may lag.\n    - **Transaction Costs**: High-turnover portfolios (e.g., annual rebalance of 20% of stocks) may erode returns.\n    - **Survivorship Bias**: Fundamental datasets may exclude delisted stocks; adjust returns accordingly.\n    - **Model Assumptions**: Relies on the ICAPM holding; deviations (e.g., behavioral effects) could impact performance.\n    - **Momentum Exclusion**: By avoiding momentum, the strategy may miss short-term alpha but avoids crashes.\n  ",
+  "confidence_score": "88%"
+}

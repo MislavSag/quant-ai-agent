@@ -1,0 +1,34 @@
+{
+  "title": "Stock-Bond Correlations and Monetary Policy Regimes",
+  "relevant": true,
+  "summary": "The paper explores the relationship between stock-bond correlations and monetary policy regimes, identifying that stock-bond correlations are negative during accommodating monetary policy and low inflation, and positive during restrictive monetary policy. This relationship can be exploited to develop trading strategies that switch between long-short positions in stocks and bonds based on the prevailing monetary policy regime.",
+  "implementation_steps": [
+    "Step 1: Identify the monetary policy regime (accommodating or restrictive) using historical data on short-term interest rates and inflation rates.",
+    "Step 2: Determine the inflation regime (low, intermediate, or high) based on historical inflation data.",
+    "Step 3: Calculate stock-bond correlations for different monetary policy and inflation regimes using historical price data for stocks and bonds.",
+    "Step 4: Develop a trading strategy that goes long bonds and short stocks during accommodating monetary policy and low inflation regimes.",
+    "Step 5: Switch to long stocks and short bonds during restrictive monetary policy regimes, regardless of the inflation regime.",
+    "Step 6: Implement the strategy using a quantitative trading platform like QuantConnect, ensuring that the strategy can be backtested and optimized using historical data.",
+    "Step 7: Monitor the performance of the strategy and adjust the parameters as needed based on changes in the monetary policy and inflation regimes."
+  ],
+  "keywords": [
+    "stock-bond correlations",
+    "monetary policy",
+    "inflation regimes",
+    "long-short strategy",
+    "regime-switching"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "short-term interest rates",
+    "inflation rates",
+    "stock price data",
+    "bond price data"
+  ],
+  "limitations": "The strategy assumes that historical data is available and that the relationship between monetary policy, inflation, and stock-bond correlations remains consistent over time. Transaction costs and market impact are not considered.",
+  "confidence_score": "85%"
+}

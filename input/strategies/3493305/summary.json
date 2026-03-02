@@ -1,0 +1,52 @@
+{
+  "title": "Decomposing Factor Premiums: Long-Short vs. Long-Only Strategies with Market Beta Hedging",
+  "relevant": true,
+  "summary": "\n    The paper proposes a quantitative trading strategy centered on **decomposing canonical equity factors** (e.g., value, momentum, profitability, low-risk) into their **long and short legs** to isolate their performance. The core idea is to:\n    1. **Focus on long legs**: The long legs of factors (e.g., value stocks, low-volatility stocks) consistently exhibit higher Sharpe ratios and diversification benefits compared to short legs.\n    2. **Hedge market beta**: Use liquid derivatives (e.g., S&P 500 or Russell 2000 futures) to neutralize market exposure in long-only factor portfolios, capturing pure factor premiums without systemic risk.\n    3. **Avoid short legs**: Short legs (e.g., growth stocks, high-volatility stocks) contribute less to performance, are costlier to implement (due to shorting frictions), and exhibit higher tail risk. The paper empirically shows that omitting short legs often improves risk-adjusted returns.\n\n    The strategy is **long-only with hedging**, leveraging the observation that factor premiums are primarily driven by long legs, especially in small-cap stocks. It avoids the complexities of short-selling while retaining most of the factor premiums.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Select Factor Definitions**\n    Define the long and short legs for 5 canonical factors (using Fama-French 5-factor framework as a baseline):\n    - **Value (HML)**: Long = Top 30% book-to-market (B/M) stocks; Short = Bottom 30% B/M stocks.\n    - **Momentum (UMD)**: Long = Top 30% past 12-month return (skip most recent month) stocks; Short = Bottom 30%.\n    - **Profitability (RMW)**: Long = Top 30% profitability (operating profitability) stocks; Short = Bottom 30%.\n    - **Investment (CMA)**: Long = Bottom 30% investment (asset growth) stocks; Short = Top 30%.\n    - **Low-Risk (VOL)**: Long = Bottom 30% volatility (past 36-month std dev) stocks; Short = Top 30%.\n    *Note*: Use **capitalization-weighted** portfolios for each leg unless specified otherwise.\n    ",
+    "\n    **Step 2: Construct Long-Only Factor Portfolios**\n    For each factor, create a **long-only portfolio** consisting solely of its long leg (e.g., for HML, only the top 30% B/M stocks). Rebalance:\n    - **Frequency**: Monthly (aligned with Fama-French factor construction).\n    - **Universe**: Use the **intersection of NYSE, AMEX, and NASDAQ** stocks with available fundamental data (e.g., from CRSP/Compustat).\n    - **Weighting**: Capitalization-weighted within each leg.\n    - **Size Segmentation**: Split each long leg into **large-cap** (top 50% market cap) and **small-cap** (bottom 50%) sub-portfolios to analyze size effects.\n    ",
+    "\n    **Step 3: Hedge Market Beta with Futures**\n    To isolate factor premiums, hedge the market beta of each long-only portfolio using liquid index futures:\n    - **Hedging Instrument**: Use **S&P 500 futures (ES)** for large-cap exposure and **Russell 2000 futures (RTY)** for small-cap exposure.\n    - **Hedge Ratio Calculation**:\n      1. Compute the **market beta** of the long-only portfolio over the past 36 months (rolling window) via OLS regression against the market return (e.g., S&P 500 TR).\n      2. Short futures contracts equivalent to the portfolio's **dollar beta exposure** (Beta \u00d7 Portfolio Value).\n      3. Rebalance the hedge **weekly** to account for changes in portfolio value and beta.\n    - **Alternative Hedging Portfolio**: For size-neutral hedging, use a 50% large-cap (S&P 500) + 50% small-cap (Russell 2000) futures blend.\n    ",
+    "\n    **Step 4: Portfolio Construction & Weighting**\n    Combine the hedged long legs into a **multi-factor portfolio**:\n    - **Equal Weighting**: Allocate equally (20%) to the long legs of HML, UMD, RMW, CMA, and VOL.\n    - **Optimized Weighting (Optional)**: Use **maximum Sharpe ratio optimization** (historical 36-month window) to allocate weights, subject to:\n      - No shorting (long-only constraint).\n      - Maximum 2\u00d7 leverage (to match long-short factor returns).\n    - **Size Tilt**: Overweight small-cap long legs (e.g., 60% small-cap, 40% large-cap) based on the paper's finding that factor premiums are stronger in small caps.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Volatility Targeting**: Scale portfolio exposure to target a **10% annualized volatility** (using a 20-day rolling standard deviation).\n    - **Drawdown Controls**: Reduce leverage if the portfolio drawdown exceeds 10% from its peak (trailing 12 months).\n    - **Liquidity Filters**: Exclude stocks in the bottom 10% of dollar volume (trailing 3-month average) to avoid illiquid names.\n    ",
+    "\n    **Step 6: Execution & Rebalancing**\n    - **Rebalancing**: Monthly for factor leg construction; weekly for futures hedging.\n    - **Transaction Costs**: Assume 10 bps for equities and 2 bps for futures (round-trip).\n    - **Slippage**: Model slippage as 5 bps for equities and 1 bp for futures.\n    - **Shorting Constraints**: If implementing short legs (not recommended), assume a 50 bps annualized stock borrow fee for small-cap shorts.\n    ",
+    "\n    **Step 7: Performance Attribution**\n    Decompose returns into:\n    1. **Factor Premium**: Return from long legs after hedging.\n    2. **Hedging Cost**: Drag from futures rolling and beta mismatch.\n    3. **Transaction Costs**: Explicit and implicit costs.\n    Compare against:\n    - Long-short factor portfolios (e.g., HML, UMD).\n    - Market-neutral factor ETFs (e.g., MTUM, VLUE).\n    "
+  ],
+  "keywords": [
+    "factor investing",
+    "long-only hedging",
+    "market beta neutral",
+    "Fama-French 5 factors",
+    "value (HML)",
+    "momentum (UMD)",
+    "profitability (RMW)",
+    "investment (CMA)",
+    "low-risk (VOL)",
+    "small-cap premium",
+    "futures hedging",
+    "Sharpe ratio optimization",
+    "capitalization-weighted",
+    "volatility targeting",
+    "drawdown control",
+    "size segmentation",
+    "maximum Sharpe ratio",
+    "equity factor decomposition",
+    "asymmetric factor legs",
+    "tail risk management"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures"
+  ],
+  "frequency": "monthly (factor rebalance) + weekly (hedge adjustment)",
+  "data_requirements": [
+    "daily price and return data (CRSP or equivalent)",
+    "monthly fundamental data (Compustat: book-to-market, profitability, investment, volatility)",
+    "futures contract specifications (S&P 500, Russell 2000)",
+    "market capitalization data",
+    "dollar volume data (for liquidity filtering)",
+    "risk-free rate (for Sharpe ratio calculations)",
+    "stock borrow fee estimates (if shorting)"
+  ],
+  "limitations": "\n    - **Shorting Frictions**: The strategy avoids short legs due to high costs (especially for small caps), but this may leave some alpha on the table in theory.\n    - **Leverage Constraints**: The long-only approach requires ~2\u00d7 leverage to match long-short factor returns, which may not be feasible for all investors.\n    - **Futures Rollover Risk**: Hedging with futures introduces roll costs and basis risk.\n    - **Small-Cap Liquidity**: Small-cap stocks may have higher transaction costs and slippage.\n    - **Factor Crowding**: Popular factors (e.g., value, momentum) may suffer from overcrowding.\n    - **Regime Dependence**: Factor performance varies across market regimes (e.g., value underperforms in low-interest-rate environments).\n    - **Data Snooping**: The 5-factor model is data-mined; out-of-sample performance may differ.\n  ",
+  "confidence_score": "88%"
+}

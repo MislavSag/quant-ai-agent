@@ -1,0 +1,54 @@
+{
+  "title": "Trading Strategy Based on Sustainable Earnings and P/E Ratio Anomalies",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the paper's findings on **sustainable earnings identification** and **P/E ratio anomalies** to predict future stock returns. The core idea is that:\n    1. **Unsustainable earnings** (e.g., inflated by accounting manipulations like reduced deferred revenues or allowances) tend to revert, creating mispricing opportunities.\n    2. **Traded P/E ratios** incorporate implicit expectations about earnings sustainability. Deviations from a model-implied P/E ratio (based on sustainable earnings) predict returns.\n    3. **Composite sustainability scores (S-scores)** and **RNOA (Return on Net Operating Assets)** can rank stocks by earnings sustainability, with high-S/low-RNOA stocks underperforming and vice versa.\n\n    The strategy combines:\n    - A **cross-sectional ranking** of stocks using S-scores, RNOA, and P/E residuals.\n    - A **long-short portfolio** that goes long in undervalued (high sustainability, low P/E residual) stocks and short in overvalued (low sustainability, high P/E residual) stocks.\n    - **Risk controls** for size, beta, and book-to-market to isolate the earnings sustainability effect.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Required Data**:\n      - **Fundamental data**: Quarterly/annual financial statements (income statement, balance sheet) for all stocks in the universe (e.g., US equities). Key fields:\n        - Operating income (after tax, excluding non-operating items).\n        - Net operating assets (NOA = operating assets - operating liabilities).\n        - Accruals (total accruals = net income - operating cash flow).\n        - Sales growth, profit margins, asset turnover (sales/NOA).\n        - Deferred revenues, allowances for bad debts, accrued expenses.\n      - **Market data**: Daily/weekly stock prices, P/E ratios (trailing or forward), market capitalization.\n      - **Risk factors**: Fama-French 3 factors (market, size, value) + momentum (for risk adjustment).\n    - **Sources**: QuantConnect\u2019s built-in fundamental data (e.g., `AddEquity` + `AddFundamentalData`) or CSV imports for custom fields.\n    - **Time period**: 1976\u20132022 (or available history) for backtesting; rolling 3-year windows for model estimation.\n    ",
+    "\n    **Step 2: Calculate Key Variables**\n    For each stock in each period (annually or quarterly):\n    - **RNOA (Return on Net Operating Assets)**:\n      RNOA\u209c = Operating Income\u209c / NOA\u209c\u208b\u2081\n      (Operating income = net income + interest expense - non-operating items.)\n    - **\u0394RNOA (Change in RNOA)**:\n      \u0394RNOA\u209c = RNOA\u209c - RNOA\u209c\u208b\u2081\n    - **Growth in NOA (GNOA)**:\n      GNOA\u209c = (NOA\u209c - NOA\u209c\u208b\u2081) / NOA\u209c\u208b\u2081\n    - **Asset Turnover (ATO)**:\n      ATO\u209c = Sales\u209c / NOA\u209c\u208b\u2081\n    - **Profit Margin (PM)**:\n      PM\u209c = Operating Income\u209c / Sales\u209c\n    - **S-score (Sustainability Score)**:\n      - Run a **LOGIT regression** (using prior 3 years\u2019 data) to predict the probability that \u0394RNOA\u209c\u208a\u2081 > 0.\n      - Independent variables: RNOA\u209c, GNOA\u209c, \u0394ATO\u209c, \u0394PM\u209c, accruals, and industry dummies.\n      - S-score = predicted probability from LOGIT (ranges 0\u20131).\n    - **P/E Residuals**:\n      - Estimate the **implied P/E ratio** using the model:\n        (E/P)\u209c = f(RNOA\u209c, GNOA\u209c, S-score\u209c, industry effects)\n      - Calculate **residuals** = Actual (E/P)\u209c - Implied (E/P)\u209c.\n    ",
+    "\n    **Step 3: Rank and Form Portfolios**\n    - **Rank stocks** each year by:\n      1. **S-score** (high = sustainable, low = unsustainable).\n      2. **P/E residuals** (negative = undervalued, positive = overvalued).\n      3. **RNOA** (high = profitable, low = unprofitable).\n    - **Form decile portfolios**:\n      - **Long portfolio**: Top decile of stocks with **high S-score + negative P/E residuals + high RNOA**.\n      - **Short portfolio**: Bottom decile of stocks with **low S-score + positive P/E residuals + low RNOA**.\n      - **Neutralize exposures**: Regress portfolio returns on Fama-French factors (market, size, value, momentum) to control for risk.\n    ",
+    "\n    **Step 4: Signal Generation and Trading Rules**\n    - **Entry Signals**:\n      - Go **long** if:\n        - S-score > 0.6 **and** P/E residual < 0 **and** RNOA > industry median.\n      - Go **short** if:\n        - S-score < 0.4 **and** P/E residual > 0 **and** RNOA < industry median.\n    - **Position Sizing**:\n      - Equal-weight stocks within long/short portfolios.\n      - Scale positions by inverse volatility (e.g., 10% vol target).\n    - **Rebalancing**:\n      - **Annually** (to align with financial statement updates).\n      - **Quarterly** (optional, if using quarterly fundamentals).\n    - **Exit Rules**:\n      - Exit if stock no longer meets ranking criteria.\n      - Stop-loss at -10% (optional).\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Hedging**:\n      - Market-neutral: Dollar-neutral long/short portfolios.\n      - Sector-neutral: Match industry exposures between long/short legs.\n    - **Leverage**: 1x (no leverage) or 1.5x (if using futures/options).\n    - **Transaction Costs**: Assume 10 bps slippage + 5 bps commission per trade.\n    ",
+    "\n    **Step 6: Backtesting**\n    - **Universe**: All US stocks with >$100M market cap and available fundamental data.\n    - **Period**: 1980\u20132022 (or available history).\n    - **Benchmarks**:\n      - S&P 500 (passive benchmark).\n      - Fama-French 3-factor model (risk-adjusted returns).\n    - **Metrics**:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Information ratio (vs. benchmark).\n      - Turnover and capacity analysis.\n    ",
+    "\n    **Step 7: Implementation in QuantConnect**\n    - **Data Setup**:\n      - Use `AddEquity` for price data.\n      - Use `AddFundamentalData` for financial statements (or custom CSV imports).\n    - **Alpha Model**:\n      - Calculate S-scores, RNOA, and P/E residuals in `OnData` or a custom `FundamentalFilter`.\n      - Rank stocks and generate insights (long/short signals).\n    - **Portfolio Construction**:\n      - Use `EqualWeightingPortfolioConstructionModel` or custom logic for decile portfolios.\n    - **Execution**:\n      - Use `ImmediateExecutionModel` or `VolumeWeightedAveragePriceExecutionModel`.\n    - **Risk Management**:\n      - Add `MaximumDrawdownPercentPerSecurity` constraints.\n      - Neutralize factor exposures using `FactorRiskModel`.\n    "
+  ],
+  "keywords": [
+    "sustainable earnings",
+    "RNOA (Return on Net Operating Assets)",
+    "S-score (LOGIT probability)",
+    "P/E ratio anomalies",
+    "accruals",
+    "asset turnover",
+    "profit margin",
+    "fundamental analysis",
+    "cross-sectional ranking",
+    "long-short equity",
+    "mean reversion",
+    "earnings quality",
+    "Fama-French factors",
+    "residual income model",
+    "balance sheet analysis",
+    "operating income",
+    "net operating assets",
+    "earnings sustainability",
+    "P/E residual",
+    "LOGIT regression"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "historical price data (daily)",
+    "fundamental financial statements (quarterly/annual): income statement, balance sheet, cash flow statement",
+    "market capitalization data",
+    "P/E ratio data (trailing or forward)",
+    "industry classification (e.g., GICS)",
+    "Fama-French factor data (for risk adjustment)",
+    "accruals data (total accruals = net income - operating cash flow)",
+    "deferred revenue data",
+    "allowances for bad debts",
+    "operating liabilities/assets"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires clean fundamental data (e.g., COMPUSTAT fields). QuantConnect\u2019s fundamental data may lack some fields (e.g., deferred revenues), requiring CSV imports.\n    - **Look-Ahead Bias**: Avoid using future data (e.g., forward P/E) in backtests; stick to trailing or current-period fundamentals.\n    - **Survivorship Bias**: Exclude delisted stocks or use a survivorship-bias-free dataset.\n    - **Transaction Costs**: High turnover (annual rebalancing) may erode returns in live trading.\n    - **Model Risk**: LOGIT regression assumes linear relationships; real-world earnings sustainability may be non-linear.\n    - **Industry Effects**: Some industries (e.g., tech) have structurally high RNOA/GNOA, requiring industry-neutral adjustments.\n    - **Macro Risk**: Strategy may underperform in momentum-driven markets (e.g., 1999 tech bubble).\n  ",
+  "confidence_score": "80%"
+}

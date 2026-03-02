@@ -1,0 +1,60 @@
+{
+  "title": "Pairs-Trading Strategy Overview",
+  "relevant": true,
+  "summary": "The paper describes a pairs-trading strategy that identifies two stocks with historically correlated prices. When the price spread between these stocks widens beyond a certain threshold (2 standard deviations), the strategy involves shorting the higher-priced stock and buying the lower-priced stock. The position is closed when the spread reverts to the mean. The strategy is market-neutral, self-financing, and does not use leverage beyond the initial capital. The paper demonstrates the strategy's profitability and robustness through various tests, including risk factor analysis and transaction cost considerations.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Obtain historical price data for a universe of stocks. Ensure the data includes daily prices and is adjusted for dividends and splits.",
+    "Step 1.2: Filter the data to include only liquid stocks, excluding any stock with a day of no trade during the formation period.",
+    "Step 2: Pair Selection",
+    "Step 2.1: Normalize the daily price series for each stock by dividing by the initial price to create a relative price series.",
+    "Step 2.2: Compute the sum of squared deviations between the normalized price series of each pair of stocks to find the most tightly co-moving pairs.",
+    "Step 2.3: Optionally, restrict the pair selection to stocks within the same industry or sector.",
+    "Step 2.4: Select the top pairs with the smallest historical distance. The paper suggests focusing on the top 5, 20, or 101-120 pairs.",
+    "Step 3: Spread Calculation",
+    "Step 3.1: For each selected pair, calculate the spread as the difference between the normalized prices of the two stocks.",
+    "Step 3.2: Compute the historical standard deviation of the spread over the formation period.",
+    "Step 4: Trading Rules",
+    "Step 4.1: Enter a long-short position when the spread exceeds 2 standard deviations from the mean. The higher-priced stock is shorted, and the lower-priced stock is bought.",
+    "Step 4.2: Implement a one-day delay before entering the trade to reduce the impact of bid-ask bounce.",
+    "Step 4.3: Close the position when the spread reverts to the mean or when the higher-priced stock becomes the lower-priced stock (crossing).",
+    "Step 4.4: Implement a one-day delay before closing the position to reduce the impact of bid-ask bounce.",
+    "Step 4.5: Allow multiple re-entries if the spread widens again after convergence.",
+    "Step 5: Position Sizing and Risk Management",
+    "Step 5.1: Standardize the position size by going $1 short in the higher-priced stock and $1 long in the lower-priced stock.",
+    "Step 5.2: Monitor transaction costs and ensure that gross returns exceed these costs.",
+    "Step 5.3: Consider using leverage up to 5 times based on historical VaR analysis, but monitor VaR closely.",
+    "Step 6: Performance Evaluation",
+    "Step 6.1: Calculate the excess returns of the strategy by aggregating the cash flows from all trades and the final liquidation at the end of the trading period.",
+    "Step 6.2: Evaluate the strategy's performance using risk-adjusted metrics such as Sharpe ratio and alpha.",
+    "Step 6.3: Conduct robustness tests by bootstrapping random pairs and comparing their performance to the actual pairs strategy.",
+    "Step 6.4: Analyze the long and short legs separately to identify any asymmetry in returns.",
+    "Step 7: Sector-Specific Analysis",
+    "Step 7.1: Focus on sector-specific pairs, particularly in utilities, as they have shown higher profitability.",
+    "Step 7.2: Monitor bond-yield spreads and yield-curve slope as potential signals for sector-specific pairs."
+  ],
+  "keywords": [
+    "pairs trading",
+    "statistical arbitrage",
+    "mean reversion",
+    "co-integration",
+    "market-neutral",
+    "relative pricing",
+    "utilities",
+    "transaction costs",
+    "bid-ask bounce",
+    "sector-specific"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data",
+    "dividend-adjusted prices",
+    "sector information",
+    "liquidity filters"
+  ],
+  "limitations": "The strategy assumes historical price data is available and that transaction costs are manageable. It also assumes that the pairs selected will continue to exhibit similar co-movement patterns in the future. The strategy may be sensitive to changes in market conditions and liquidity.",
+  "confidence_score": "85%"
+}

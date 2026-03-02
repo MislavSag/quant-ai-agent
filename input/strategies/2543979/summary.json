@@ -1,0 +1,53 @@
+{
+  "title": "Flexible and Elastic Asset Allocation: A Generalized Momentum-Based Portfolio Construction Framework",
+  "relevant": true,
+  "summary": "\n    This paper introduces a **generalized momentum score** for asset selection and portfolio weighting, combining return, volatility, and correlation metrics. The strategy constructs portfolios by:\n    1. Calculating a composite score for each asset using historical returns (1\u201312 months), rolling volatility, and correlation to an equal-weighted index.\n    2. Selecting the top-scoring assets (e.g., top 20% or \u221aN assets) and allocating weights proportionally to their scores.\n    3. Incorporating **crash protection** (replacing a fraction of the portfolio with cash if >50% of assets have non-positive returns) and **TopX rules** (limiting the number of assets).\n    4. Rebalancing monthly using a 12-month rolling window for parameter estimation.\n\n    The framework generalizes traditional strategies like **Risk Parity**, **Equal Weight**, and **Maximum Diversification** by introducing elasticities (wR, wV, wC) to control the sensitivity of weights to returns, volatility, and correlation. Two 'golden models' are highlighted:\n    - **Defensive**: wi \u221d \u221a(ri * (1 - ci)) (wS=50%, wC=100%)\n    - **Offensive**: wi \u221d (1 - ci) * ri (wS=200%, wC=50%)\n\n    Optimization targets the **Calmar Ratio** (return above a 5%/10% threshold divided by max drawdown) or **Sharpe Ratio**, with backtests showing robust out-of-sample performance across universes of 7\u201338 assets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Define the asset universe (e.g., 7\u201338 liquid ETFs/assets covering equities, bonds, commodities, and cash).\n    - Ensure all assets have at least 12 months of historical price data for initial calculations.\n    ",
+    "\n    **Step 2: Parameter Calculation (Monthly)**\n    For each asset *i* in the universe, compute the following over a **12-month rolling window**:\n    - **Return (ri)**: Cumulative return over lookback periods of 1, 3, 6, and 12 months. Use the **geometric average** of these returns as the final *ri*.\n      - Formula: ri = ( (1 + r1) * (1 + r3) * (1 + r6) * (1 + r12) )^(1/4) - 1\n    - **Volatility (vi)**: Rolling standard deviation of **monthly returns** over the past 12 months, annualized (multiply by \u221a12).\n    - **Correlation (ci)**: Pearson correlation of asset *i*\u2019s monthly returns to an **equal-weighted index** of the universe over the past 12 months.\n      - Note: The index is recalculated monthly using equal weights.\n    ",
+    "\n    **Step 3: Generalized Momentum Score (zi)**\n    Compute the score for each asset using the formula:\n    zi = (ri)^wR * (1 - ci)^wC / (vi)^wV\n    - **Elasticities (wR, wV, wC)**: User-defined parameters controlling sensitivity to returns, volatility, and correlation.\n      - *Defensive Model*: wR=1, wV=0.5, wC=1 \u2192 zi = \u221a(ri * (1 - ci)) / \u221avi\n      - *Offensive Model*: wR=1, wV=0, wC=0.5 \u2192 zi = ri * \u221a(1 - ci)\n    - **Scaling (wS)**: Optional scaling factor (default=1). If wS > 1, weights become more concentrated in top assets.\n    ",
+    "\n    **Step 4: Asset Selection (TopX Rule)**\n    - Rank assets by their *zi* scores in descending order.\n    - Select the top *NTop* assets, where *NTop* is the smaller of:\n      1. A fixed quantile (e.g., top 20% of assets).\n      2. A dynamic rule: min(\u221aN, N/2) for universes with N \u2264 15; min(N/3, 10) for larger universes.\n    - **Crash Protection (CP Rule)**: If >50% of assets in the universe have ri \u2264 0, replace the bottom 50% of the selected assets (by *zi*) with **cash** (or a safe asset like Treasury bills).\n    ",
+    "\n    **Step 5: Portfolio Weighting**\n    - Allocate weights proportionally to the *zi* scores of the selected assets.\n      - Weight for asset *i*: wi = zi / \u03a3(zi for selected assets)\n    - **Normalization**: Ensure weights sum to 1 (or to the target allocation if cash is included).\n    - **Minimum Weight Threshold**: Exclude assets with wi < 1% to avoid over-diversification.\n    ",
+    "\n    **Step 6: Rebalancing & Execution**\n    - Rebalance the portfolio **monthly** at the close of the last trading day.\n    - Use **end-of-month prices** to compute returns/volatilities/correlations for the next month\u2019s allocation.\n    - **Transaction Costs**: Assume 10 bps per trade (adjust based on asset class).\n    ",
+    "\n    **Step 7: Optimization (Optional)**\n    - **Objective Function**: Maximize the **Calmar Ratio** (CR5 or CR10) or **Sharpe Ratio** over a 3-year rolling window.\n      - Calmar Ratio: (Annualized Return - Target Return) / Max Drawdown\n      - Target Return: 5% (CR5) or 10% (CR10).\n    - **Parameters to Optimize**:\n      - Elasticities (wR, wV, wC): Range [0, 2] in 0.1 increments.\n      - TopX quantile: Test 10%, 20%, 30%, or \u221aN.\n      - Scaling factor (wS): [0.5, 2] in 0.5 increments.\n    - **Constraints**:\n      - Max drawdown < 20% (defensive) or < 30% (offensive).\n      - Turnover < 30% per month.\n    ",
+    "\n    **Step 8: Risk Management**\n    - **Drawdown Control**: If the portfolio\u2019s trailing 12-month drawdown exceeds 15%, reduce leverage (if any) by 50%.\n    - **Volatility Scaling**: Scale portfolio weights inversely to the **current volatility regime** (e.g., reduce weights by 20% if rolling 3-month volatility > 20%).\n    - **Blacklist**: Exclude assets with zi < 0 (negative momentum) unless the universe has <5 assets.\n    "
+  ],
+  "keywords": [
+    "generalized momentum",
+    "elastic asset allocation (EAA)",
+    "flexible asset allocation (FAA)",
+    "Calmar ratio optimization",
+    "TopX rule",
+    "crash protection",
+    "rolling volatility",
+    "correlation-based weighting",
+    "risk parity",
+    "maximum diversification",
+    "tactical asset allocation",
+    "multi-lookback momentum",
+    "drawdown control",
+    "Sharpe ratio",
+    "portfolio concentration",
+    "volatility scaling",
+    "equal-weighted index",
+    "geometric averaging",
+    "quantile selection"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "bonds",
+    "commodities",
+    "cash/T-bills"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price data (adjusted for dividends/splits)",
+    "monthly return data (12+ months history)",
+    "rolling volatility (12-month lookback)",
+    "correlation matrix (asset vs. equal-weighted index, 12-month lookback)",
+    "risk-free rate (for Sharpe ratio calculations, optional)"
+  ],
+  "limitations": "\n    - **Lookback Sensitivity**: Performance depends heavily on the 12-month rolling window; shorter windows may increase noise.\n    - **Correlation Estimation**: Pairwise correlations can be unstable for universes with <10 assets.\n    - **Concentration Risk**: Offensive models (high wS) may overallocate to a few assets, increasing drawdown risk.\n    - **Transaction Costs**: Frequent rebalancing of large universes may erode returns.\n    - **Survivorship Bias**: Backtests assume all assets in the universe survive; in practice, delisted assets must be handled.\n    - **Parameter Stability**: Optimal elasticities (wR, wV, wC) may vary across market regimes (e.g., bull vs. bear markets).\n    - **Crash Protection Trigger**: The 50% threshold for CP rule is arbitrary and may not capture all crises.\n  ",
+  "confidence_score": "92%"
+}

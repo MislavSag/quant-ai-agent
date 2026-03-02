@@ -1,0 +1,45 @@
+{
+  "title": "Quantile-Based Mean-Reversion and Momentum Trading Strategy Derived from Quantile Autoregressive (QAR) Patterns in Stock Returns",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the empirically observed 'S-shaped' quantile autoregressive (QAR) pattern in stock returns, where:\n    1. **Lower quantiles (e.g., 2nd percentile)** exhibit **positive autocorrelation**: Negative returns tend to persist (momentum-like behavior in downtrends).\n    2. **Upper quantiles (e.g., 98th percentile)** exhibit **negative autocorrelation**: Positive returns tend to reverse (mean-reversion-like behavior in uptrends).\n    3. **Central quantiles (e.g., 50th percentile)** show near-zero autocorrelation, indicating no predictable pattern.\n\n    The strategy dynamically switches between **mean-reversion** (for upper-quantile stocks) and **momentum** (for lower-quantile stocks) based on:\n    - The **current quantile** of a stock's return distribution (proxy for its 'state').\n    - The **sign and magnitude** of its lagged return (e.g., yesterday's return).\n    - **Alignment/misalignment** between lagged returns and current quantile (e.g., negative lagged return + lower quantile \u2192 positive autocorrelation).\n\n    Key empirical insights driving the strategy:\n    - **Underreaction in 'bad states' (lower quantiles)**: Negative returns beget further negative returns (momentum).\n    - **Overreaction in 'good states' (upper quantiles)**: Positive returns reverse (mean-reversion).\n    - **Extreme returns** (e.g., >2% or <-2%) amplify these effects, offering higher predictive power.\n    - The pattern is robust across frequencies (daily/weekly/monthly), industries, and market caps.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Universe Selection**: Use a broad equity universe (e.g., all US stocks with price > $5 and volume > 1M shares/day to ensure liquidity).\n    - **Data Requirements**:\n      - Daily **close prices** (adjusted for splits/dividends) for all stocks in the universe.\n      - **Return calculation**: Compute daily returns as `R_t = ln(Close_t / Close_{t-1})`.\n      - **Quantile thresholds**: Predefine quantile cutoffs (e.g., 2%, 10%, 50%, 90%, 98%) based on historical return distributions (rolling 252-day window).\n    - **Lookback Period**: Use a 21-day rolling window to classify stocks into quantiles (shorter windows may increase noise; longer windows may dilute signals).\n    ",
+    "\n    **Step 2: Quantile Classification (Daily)**\n    - For each stock, calculate its **current return quantile** relative to its own historical distribution (rolling 252-day window):\n      - Sort all daily returns in the lookback period.\n      - Assign the stock to a quantile bucket (e.g., Q1: <2nd percentile, Q2: 2\u201310th, Q3: 10\u201350th, Q4: 50\u201390th, Q5: >98th).\n    - **Note**: Quantiles are stock-specific (not cross-sectional) to account for individual volatility regimes.\n    ",
+    "\n    **Step 3: Signal Generation**\n    For each stock, generate signals based on its **current quantile** and **lagged return (R_{t-1})**:\n    - **Lower Quantiles (Q1: <2nd percentile or Q2: 2\u201310th percentile)**:\n      - **If R_{t-1} < 0**: **Buy (momentum)**. Rationale: Negative returns in lower quantiles exhibit positive autocorrelation (underreaction).\n      - **If R_{t-1} > 0**: **No action**. Rationale: Positive lagged returns in bad states show weak/negative correlation.\n    - **Upper Quantiles (Q5: >98th percentile or Q4: 90\u201398th percentile)**:\n      - **If R_{t-1} > 0**: **Sell/Short (mean-reversion)**. Rationale: Positive returns in upper quantiles exhibit negative autocorrelation (overreaction).\n      - **If R_{t-1} < 0**: **No action**. Rationale: Negative lagged returns in good states may reverse upward.\n    - **Central Quantiles (Q3: 10\u201350th or 50\u201390th percentile)**:\n      - **No action**. Rationale: Autocorrelation near zero; no edge.\n    - **Extreme Returns Filter**:\n      - Amplify signals if `|R_{t-1}| > 2%` (e.g., increase position size by 50% for extreme moves).\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Position Sizing**:\n      - Allocate capital equally across all signals (e.g., 1% per position) or use volatility targeting (e.g., inverse volatility weighting).\n      - **Leverage**: Limit to 1.5x gross exposure to control risk.\n    - **Entry/Exit**:\n      - Enter trades at the **next day's open** after signal generation.\n      - Hold positions for **3 days** (short-term horizon to capture autocorrelation decay).\n      - Exit if the stock's quantile changes (e.g., moves from Q1 to Q3) or after the holding period.\n    - **Risk Management**:\n      - **Stop-loss**: 3% from entry price (trailing or static).\n      - **Max drawdown per stock**: 5% of portfolio capital.\n    ",
+    "\n    **Step 5: Execution & Rebalancing**\n    - **Frequency**: Daily rebalancing (signals generated at market close, trades executed next open).\n    - **Slippage Control**:\n      - Use **volume-weighted average price (VWAP)** for entries/exits to minimize market impact.\n      - Avoid stocks with **bid-ask spread > 1%**.\n    - **Transaction Costs**: Assume 10 bps per trade (adjust position sizes accordingly).\n    ",
+    "\n    **Step 6: Backtesting & Validation**\n    - **Backtest Period**: 2010\u20132023 (includes bull/bear markets and crisis periods).\n    - **Benchmarks**:\n      - Compare against **naive momentum** (past 1-month return) and **mean-reversion** (past 1-week return) strategies.\n      - Risk-adjusted metrics: Sharpe ratio, Sortino ratio, max drawdown.\n    - **Robustness Checks**:\n      - Test across different quantile thresholds (e.g., 1%/99% vs. 5%/95%).\n      - Test with **sector-neutral** constraints (to isolate alpha from sector bets).\n      - Test with **market-neutral** hedging (e.g., beta-neutral portfolio).\n    ",
+    "\n    **Step 7: Live Implementation (QuantConnect)**\n    - **Algorithm Setup**:\n      1. Add equity universe (e.g., `AddUniverse(CoarseFundamental, FineFundamental)`).\n      2. Request daily price data for all stocks.\n      3. Implement a **rolling quantile calculator** (252-day window) for each stock.\n      4. Schedule daily signal generation (`OnEndOfDay`).\n      5. Use `Portfolio.Target` for position sizing.\n    - **Optimizations**:\n      - Precompute quantile thresholds nightly to reduce runtime.\n      - Cache historical returns in a dictionary for quick access.\n      - Use `WarmUp(252)` to ensure sufficient data for quantile calculations.\n    "
+  ],
+  "keywords": [
+    "quantile autoregression (QAR)",
+    "mean-reversion",
+    "momentum",
+    "autocorrelation",
+    "lower quantiles",
+    "upper quantiles",
+    "underreaction",
+    "overreaction",
+    "extreme returns",
+    "rolling quantiles",
+    "stock-specific quantiles",
+    "short-term reversal",
+    "dynamic strategy switching",
+    "volatility targeting",
+    "sector-neutral",
+    "market-neutral"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily adjusted close prices",
+    "daily returns (log or arithmetic)",
+    "rolling historical return distributions (252-day window)",
+    "liquidity filters (price > $5, volume > 1M)",
+    "bid-ask spread data (optional, for slippage control)"
+  ],
+  "limitations": "\n    - **Quantile Estimation Risk**: Stock-specific quantiles may be noisy for low-liquidity stocks; requires sufficient history (252 days).\n    - **Regime Dependence**: Performance may vary in high-volatility regimes (e.g., 2020 COVID crash) or during structural breaks.\n    - **Transaction Costs**: High turnover (daily rebalancing) may erode profits in low-liquidity markets.\n    - **Short-Selling Constraints**: Mean-reversion signals in upper quantiles require shorting, which may be costly or restricted.\n    - **Lookahead Bias Risk**: Quantile thresholds must be calculated using **only past data** (no future leaks).\n    - **Survivorship Bias**: Backtests should include delisted stocks to avoid overestimating returns.\n  ",
+  "confidence_score": "88%"
+}

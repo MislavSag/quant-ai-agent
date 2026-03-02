@@ -1,0 +1,52 @@
+{
+  "relevant": true,
+  "title": "Trend Filtering Methods for Quantitative Momentum Strategies",
+  "summary": "\n    This paper discusses **trend filtering techniques** as a foundational tool for **momentum-based trading strategies**, particularly those used in **Commodity Trading Advisor (CTA) hedge funds**. The core idea is to use **moving average filters** (linear and nonlinear) to estimate the trend (\u00b5\u209c) and its derivative (trend slope) of an asset\u2019s price. These estimates can then be used to generate trading signals\u2014e.g., going long when the trend is positive and short when negative.\n\n    Key contributions include:\n    1. **Moving Average Filters**: Uniform, triangular, and Lanczos-based filters are analyzed for trend estimation. The choice of window length (*n*) and kernel function impacts the smoothness and responsiveness of the trend signal.\n    2. **Unbiased Trend Derivative Estimation**: The paper corrects for bias in the trend slope estimator (\u02c6\u00b5\u209c), which is critical for mean-reversion or acceleration-based strategies.\n    3. **Calibration**: Optimal filter parameters (e.g., *n* or \u03bb in L2 filters) can be determined via cross-validation or statistical inference (e.g., maximum likelihood).\n    4. **Multivariate Extensions**: Common trends across assets (e.g., S&P 500, Stoxx 600) can be estimated using state-space models (Kalman filters) or wavelet methods.\n    5. **Trend Detection**: A normalized statistic *S(n)* tests for trend presence, which can be used to avoid false signals in range-bound markets.\n\n    The paper does not prescribe a specific strategy but provides **actionable methodologies** to build:\n    - **Trend-following**: Enter trades aligned with the estimated trend (\u00b5\u209c).\n    - **Mean-reversion**: Trade deviations from the trend or its derivative.\n    - **Breakout**: Use wavelet or L1 filters to identify trend reversals (step changes).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Assets**: Select liquid assets (e.g., S&P 500 futures, ETFs like SPY, or a basket of global indices).\n    - **Data**: Obtain daily or intraday **price data** (close prices) and optionally **volume data** (for volume-weighted filters).\n    - **Timeframe**: Use at least 5\u201310 years of historical data for robust calibration.\n    - **Preprocessing**: Compute log returns if using derivative-based signals (r\u209c = log(P\u209c/P\u209c\u208b\u2081)).\n    ",
+    "\n    **Step 2: Choose a Trend Filter**\n    Select one of the following methods to estimate the trend (\u00b5\u209c) and/or its derivative (slope):\n    - **Uniform Moving Average (MA)**:\n      - \u00b5\u209c = (1/n) \u03a3\u1d62\u208c\u209c\u208b\u2099\u208a\u2081\u1d57 P\u1d62 (window length *n*).\n      - **Signal**: Go long if \u00b5\u209c > \u00b5\u209c\u208b\u2081 (trend increasing), else short/flat.\n    - **Triangular Moving Average**:\n      - Apply weights [1, 2, ..., n, ..., 2, 1] to the MA to reduce lag.\n      - Normalize weights to sum to 1.\n    - **Lanczos Derivative Filter**:\n      - Estimate the trend slope (derivative) using finite differences with Lanczos kernels to reduce noise.\n      - **Signal**: Go long if slope > 0, short if slope < 0.\n    - **Hodrick-Prescott (HP) Filter**:\n      - Solve the optimization: min \u03a3(P\u209c - \u00b5\u209c)\u00b2 + \u03bb \u03a3(\u00b5\u209c - \u00b5\u209c\u208b\u2081)\u00b2.\n      - Use \u03bb = 1600 for quarterly data (adjust for daily: \u03bb \u221d 1/n\u00b2).\n    - **Kalman Filter (State-Space Model)**:\n      - Define a local linear trend model:\n        - \u00b5\u209c = \u00b5\u209c\u208b\u2081 + \u03b2\u209c\u208b\u2081 + \u03b7\u209c (trend + slope + noise).\n        - \u03b2\u209c = \u03b2\u209c\u208b\u2081 + \u03b6\u209c (slope noise).\n      - Use the Kalman smoother to estimate \u00b5\u209c and \u03b2\u209c.\n      - **Signal**: Trade based on \u00b5\u209c (trend) or \u03b2\u209c (acceleration).\n    - **L1 Trend Filtering**:\n      - Solve: min \u03a3|P\u209c - \u00b5\u209c| + \u03bb \u03a3|\u00b5\u209c - \u00b5\u209c\u208b\u2081| (produces piecewise-linear trends).\n      - **Signal**: Trade breaks in the trend (step changes).\n    - **Wavelet Filtering**:\n      - Decompose prices into scales (e.g., Haar or Daubechies wavelets).\n      - Use hard/soft thresholding to denoise and extract the trend.\n      - **Signal**: Trade when high-frequency noise is filtered out, revealing the trend.\n    ",
+    "\n    **Step 3: Calibrate Filter Parameters**\n    - **For Moving Averages**:\n      - Test *n* \u2208 [10, 200] days (short-term to long-term trends).\n      - Optimize *n* via **walk-forward cross-validation** (e.g., 50-day out-of-sample test periods).\n    - **For HP/Kalman Filters**:\n      - Use maximum likelihood or grid search for \u03bb (HP) or noise parameters (Kalman).\n      - Example: \u03bb = 10\u2074 for daily data (start with \u03bb = 1600 for monthly and scale).\n    - **For Wavelets**:\n      - Choose decomposition level (e.g., 4\u20138) and threshold (e.g., universal or minimax).\n    - **For L1 Filters**:\n      - Set \u03bb via cross-validation to balance smoothness and fit.\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    Implement one of the following rule sets:\n    - **Trend-Following (Crossover)**:\n      1. Compute two MAs: short (*n\u2081* = 20) and long (*n\u2082* = 200).\n      2. Go long when short MA > long MA; short when opposite.\n      3. Exit when MAs converge or trend statistic *S(n)* < threshold.\n    - **Slope-Based (Momentum Acceleration)**:\n      1. Estimate trend slope (\u03b2\u209c) via Lanczos or Kalman filter.\n      2. Go long if \u03b2\u209c > 0 and increasing; short if \u03b2\u209c < 0 and decreasing.\n    - **Mean-Reversion to Trend**:\n      1. Compute deviation: d\u209c = P\u209c - \u00b5\u209c (HP or Kalman trend).\n      2. Go long if d\u209c < -1.5\u03c3 (oversold), short if d\u209c > 1.5\u03c3 (overbought).\n      3. Exit when d\u209c crosses \u00b10.5\u03c3.\n    - **Breakout (L1/Wavelet)**:\n      1. Identify trend breaks (step changes) in L1-filtered trend.\n      2. Go long if price breaks above the trend; short if below.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Position Sizing**:\n      - Allocate capital proportional to trend strength (e.g., |\u00b5\u209c|/\u03c3\u209c, where \u03c3\u209c is volatility).\n      - Use Kelly criterion or fixed fractional (e.g., 1\u20132% per trade).\n    - **Volatility Scaling**:\n      - Normalize positions by ATP (annualized volatility) or rolling 20-day std dev.\n    - **Stop-Loss**:\n      - Trail stops at 2\u00d7ATP or when trend reverses (e.g., MA crossover).\n    - **Portfolio Diversification**:\n      - Apply the same filter to multiple assets (e.g., S&P 500, NASDAQ, gold).\n      - Use Markowitz optimization or risk parity to allocate across assets.\n    ",
+    "\n    **Step 6: Backtesting**\n    - **Metrics**: Sharpe ratio, max drawdown, win rate, and risk-adjusted returns.\n    - **Transaction Costs**: Assume 0.1% slippage + fees per trade.\n    - **Walk-Forward Analysis**:\n      - Recalibrate parameters every 6\u201312 months to avoid overfitting.\n    - **Benchmark**: Compare against buy-and-hold or a simple MA crossover.\n    ",
+    "\n    **Step 7: Live Implementation (QuantConnect)**\n    - **Data**: Use `AddEquity` or `AddFuture` for assets; request daily/hourly price data.\n    - **Filters**:\n      - Uniform MA: `SMA(close, n)`.\n      - Kalman Filter: Implement via `KalmanFilter` class or custom state-space model.\n      - Wavelets: Use Python\u2019s `pywt` library (via QC\u2019s Python integration).\n    - **Signals**: Generate insights with `Schedule.On` for daily/weekly rebalancing.\n    - **Execution**: Use `MarketOrder` or `LimitOrder` with volatility-based sizing.\n    "
+  ],
+  "keywords": [
+    "trend filtering",
+    "momentum strategy",
+    "moving average crossover",
+    "Kalman filter",
+    "Hodrick-Prescott filter",
+    "L1 trend filtering",
+    "wavelet denoising",
+    "mean reversion",
+    "trend following",
+    "slope estimation",
+    "state-space models",
+    "cross-validation",
+    "risk parity",
+    "volatility scaling",
+    "CTA strategy",
+    "breakout trading",
+    "local linear trend",
+    "eigenvector decomposition",
+    "singular spectrum analysis (SSA)",
+    "Lanczos derivative"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "ETFs",
+    "indices",
+    "commodities"
+  ],
+  "frequency": "daily/weekly",
+  "data_requirements": [
+    "historical price data (daily/intraday)",
+    "volume data (optional for volume-weighted filters)",
+    "volatility estimates (for risk management)",
+    "correlation matrices (for portfolio diversification)"
+  ],
+  "limitations": "\n    - **Parameter Sensitivity**: Performance depends heavily on filter parameters (*n*, \u03bb), which may not generalize across regimes.\n    - **Lookahead Bias**: Cross-validation must avoid future data leakage.\n    - **Regime Dependence**: Trend-following underperforms in range-bound markets; mean-reversion fails in strong trends.\n    - **Transaction Costs**: High-frequency rebalancing (e.g., daily) may erode profits.\n    - **Multivariate Complexity**: Common trend models require stable correlations (may break down in crises).\n    - **Computational Cost**: Wavelet/Kalman filters are more intensive than simple MAs.\n  ",
+  "confidence_score": "88%"
+}

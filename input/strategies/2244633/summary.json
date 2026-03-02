@@ -1,0 +1,37 @@
+{
+  "title": "Absolute Momentum Strategies and Portfolio Applications",
+  "relevant": true,
+  "summary": "The paper discusses various strategies involving absolute momentum, which is defined as positive when the excess return (asset return less the Treasury bill return) over a formation period is positive. Strategies include applying absolute momentum to different portfolio types such as 60/40 portfolios, risk parity portfolios, and multi-asset portfolios to enhance returns and reduce risk. The paper also explores using absolute momentum as a tactical overlay to improve risk-adjusted performance.",
+  "implementation_steps": [
+    "Step 1: Define the formation period (look-back period) for calculating absolute momentum, typically 12 months.",
+    "Step 2: Calculate the excess return for each asset by subtracting the Treasury bill return from the asset return over the formation period.",
+    "Step 3: Determine if the absolute momentum is positive (excess return > 0) or negative (excess return <= 0).",
+    "Step 4: For assets with positive absolute momentum, take a long position. For assets with negative absolute momentum, exit the position and switch into 90-day U.S. Treasury bills.",
+    "Step 5: Reevaluate and adjust positions monthly to account for changes in absolute momentum.",
+    "Step 6: Deduct 20 basis points for transaction costs for each switch into or out of Treasury bills.",
+    "Step 7: Apply the absolute momentum strategy to different portfolio types such as 60/40 portfolios, risk parity portfolios, and multi-asset portfolios.",
+    "Step 8: Monitor and adjust the portfolio periodically to ensure it aligns with the desired risk and return objectives."
+  ],
+  "keywords": [
+    "absolute momentum",
+    "60/40 portfolio",
+    "risk parity",
+    "multi-asset portfolio",
+    "tactical overlay",
+    "Treasury bills"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "REITs",
+    "commodities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "Treasury bill returns",
+    "volatility data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs other than the specified 20 basis points. The strategy relies on the accuracy of the formation period and the definition of absolute momentum.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Modeling Bitcoin Price Using Network Growth Dynamics and Gompertz Function",
+  "relevant": true,
+  "summary": "\n    The paper proposes that Bitcoin's price can be modeled as a function of its user adoption, which follows a **Gompertz sigmoid growth curve**. The key findings are:\n    1. The number of Bitcoin users grows according to a Gompertz function, a type of sigmoid curve that describes saturation over time.\n    2. Bitcoin's price is empirically linked to the number of users, implying that price can be estimated as a function of user growth and time.\n    3. The natural logarithm of Bitcoin's price can be approximated using the square root of time: **ln(P\u209c) = 2b\u221at + a**, where:\n       - *P\u209c* is the price at time *t*,\n       - *a* and *b* are fitted constants derived from historical data.\n    4. The model suggests that extreme price deviations from this trend are unlikely, providing a baseline for identifying over/undervaluation.\n\n    **Trading Strategy Idea**:\n    A quantitative strategy can be built by:\n    - Fitting the Gompertz function to historical Bitcoin user growth data (or proxies like wallet addresses or active users).\n    - Estimating the 'fair value' of Bitcoin using the derived user growth curve and comparing it to the current market price.\n    - Generating signals when the market price deviates significantly from the model's predicted value (mean reversion).\n    - Optionally, combining this with Metcalfe's Law (value proportional to users squared) for additional validation.\n\n    The strategy assumes that Bitcoin's price will revert to its network-driven fair value over time, making it suitable for **long-term trend-following or mean-reversion** approaches.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain historical Bitcoin price data (daily or weekly close prices) from a free source like CoinGecko, CoinMarketCap, or QuantConnect's built-in crypto data.\n    - Collect a proxy for Bitcoin user growth (e.g., number of unique wallet addresses, active addresses, or transaction counts). If exact user data is unavailable, use:\n      - **Blockchain.com's 'Total Wallets' metric** (available via API or CSV).\n      - **Glassnode's 'Active Addresses'** (free tier may suffice).\n    - Ensure the time series for prices and user data are aligned (same frequency and dates).\n    ",
+    "\n    **Step 2: Fit the Gompertz Growth Curve to User Data**\n    - The Gompertz function is defined as: **N(t) = K * exp(-exp(-r(t - t\u2080)))** where:\n      - *N(t)* = number of users at time *t*,\n      - *K* = maximum asymptotic user count (saturation level),\n      - *r* = growth rate,\n      - *t\u2080* = inflection point (time when growth is fastest).\n    - Use nonlinear least squares (e.g., Python's `scipy.optimize.curve_fit`) to fit the Gompertz curve to the historical user data. Alternatively, approximate with a logistic curve if simpler.\n    - Validate the fit by checking R-squared and visual inspection (plot historical users vs. fitted curve).\n    ",
+    "\n    **Step 3: Estimate the Price-User Relationship**\n    - Regress the natural logarithm of Bitcoin's price (**ln(P\u209c)**) against the square root of time (**\u221at**) using linear regression:\n      **ln(P\u209c) = 2b\u221at + a + \u03b5\u209c**, where *\u03b5\u209c* is the error term.\n    - Alternatively, regress **ln(P\u209c)** directly against the fitted user count **N(t)** from Step 2:\n      **ln(P\u209c) = c * ln(N(t)) + d + \u03b5\u209c** (Metcalfe-inspired).\n    - Store the coefficients (*a*, *b*, *c*, *d*) for later use.\n    ",
+    "\n    **Step 4: Calculate Fair Value and Trading Signals**\n    - For each time period *t*:\n      1. Compute the predicted number of users **N(t)** using the Gompertz curve from Step 2.\n      2. Plug **N(t)** into the price-user regression from Step 3 to get the 'fair value' price **P\u0302\u209c**.\n      3. Compute the **price deviation ratio**: **Deviation\u209c = P\u209c / P\u0302\u209c**, where *P\u209c* is the market price.\n    - Generate signals based on deviation thresholds (e.g., optimized via backtesting):\n      - **Buy signal**: If **Deviation\u209c < 0.9** (price is 10% below fair value).\n      - **Sell signal**: If **Deviation\u209c > 1.1** (price is 10% above fair value).\n      - **Hold**: Otherwise.\n    - Optional: Add a volatility filter (e.g., only trade if recent price volatility is below a threshold to avoid manipulation periods).\n    ",
+    "\n    **Step 5: Backtest the Strategy**\n    - Implement the strategy in QuantConnect using Bitcoin futures or spot data (e.g., `BTC/USD` pair).\n    - For each rebalance period (e.g., weekly):\n      1. Update the Gompertz fit and regression coefficients using a rolling window (e.g., past 2 years of data).\n      2. Calculate the latest fair value and deviation ratio.\n      3. Execute trades if signals are triggered.\n    - Account for:\n      - Transaction costs (e.g., 0.1% per trade).\n      - Slippage (especially for large orders in illiquid markets).\n      - Borrowing costs if leveraging.\n    - Optimize parameters (deviation thresholds, rolling window length) using QuantConnect's optimization tools.\n    ",
+    "\n    **Step 6: Risk Management**\n    - Set a maximum position size (e.g., 20% of portfolio per trade).\n    - Implement a stop-loss (e.g., 15% below entry price) to limit downside during black swan events.\n    - Avoid trading during periods of known manipulation (e.g., flag outliers where price deviates >3 standard deviations from fair value).\n    ",
+    "\n    **Step 7: Live Implementation (QuantConnect)**\n    - Schedule the algorithm to rebalance weekly (or monthly for lower frequency).\n    - Use QuantConnect's `Bitcoin` or `BitcoinFutures` assets for backtesting.\n    - Fetch user growth data via API (e.g., Blockchain.com) in the algorithm's `Initialize` method and update it periodically.\n    - Log the fair value, deviation ratio, and trades for monitoring.\n    "
+  ],
+  "keywords": [
+    "Bitcoin",
+    "network value",
+    "Gompertz growth model",
+    "Metcalfe's Law",
+    "fair value",
+    "mean reversion",
+    "user adoption",
+    "sigmoid curve",
+    "price deviation",
+    "cryptocurrency",
+    "rolling regression",
+    "nonlinear fitting"
+  ],
+  "asset_classes": [
+    "cryptocurrencies"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "Bitcoin historical price data (daily/weekly)",
+    "Bitcoin user growth proxy (e.g., wallet addresses, active addresses)",
+    "time series alignment between price and user data"
+  ],
+  "limitations": "\n    - **User Data Proxy**: Exact user counts are unavailable; wallet addresses or active users are noisy proxies.\n    - **Model Assumptions**: Assumes Bitcoin's growth follows Gompertz indefinitely, which may not hold during regulatory shocks or technological changes.\n    - **Data Latency**: User growth data may lag (e.g., wallet counts are often reported with delays).\n    - **Market Manipulation**: The model may fail during periods of extreme manipulation (e.g., pump-and-dump schemes).\n    - **Parameter Stability**: Coefficients *a*, *b*, *c*, *d* may drift over time, requiring periodic refitting.\n    - **Liquidity Risk**: Large trades may slip significantly in illiquid markets.\n  ",
+  "confidence_score": "75%"
+}

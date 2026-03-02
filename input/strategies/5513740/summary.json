@@ -1,0 +1,53 @@
+{
+  "title": "Extreme-Value Modeling and Tail-Risk Strategies for Corporate Bond Option-Adjusted Spreads (OAS)",
+  "relevant": true,
+  "summary": "\n    This paper presents a quantitative framework for modeling and trading corporate bond spreads (OAS) using **Extreme Value Theory (EVT)**, **GARCH volatility modeling**, and **macro-factor regressions**. The core idea is that corporate bond spreads exhibit **heavy-tailed distributions** (best fit by Fr\u00e9chet or Generalized Pareto Distributions) and **time-varying volatility**, which standard Gaussian models fail to capture. The strategy leverages these insights to:\n    1. **Forecast tail risk** of spread movements using EVT and GARCH-GPD hybrid models.\n    2. **Trade mean-reversion or momentum** in spreads based on volatility clustering and lagged persistence.\n    3. **Hedge or diversify** using cross-regional/sectoral extremal dependence (\u03c7, \u00af\u03c7 metrics).\n    4. **Incorporate macro factors** (VIX, short-term rates, inflation expectations) as predictive signals for spread changes.\n    5. **Adjust position sizing** dynamically based on tail-risk probabilities (e.g., 99% VaR from GPD).\n\n    The strategy is designed for **credit-spread products** (e.g., corporate bond ETFs, CDX/iTraxx indices, or options on spreads) and can be implemented at **daily/weekly frequencies**. It exploits the fact that extreme spread moves are **predictable** (via EVT) and **persistent** (via GARCH), while macro factors provide additional explanatory power for directional bets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Assets**: Select liquid corporate bond spread instruments (e.g., LQD [IG ETF], HYG [HY ETF], or CDX/iTraxx indices for credit default swaps).\n    - **Data Requirements**:\n      1. **Daily/weekly OAS time series** for the chosen instruments (e.g., Bloomberg\u2019s OAS data for LQD, HYG, or sector-specific bond indices).\n      2. **Macro factors**:\n         - VIX or VSTOXX (volatility index).\n         - 3-month government bond yields (e.g., US Treasury or German Bund).\n         - 5-year inflation breakevens (e.g., TIPS breakevens or EU inflation swaps).\n         - Bloomberg Financial Conditions Index (BFCI) or similar.\n      3. **Sector/regional spreads**: OAS for US/Euro-area IG/HY, financials, industrials, utilities.\n    - **Preprocessing**:\n      - Compute **first differences** of OAS (\u0394OAS = OAS_t \u2212 OAS_{t-1}) to stationarize the series.\n      - Winsorize outliers at 1%/99% to reduce noise (but retain extreme observations for EVT).\n      - Align macro factors to the same frequency (e.g., end-of-week values for weekly strategies).\n    ",
+    "\n    **Step 2: Model Volatility with AR(1)-GARCH(1,1)**\n    - Fit an **AR(1)-GARCH(1,1)** model to the \u0394OAS series for each instrument/sector:\n      - **Mean equation**: \u0394OAS_t = \u03c6\u2080 + \u03c6\u2081\u0394OAS_{t-1} + \u03b2\u2081VIX_{t-1} + \u03b2\u2082Rates_{t-1} + \u03b2\u2083Inflation_{t-1} + \u03b5_t\n        (where \u03b5_t ~ N(0, \u03c3_t\u00b2)).\n      - **Variance equation**: \u03c3_t\u00b2 = \u03c9 + \u03b1\u03b5_{t-1}\u00b2 + \u03b3\u03c3_{t-1}\u00b2 (GARCH(1,1)).\n    - **Outputs**:\n      - Time-varying volatility forecasts (\u03c3_t).\n      - Residuals (\u03b5_t) for EVT modeling.\n    - **Implementation Notes**:\n      - Use Python\u2019s `arch` library or QuantConnect\u2019s `GARCH` class.\n      - Test for stationarity (ADF test) and adjust AR lag if needed.\n    ",
+    "\n    **Step 3: Model Tail Risk with Generalized Pareto Distribution (GPD)**\n    - **Peaks-over-Threshold (POT) Method**:\n      1. Select a **threshold (u)** for \u0394OAS (e.g., 90th percentile of positive residuals).\n      2. Fit a **GPD** to exceedances (\u0394OAS > u) to estimate:\n         - Shape parameter (\u03be): Determines tail heaviness (\u03be > 0 \u2192 heavy tail).\n         - Scale parameter (\u03b2): Controls decay rate.\n      3. Compute **tail probabilities**:\n         - P(\u0394OAS > x | \u0394OAS > u) = (1 + \u03be(x \u2212 u)/\u03b2)^(-1/\u03be).\n         - Derive 95%/99% Value-at-Risk (VaR) for \u0394OAS.\n    - **Extremal Dependence (\u03c7, \u00af\u03c7)**:\n      - For pairs of spreads (e.g., US HY vs. Euro HY), estimate:\n        - \u03c7(u) = P(\u0394OAS\u2082 > u | \u0394OAS\u2081 > u) (asymptotic dependence).\n        - \u00af\u03c7(u) = 2 \u2212 log(P(\u0394OAS\u2082 \u2264 u | \u0394OAS\u2081 \u2264 u)) / log(P(\u0394OAS \u2264 u)).\n      - Use \u03c7 > 0.5 to identify **high tail correlation** (avoid over-concentration).\n    - **Implementation Notes**:\n      - Use `scipy.stats.genpareto` for GPD fitting.\n      - Set threshold `u` via mean residual plot or stability analysis.\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    - **Signal 1: Tail-Risk-Adjusted Mean Reversion**\n      - **Entry**: When \u0394OAS < \u22121.5\u03c3_t (oversold) **and** GPD 99% VaR < 5% (low tail risk).\n      - **Exit**: When \u0394OAS crosses 0 or tail risk exceeds threshold (e.g., VaR > 10%).\n      - **Position Sizing**: Scale inversely with GPD-derived tail probability.\n    - **Signal 2: Volatility-Shock Strategy**\n      - **Trigger**: VIX spikes > 20 (or 1\u03c3 above 30-day mean).\n      - **Action**:\n        - Short IG spreads (expect compression post-shock).\n        - Long HY spreads if inflation expectations > 2.5% (widening likely).\n      - **Exit**: After 5 days or when VIX mean-reverts.\n    - **Signal 3: Macro-Factor-Driven Spread Trades**\n      - **Rules**:\n        - If **3-month rates \u2191**: Short IG spreads, long HY spreads.\n        - If **inflation expectations \u2191**: Long HY spreads (\u03b2\u2083 > 0 in regression).\n        - If **BFCI \u2191 (easing)**: Short spreads (tightening expected).\n      - **Hold**: 1\u20134 weeks (aligned with macro data releases).\n    - **Signal 4: Cross-Regional Hedging**\n      - **Pair Trades**: Long US IG spreads / short Euro IG spreads when \u03c7(u) < 0.3 (low dependence).\n      - **Hedge Ratio**: Based on \u03c3_US / \u03c3_Euro from GARCH models.\n    ",
+    "\n    **Step 5: Portfolio Construction and Risk Management**\n    - **Diversification**:\n      - Allocate across sectors/regions with **low \u03c7** (e.g., utilities + financials).\n      - Avoid overweights in pairs with \u03c7 > 0.7.\n    - **Dynamic Position Sizing**:\n      - Size positions as: w_i = (VaR_target) / (\u03c3_i * \u03c7_i), where \u03c7_i is sector\u2019s tail dependence.\n    - **Stop-Losses**:\n      - Set at 2\u00d7GPD-derived 95% VaR for each position.\n    - **Rebalancing**: Weekly or when \u03c7(u) changes by >20%.\n    ",
+    "\n    **Step 6: Backtesting and Execution**\n    - **Backtest**:\n      - Simulate trades using rolling-window GARCH-GPD estimates (e.g., 252-day lookback).\n      - Account for transaction costs (e.g., 5 bps for ETFs, 10 bps for CDX).\n    - **Execution**:\n      - Trade **ETFs** (LQD, HYG) or **futures** (CDX/iTraxx) for liquidity.\n      - For options: Buy OTM puts on spreads when GPD tail risk > 99% VaR.\n    - **Performance Metrics**:\n      - Sharpe ratio, max drawdown, tail-risk-adjusted returns (e.g., Sortino).\n      - Compare against benchmark (e.g., static 60/40 IG/HY allocation).\n    "
+  ],
+  "keywords": [
+    "Extreme Value Theory (EVT)",
+    "Generalized Pareto Distribution (GPD)",
+    "GARCH(1,1)",
+    "Option-Adjusted Spreads (OAS)",
+    "tail risk",
+    "volatility clustering",
+    "cross-sectional dependence",
+    "\u03c7 (chi) statistic",
+    "\u00af\u03c7 (chi-bar) statistic",
+    "Peaks-over-Threshold (POT)",
+    "macro-factor regression",
+    "VIX",
+    "inflation expectations",
+    "credit spreads",
+    "mean reversion",
+    "asymptotic dependence",
+    "Value-at-Risk (VaR)",
+    "dynamic hedging",
+    "sector diversification"
+  ],
+  "asset_classes": [
+    "fixed income",
+    "credit",
+    "ETFs (LQD, HYG)",
+    "credit default swaps (CDX/iTraxx)",
+    "options on spreads"
+  ],
+  "frequency": "daily/weekly",
+  "data_requirements": [
+    "daily/weekly OAS time series for corporate bonds (IG/HY)",
+    "VIX or VSTOXX data",
+    "3-month government bond yields",
+    "5-year inflation breakevens",
+    "Bloomberg Financial Conditions Index (or proxy)",
+    "sector/regional spread data (financials, industrials, utilities)",
+    "ETF/futures pricing data for execution"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires clean OAS history (may need Bloomberg/Refinitiv).\n    - **Model Risk**: GPD/GARCH parameters may vary over time; requires regular re-estimation.\n    - **Liquidity Constraints**: Some sector/regional spreads may be illiquid (e.g., Euro utilities).\n    - **Transaction Costs**: Frequent rebalancing may erode returns in less liquid instruments.\n    - **Macro Regime Shifts**: Relationships (e.g., VIX \u2192 spreads) may break during crises.\n    - **Assumption of Stationarity**: EVT assumes i.i.d. residuals; structural breaks can invalidate models.\n  ",
+  "confidence_score": "75%"
+}

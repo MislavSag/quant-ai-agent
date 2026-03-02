@@ -1,0 +1,32 @@
+{
+  "title": "Risk Budgeting and Risk Parity Based on Minimum-Torsion Bets",
+  "relevant": true,
+  "summary": "The paper introduces a novel approach to risk budgeting and risk parity using 'Minimum-Torsion Bets', which are uncorrelated factors derived from the original factors used to manage a portfolio. The authors propose measuring the true contributions to risk from these uncorrelated bets, addressing issues with traditional marginal contributions to risk. The strategy involves using the Minimum-Torsion transformation to decompose the portfolio into uncorrelated bets and managing risk based on the Effective Number of Minimum-Torsion Bets.",
+  "implementation_steps": [
+    "Step 1: Identify the original factors used in the portfolio. For example, use the Fama-French factors (market portfolio excess return, Small-Minus-Big, High-Minus-Low, profitability factor, and investment factor).",
+    "Step 2: Apply the Minimum-Torsion transformation to these factors to obtain uncorrelated Minimum-Torsion Bets. This involves minimizing the tracking error with respect to the original factors.",
+    "Step 3: Calculate the Effective Number of Minimum-Torsion Bets to measure the diversification of the portfolio. This can be done by analyzing the diversification distribution of the Minimum-Torsion Bets.",
+    "Step 4: Construct a portfolio that achieves risk parity by equalizing the risk contributions from different factors. This can be done by adjusting the weights of the factors based on their risk contributions.",
+    "Step 5: Monitor and rebalance the portfolio regularly to maintain the desired level of diversification and risk parity. This can be done by recalculating the Minimum-Torsion Bets and the Effective Number of Minimum-Torsion Bets periodically."
+  ],
+  "keywords": [
+    "risk parity",
+    "Minimum-Torsion Bets",
+    "diversification",
+    "Fama-French factors",
+    "portfolio construction"
+  ],
+  "asset_classes": [
+    "equities",
+    "factors"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "factor data",
+    "volatility data",
+    "correlation data"
+  ],
+  "limitations": "The strategy assumes that the Minimum-Torsion Bets can be accurately calculated and that the Effective Number of Minimum-Torsion Bets is a reliable measure of diversification. The strategy also assumes that the portfolio can be rebalanced regularly to maintain the desired level of diversification and risk parity.",
+  "confidence_score": "75%"
+}

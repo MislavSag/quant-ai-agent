@@ -1,0 +1,47 @@
+{
+  "title": "A Mixture of Stable Paretian Distributions for Trading and Portfolio Construction",
+  "relevant": true,
+  "summary": "The paper proposes a framework for modeling asset returns using a mixture of stable Paretian distributions, which captures heavy tails and skewness. This model is used for risk forecasting, portfolio optimization, and dynamic risk management. The strategy involves decomposing asset returns into independent components using Independent Component Analysis (ICA), modeling each component with a MixStable-GARCH model, and optimizing portfolio weights based on Expected Shortfall (ES) and Value-at-Risk (VaR) estimates.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for the assets of interest, including equities and FX indices.",
+    "Step 1.2: Ensure the data includes daily or higher-frequency returns.",
+    "Step 2: Preprocessing",
+    "Step 2.1: Compute returns from the price data.",
+    "Step 2.2: Apply a robust mean estimator (e.g., trimmed mean or weighted likelihood) to demean the returns.",
+    "Step 3: Independent Component Analysis (ICA)",
+    "Step 3.1: Apply ICA to the demeaned returns to decompose them into independent components.",
+    "Step 3.2: Use Conditionally Heteroskedastic ICA (CHICA) or stable-data ICA for better component separation.",
+    "Step 4: MixStable-GARCH Modeling",
+    "Step 4.1: Fit each independent component with a MixStable-GARCH model.",
+    "Step 4.2: Estimate the tail index (\u03b1), asymmetry (\u03b2), location (\u03bc), and scale (\u03c3) for each component.",
+    "Step 5: Portfolio Optimization",
+    "Step 5.1: Compute the characteristic function for the portfolio returns using the product of the component characteristic functions.",
+    "Step 5.2: Calculate VaR and ES for the portfolio using the characteristic function.",
+    "Step 5.3: Optimize portfolio weights to minimize ES subject to a return target.",
+    "Step 6: Dynamic Risk Management",
+    "Step 6.1: Update the MixStable-GARCH models in real-time to forecast tail risk.",
+    "Step 6.2: Adjust portfolio weights based on the updated risk forecasts.",
+    "Step 6.3: Implement dynamic position sizing and hedging strategies based on the improved tail-risk forecasts."
+  ],
+  "keywords": [
+    "mixture of stable Paretian distributions",
+    "Independent Component Analysis",
+    "MixStable-GARCH",
+    "Expected Shortfall",
+    "Value-at-Risk",
+    "portfolio optimization",
+    "dynamic risk management"
+  ],
+  "asset_classes": [
+    "equities",
+    "FX indices"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "return data"
+  ],
+  "limitations": "The strategy assumes the availability of historical price data and the ability to implement ICA and MixStable-GARCH models. The effectiveness of the strategy depends on the accuracy of the model estimates and the market conditions.",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,51 @@
+{
+  "title": "Memory-Expectation Zero-Cost Portfolio: A Quantitative Trading Strategy Based on Investor Memory Biases",
+  "relevant": true,
+  "summary": "\n    This strategy exploits investor memory biases by constructing a zero-cost, long-short portfolio based on a 'memory-based return expectation' (MEM) score for each stock. The core idea is that stocks with high MEM scores (i.e., stocks that investors strongly recall due to salient past returns, volatility, or abnormal volume) tend to be overvalued and underperform in the subsequent month, while stocks with low MEM scores tend to be undervalued and outperform.\n\n    The MEM score is computed for each stock using a 180-month rolling window of past monthly returns, volatility, and abnormal volume. These cues are normalized and weighted using an exponential kernel to measure similarity between the current month\u2019s cues and past months\u2019 cues. The weighted sum of past one-month-ahead returns, using these similarity weights, yields the MEM score for the current month.\n\n    The strategy involves:\n    1. Ranking stocks by their MEM scores.\n    2. Going long the lowest MEM decile (undervalued) and short the highest MEM decile (overvalued).\n    3. Rebalancing monthly to capture the mean-reversion effect as mispricings correct.\n\n    The paper demonstrates that this approach generates statistically significant alpha, particularly for small-cap stocks, and remains robust after controlling for established risk factors (e.g., Fama-French 6-factor model). The effect is amplified when combined with limits-to-arbitrage proxies (e.g., illiquidity, idiosyncratic volatility) or mispricing measures.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preparation**\n    - Obtain monthly price, volume, and market capitalization data for all U.S. equities (NYSE/AMEX/NASDAQ) with prices between $5 and $1,000.\n    - Calculate the following for each stock and month:\n      1. **Monthly return (ret_t)**: Log return for the month.\n      2. **Monthly volatility (sdret_t)**: Standard deviation of daily returns over the month.\n      3. **Abnormal volume (abvol_t)**: (Monthly volume / average monthly volume over past 12 months) - 1.\n    - Filter out stocks with missing data or extreme outliers (e.g., top/bottom 1% of returns or volatility).\n    ",
+    "\n    **Step 2: Normalize Cues for MEM Calculation**\n    - For each stock, normalize the three cues (return, volatility, abnormal volume) over the rolling 180-month window:\n      1. Compute the mean and standard deviation of each cue (e.g., return) over the past 180 months.\n      2. Standardize the current month\u2019s cue: (current_cue - mean_cue) / std_cue.\n      3. Repeat for all three cues to create a normalized cue vector for the current month: \u03ba_t = (ret_t, sdret_t, abvol_t).\n    ",
+    "\n    **Step 3: Compute Similarity Weights**\n    - For each stock and month, calculate the Euclidean distance between the current month\u2019s normalized cue vector (\u03ba_t) and each of the past 180 months\u2019 normalized cue vectors (\u03ba_{t-\u03c4}, where \u03c4 = 1 to 180).\n    - Convert distances to similarity scores using an exponential kernel:\n      S(\u03ba_{t-\u03c4}, \u03ba_t) = exp(-\u221a[(ret_{t-\u03c4} - ret_t)\u00b2 + (sdret_{t-\u03c4} - sdret_t)\u00b2 + (abvol_{t-\u03c4} - abvol_t)\u00b2]).\n    - Normalize the similarity scores to sum to 1 over the 180-month window, yielding weights w(\u03ba_{t-\u03c4}, \u03ba_t).\n    ",
+    "\n    **Step 4: Calculate MEM Score**\n    - For each stock, compute the MEM score as the weighted sum of the one-month-ahead returns following each past month:\n      MEM_t = \u03a3_{\u03c4=1 to 180} [w(\u03ba_{t-\u03c4}, \u03ba_t) \u00d7 ret_{t-\u03c4+1}].\n    - This MEM score represents the memory-based return expectation for the current month.\n    ",
+    "\n    **Step 5: Rank Stocks by MEM Score**\n    - At the end of each month, rank all stocks by their MEM scores in ascending order (lowest to highest).\n    - Divide stocks into deciles based on their MEM ranks. Use NYSE breakpoints for consistency.\n    ",
+    "\n    **Step 6: Construct Long-Short Portfolio**\n    - **Long Portfolio**: Invest equally in all stocks in the lowest MEM decile (Decile 1).\n    - **Short Portfolio**: Short equally all stocks in the highest MEM decile (Decile 10).\n    - Ensure the portfolio is dollar-neutral (equal dollar amounts long and short).\n    ",
+    "\n    **Step 7: Rebalance Monthly**\n    - At the end of each month, recompute MEM scores using the updated 180-month window.\n    - Re-rank stocks, reassign deciles, and adjust the long-short portfolio accordingly.\n    ",
+    "\n    **Step 8: Optional Enhancements (Choose One or More)**\n    - **Small-Cap Focus**: Apply the strategy only to stocks in the bottom 30% of market capitalization to capture the stronger effect in small caps.\n    - **Liquidity/Volatility Filter**: Within each MEM decile, further sort stocks by illiquidity or idiosyncratic volatility. Focus on the highest-illiquidity or highest-volatility stocks for the long-short legs to amplify the effect.\n    - **Mispricing Filter**: Estimate a mispricing score (e.g., residuals from a Fama-French 6-factor regression) and apply the MEM strategy only to stocks in the highest mispricing quintile.\n    - **Risk-Neutral Weighting**: Adjust portfolio weights to neutralize exposure to beta, volatility, or other risk factors. For example, weight stocks inversely by their idiosyncratic volatility.\n    - **Alternative MEM Specifications**: Test MEM1 (return-only), MEM2 (volatility-only), or MEM3 (abnormal volume-only) instead of the combined MEM4 score. The paper suggests MEM1 and MEM2 may yield stronger signals.\n    ",
+    "\n    **Step 9: Performance Evaluation**\n    - Track the monthly return of the long-short portfolio.\n    - Compute alpha by regressing portfolio returns against the Fama-French 6 factors (or other benchmark models) to confirm statistical significance.\n    - Monitor transaction costs, slippage, and market impact, especially for small-cap or illiquid stocks.\n    "
+  ],
+  "keywords": [
+    "memory-based return expectation (MEM)",
+    "long-short portfolio",
+    "mean reversion",
+    "investor memory bias",
+    "contrarian strategy",
+    "small-cap focus",
+    "equal-weighting",
+    "exponential kernel",
+    "Euclidean distance",
+    "similarity weighting",
+    "rolling 180-month window",
+    "abnormal volume",
+    "idiosyncratic volatility",
+    "limits-to-arbitrage",
+    "mispricing",
+    "zero-cost portfolio",
+    "risk-neutral alpha",
+    "Fama-French 6-factor model",
+    "decile ranking",
+    "monthly rebalancing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price data (open/high/low/close)",
+    "monthly volume data",
+    "market capitalization data",
+    "daily returns (for volatility calculation)",
+    "stock universe filters (price between $5 and $1,000, NYSE/AMEX/NASDAQ listings)"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires 180 months (~15 years) of historical data for each stock to compute MEM scores, limiting the universe to stocks with long price histories.\n    - **Look-Ahead Bias Risk**: Care must be taken to avoid look-ahead bias when normalizing cues or computing similarity weights. All calculations must use only data available up to the current month.\n    - **Transaction Costs**: Frequent rebalancing (monthly) and a focus on small-cap or illiquid stocks may incur higher transaction costs, which could erode alpha.\n    - **Survivorship Bias**: The backtest must account for delisted stocks to avoid survivorship bias. Use a dataset like CRSP that includes delisted returns.\n    - **Market Impact**: Shorting small-cap or illiquid stocks may be challenging in practice due to limited borrow availability or high borrow fees.\n    - **Parameter Sensitivity**: The choice of the 180-month window, decile breakpoints, and exponential kernel may affect results. Robustness tests with alternative parameters (e.g., 120-month window) are recommended.\n    - **Risk of Overfitting**: The strategy involves multiple steps (normalization, similarity weighting, decile ranking). Out-of-sample or walk-forward testing is essential to confirm robustness.\n    - **Macro Risks**: The strategy may underperform during periods of high market volatility or crises, as mean-reversion strategies often struggle in trending markets.\n  ",
+  "confidence_score": "85%"
+}

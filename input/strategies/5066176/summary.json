@@ -1,0 +1,60 @@
+{
+  "title": "Quantitative Trading Strategies for Crypto Perpetual Contracts: Market-Making, Alpha Signals, and Risk Management",
+  "relevant": true,
+  "summary": "\nThis paper outlines multiple quantitative trading strategies for crypto perpetual contracts, with a focus on **market-making**, **alpha signal generation**, and **risk management**. The core ideas revolve around:\n1. **Bar Portion (BP) Alpha Signal**: A candlestick-based indicator that measures the proportion of price movement within a bar (ranging from -1 to 1) and outperforms traditional signals like MACD in backtests. It exhibits mean-reverting properties, where extreme BP values in one tick predict reversals in the next.\n2. **Triple Barrier Strategy**: A risk management framework that closes positions based on three thresholds: **stop-loss**, **take-profit**, and **time barrier**. This is designed to systematically limit downside while locking in profits.\n3. **Pure Market Making (PMM) Variants**:\n   - **PMM Simple**: Static spread and reference price.\n   - **PMM Dynamic**: Adjusts spread and mid-price dynamically using volatility (e.g., NATR) and trend (e.g., MACD) indicators.\n   - **PMM BP**: Integrates the Bar Portion signal into market-making to improve profitability and reduce liquidity requirements.\n4. **Directional Trading**: Uses regression models to predict long/short positions (100% allocation) based on signals like BP, VWAP-to-close deviation, or EMA curvature.\n5. **Volatility and Liquidity Calibration**: Parameters like spread width, stop-loss/take-profit levels, and executor refresh times are optimized per asset based on its volatility (e.g., wider spreads for meme coins) and liquidity (e.g., tighter spreads for BTC/ETH).\n\nThe strategies are empirically validated with backtests showing BP-based approaches achieving **45.84% returns over 9 days** (vs. -0.59% for MACD) and Sharpe ratios up to **0.78**. The triple barrier method enhances risk-adjusted returns by systematically exiting trades.\n",
+  "implementation_steps": [
+    "\n    **Strategy 1: Bar Portion (BP) Alpha Signal for Directional Trading**\n    **Objective**: Generate alpha by exploiting mean-reverting properties of the BP signal in intraday crypto markets.\n    **Steps**:\n    1. **Data Collection**:\n       - Fetch **1-minute candlestick data** for the target crypto perpetual contract (e.g., BTC/USDT) from QuantConnect\u2019s crypto data feed.\n       - Ensure data includes: `open`, `high`, `low`, `close`, `volume`, and `VWAP`.\n    2. **Calculate BP Signal**:\n       - For each candlestick, compute the **Bar Portion (BP)** as:\n         `BP = (close - open) / (high - low)` if `close > open` (positive bar),\n         `BP = (open - close) / (high - low)` if `close < open` (negative bar).\n       - Normalize BP to range **[-1, 1]**, where:\n         - `BP = 1`: Strong bullish tick (close = high, open = low).\n         - `BP = -1`: Strong bearish tick (close = low, open = high).\n    3. **Signal Generation**:\n       - **Mean Reversion Rule**: If `BP[t] > 0.8`, predict a **short position** for the next tick (expecting reversal). If `BP[t] < -0.8`, predict a **long position`.\n       - **Trend Filter**: Only trade if the **5-period EMA slope** is flat (abs(slope) < 0.001) to avoid trending markets.\n    4. **Position Sizing**:\n       - Allocate **100% of capital** to the predicted direction (long/short) using perpetual contract leverage (e.g., 2x).\n    5. **Risk Management**:\n       - **Stop-Loss**: 1.5% from entry price.\n       - **Take-Profit**: 3% from entry price.\n       - **Time Barrier**: Exit after 10 minutes if neither stop-loss nor take-profit is hit.\n    6. **Backtesting**:\n       - Test on **9-day rolling windows** with 1-minute resolution.\n       - Compare against a **MACD(12,26,9) baseline** for performance validation.\n    ",
+    "\n    **Strategy 2: PMM BP (Market-Making with Bar Portion Signal)**\n    **Objective**: Improve market-making profitability by dynamically adjusting spreads using the BP signal.\n    **Steps**:\n    1. **Data Requirements**:\n       - **Order book depth** (top 5 levels) and **trade ticks** for the target pair (e.g., ETH/USDT).\n       - **1-minute BP signals** (from Strategy 1) for spread adjustment.\n    2. **Spread Calculation**:\n       - **Base Spread**: Start with a **0.2% spread** (0.1% bid-ask).\n       - **Dynamic Adjustment**:\n         - If `abs(BP[t]) > 0.7`, **widen spread by 50%** (expecting volatility).\n         - If `BP[t]` is near 0 (flat), **tighten spread by 30%**.\n    3. **Order Placement**:\n       - Place **limit orders** at `mid_price \u00b1 (spread/2)`.\n       - **Order Size**: Scale inversely with volatility (e.g., smaller sizes if `ATR(14) > 2%`).\n    4. **Inventory Management**:\n       - If inventory becomes **>5% skewed**, adjust orders to **rebalance toward neutral**.\n    5. **Triple Barrier Exits**:\n       - **Stop-Loss**: 2% from mid-price.\n       - **Take-Profit**: 1% from mid-price.\n       - **Time Barrier**: Cancel/replace orders every **5 minutes**.\n    6. **Optimization**:\n       - Use **Optuna** to optimize:\n         - `spread_multiplier` (how much to widen/tighten).\n         - `BP_threshold` (e.g., 0.6 vs. 0.8 for signal triggering).\n    ",
+    "\n    **Strategy 3: Triple Barrier Risk Management for PMM Dynamic**\n    **Objective**: Enhance PMM Dynamic by adding systematic exit rules.\n    **Steps**:\n    1. **Integrate with PMM Dynamic**:\n       - Use **PMM Dynamic\u2019s NATR(14) and MACD(12,26,9)** for spread/mid-price adjustments.\n    2. **Define Barriers**:\n       - **Stop-Loss**: `1.5 * ATR(14)` below entry.\n       - **Take-Profit**: `1 * ATR(14)` above entry.\n       - **Time Barrier**: **15 minutes** (cancel orders if untouched).\n    3. **Volatility Calibration**:\n       - For **high-volatility coins** (e.g., DOGE):\n         - Widen barriers by **2x** (e.g., stop-loss at `3 * ATR`).\n       - For **low-volatility coins** (e.g., BTC):\n         - Use default barriers.\n    4. **Execution**:\n       - If any barrier is hit, **close the entire position** and pause trading for **3 minutes** (cooldown).\n    5. **Performance Tracking**:\n       - Log **win rate**, **avg. profit/loss per trade**, and **Sharpe ratio**.\n    ",
+    "\n    **Strategy 4: VWAP-to-Close Deviation Strategy**\n    **Objective**: Capture mispricing between VWAP and close price.\n    **Steps**:\n    1. **Calculate Signals**:\n       - Compute **VWAP** for each 5-minute candle.\n       - Calculate **deviation**: `signal = (close - VWAP) / ATR(14)`.\n    2. **Trading Rules**:\n       - If `signal > 0.5`, **short** (overvalued vs. VWAP).\n       - If `signal < -0.5`, **long** (undervalued vs. VWAP).\n    3. **Risk Controls**:\n       - **Position Size**: 50% of capital per trade.\n       - **Stop-Loss**: 2% from entry.\n       - **Time Exit**: Close after **30 minutes** if no stop-loss/take-profit.\n    "
+  ],
+  "keywords": [
+    "Bar Portion (BP)",
+    "mean reversion",
+    "triple barrier",
+    "stop-loss",
+    "take-profit",
+    "time barrier",
+    "Pure Market Making (PMM)",
+    "PMM Simple",
+    "PMM Dynamic",
+    "PMM BP",
+    "NATR",
+    "MACD",
+    "ATR",
+    "VWAP",
+    "directional trading",
+    "candlestick patterns",
+    "volatility calibration",
+    "liquidity adjustment",
+    "Optuna optimization",
+    "crypto perpetual contracts",
+    "leverage trading",
+    "inventory skew",
+    "order book dynamics",
+    "high-frequency signals",
+    "Sharpe ratio",
+    "maximum drawdown",
+    "monotonicity",
+    "EMA curvature",
+    "regression-based predictions"
+  ],
+  "asset_classes": [
+    "cryptocurrencies",
+    "crypto perpetual contracts",
+    "futures"
+  ],
+  "frequency": "intraday (1-minute to 15-minute)",
+  "data_requirements": [
+    "1-minute candlestick data (open/high/low/close/volume)",
+    "order book depth (top 5 levels)",
+    "trade ticks (for VWAP calculation)",
+    "ATR(14) values",
+    "NATR(14) values",
+    "MACD(12,26,9) values",
+    "historical volatility metrics",
+    "liquidity metrics (bid-ask spread, volume)"
+  ],
+  "limitations": "\n  1. **Data Dependency**: Requires high-quality, low-latency crypto data (e.g., Binance/Bybit futures feeds).\n  2. **Volatility Risk**: BP signal may underperform in **strong trending markets** (requires trend filters).\n  3. **Parameter Sensitivity**: Spread/barrier levels need per-asset calibration (e.g., meme coins vs. BTC).\n  4. **Slippage**: Assumes limit orders fill at desired prices; high volatility may cause slippage.\n  5. **Leverage Risks**: Directional strategies use leverage (2x), amplifying losses in adverse moves.\n  6. **Backtest Overfitting**: Optimized parameters (e.g., BP thresholds) may not generalize to live trading.\n  7. **Exchange-Specific**: Market-making performance depends on exchange liquidity (e.g., Binance vs. KuCoin).\n  8. **Regulatory Risks**: Crypto perpetual contracts may face regulatory changes affecting leverage/liquidity.\n  ",
+  "confidence_score": "88%"
+}

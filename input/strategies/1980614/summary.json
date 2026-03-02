@@ -1,0 +1,45 @@
+{
+  "relevant": true,
+  "title": "Downside Beta and the Cross-Section of Expected Stock Returns: A Semi-Variance Approach",
+  "summary": "\n    This paper introduces a quantitative trading strategy based on **downside beta (SV beta)**, a measure of systematic downside risk that captures a stock's sensitivity to market declines. The key findings are:\n    1. **SV beta (semi-variance beta)** is a stronger predictor of future stock returns than traditional market beta, with an annualized premium of **4-7%** for high-SV-beta stocks.\n    2. The strategy involves **ranking stocks by SV beta** and constructing long-short portfolios (high SV beta vs. low SV beta) to exploit this premium.\n    3. SV beta remains significant even after controlling for other factors (e.g., size, value, momentum) and dominates alternative downside risk measures (e.g., ARM beta, DC beta).\n    4. The premium is robust across different market conditions and estimation windows, suggesting it is not data-mined.\n\n    The strategy is grounded in the idea that investors demand compensation for exposure to **downside market risk**, which is not fully captured by traditional beta. By focusing on SV beta, the strategy targets stocks with asymmetric risk profiles\u2014those that contribute more to portfolio losses during market downturns but offer higher expected returns as compensation.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily or monthly price data** for a broad universe of stocks (e.g., NYSE/AMEX/NASDAQ) and a market index (e.g., S&P 500 or CRSP value-weighted index).\n    - Ensure the dataset includes at least **5 years of historical returns** for robust beta estimation.\n    - Optional: Include additional factors (e.g., size, book-to-market ratio, momentum) for multivariate regressions or portfolio controls.\n    ",
+    "\n    **Step 2: Calculate Market Returns and Downside Periods**\n    - Compute **monthly market returns** (e.g., using the S&P 500 total return index).\n    - Identify **downside market months**: periods where the market return is below the risk-free rate (or zero, if risk-free rate data is unavailable).\n    - Define a binary indicator for each month: 1 if the market return is negative (downside), 0 otherwise.\n    ",
+    "\n    **Step 3: Estimate SV Beta for Each Stock**\n    - For each stock, run a **rolling linear regression** of its excess returns (stock return minus risk-free rate) on the market's excess returns, **but only for downside months** (where the market indicator = 1).\n    - The regression model is:\n      **Stock Excess Return = \u03b1 + SV_Beta \u00d7 (Market Excess Return | Market Return < 0) + \u03b5**\n    - Use a **36-month (3-year) rolling window** for beta estimation to balance responsiveness and noise.\n    - Store the SV beta coefficient for each stock at the end of each month.\n    ",
+    "\n    **Step 4: Rank Stocks by SV Beta**\n    - At the end of each month, rank all stocks in the universe by their **most recent SV beta estimate**.\n    - Divide stocks into **quintiles (5 groups)** based on SV beta:\n      - **Q1 (Lowest SV beta)**: Least sensitive to market downturns.\n      - **Q5 (Highest SV beta)**: Most sensitive to market downturns.\n    - Optional: Neutralize exposure to other factors (e.g., market beta, size) by running a secondary regression of SV beta on these factors and using residuals for ranking.\n    ",
+    "\n    **Step 5: Construct Long-Short Portfolio**\n    - **Long Portfolio**: Go long the **top quintile (Q5)** of stocks with the highest SV beta.\n    - **Short Portfolio**: Go short the **bottom quintile (Q1)** of stocks with the lowest SV beta.\n    - Allocate capital **equally** within each quintile to avoid concentration risk.\n    - Rebalance the portfolio **monthly** to maintain SV beta exposure.\n    ",
+    "\n    **Step 6: Risk Management and Controls**\n    - **Leverage Neutrality**: Ensure the long and short portfolios have equal dollar exposure to avoid market-directional risk.\n    - **Beta Neutrality (Optional)**: Hedge out traditional market beta exposure by regressing the long-short portfolio returns on the market and adjusting positions.\n    - **Transaction Costs**: Limit turnover by excluding stocks with illiquid characteristics (e.g., low dollar volume) or imposing a buffer for rebalancing (e.g., only trade if SV beta changes by >20%).\n    ",
+    "\n    **Step 7: Performance Evaluation**\n    - Track the **monthly returns** of the long-short portfolio.\n    - Compute the **annualized premium** as the difference between Q5 and Q1 returns.\n    - Compare performance against benchmarks (e.g., market, Fama-French factors) and assess statistical significance (e.g., t-statistics, Sharpe ratio).\n    - Test robustness by:\n      - Varying the estimation window (e.g., 24 vs. 60 months).\n      - Using alternative downside thresholds (e.g., market return < -2% instead of <0).\n      - Controlling for other factors (e.g., size, value) in a multivariate regression framework.\n    ",
+    "\n    **Step 8: Extensions (Optional)**\n    - **Multivariate Strategy**: Combine SV beta with other factors (e.g., momentum, quality) to enhance risk-adjusted returns.\n    - **Dynamic SV Beta**: Use time-varying SV beta estimates (e.g., GARCH models) to adapt to changing market regimes.\n    - **International Markets**: Apply the strategy to global equities, adjusting for local market downside periods.\n    - **Portfolio Optimization**: Use SV beta as an input in mean-variance optimization to construct minimum-downside-risk portfolios.\n    "
+  ],
+  "keywords": [
+    "downside beta",
+    "semi-variance beta (SV beta)",
+    "asymmetric risk",
+    "long-short portfolio",
+    "cross-sectional returns",
+    "market downturns",
+    "rolling regression",
+    "quintile ranking",
+    "Fama-MacBeth regression",
+    "risk premium",
+    "factor investing",
+    "downside risk",
+    "nonlinear beta",
+    "conditional beta",
+    "equity premium puzzle"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical stock price data (daily/monthly)",
+    "market index returns (e.g., S&P 500)",
+    "risk-free rate (optional, can use zero as threshold)",
+    "stock universe filters (e.g., liquidity, market cap)",
+    "optional: fundamental data (e.g., book-to-market for controls)"
+  ],
+  "limitations": "\n    - **Estimation Error**: SV beta is noisier than traditional beta due to fewer downside observations, requiring longer estimation windows.\n    - **Liquidity Constraints**: High-SV-beta stocks may be less liquid, increasing transaction costs.\n    - **Regime Dependence**: The premium may vary across bull/bear markets or economic cycles.\n    - **Short-Selling Costs**: Implementing the short leg may incur borrowing fees or be constrained by hard-to-borrow stocks.\n    - **Survivorship Bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **Threshold Sensitivity**: Results may depend on the definition of 'downside' (e.g., market return <0 vs. <risk-free rate).\n  ",
+  "confidence_score": "88%"
+}

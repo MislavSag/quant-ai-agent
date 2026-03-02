@@ -1,0 +1,50 @@
+{
+  "title": "Dynamic Trend-Following Strategy with Turning Point Adaptation",
+  "relevant": true,
+  "summary": "\n    This paper introduces a **dynamic trend-following strategy** that adapts to market regimes (Bull, Bear, Correction, Rebound) by blending slow (12-month) and fast (1- or 2-month) momentum signals. The core idea is that static trend-following strategies underperform during periods with frequent turning points (market reversals), while the dynamic approach adjusts exposure to fast/slow signals based on historical performance after Corrections and Rebounds.\n\n    **Key Mechanisms:**\n    1. **Market State Classification**: Assets are labeled into four states (Bull, Correction, Bear, Rebound) using trailing 12-month and 1-month returns.\n       - *Correction*: 12-month return > 0 and 1-month return < 0.\n       - *Rebound*: 12-month return < 0 and 1-month return > 0.\n       - *Bull*: Both returns > 0.\n       - *Bear*: Both returns < 0.\n    2. **Turning Points**: Months in Correction or Rebound states are flagged as turning points. High turning-point frequency predicts poor static trend-following performance.\n    3. **Dynamic Blending**: The strategy mixes slow (12-month) and fast (1- or 2-month) momentum signals using historically estimated weights (`aCo` and `aRe`).\n       - After Corrections, the weight tilts toward the **slow signal** (higher `aCo`).\n       - After Rebounds, the weight tilts toward the **fast signal** (higher `aRe`).\n    4. **Portfolio Construction**: Equal-weighted across asset classes, with dynamic trend signals applied to each asset. The strategy maintains lower gross leverage and volatility than static trend-following.\n\n    **Empirical Findings:**\n    - Static trend-following (e.g., 12-month) struggles after turning points, with median returns turning negative when turning points exceed 6/year.\n    - The dynamic strategy outperforms static approaches, especially after Bull/Bear phases and turning points, with a Sharpe ratio improvement of ~0.2.\n    - Transaction cost sensitivity: Remains profitable for costs below **29 basis points** (vs. 19 bps for static 12-month).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Assets**: Select a universe of tradable assets (e.g., futures, equities, or ETFs) with sufficient price history (minimum 30 months for parameter estimation).\n    - **Data Requirements**:\n      - Monthly **closing prices** (adjusted for splits/dividends if equities).\n      - Compute **trailing total returns** for each asset over 1-month (`R_fast`) and 12-month (`R_slow`) lookback windows.\n      - Optional: Include additional horizons (e.g., 3-month) for blending static strategies.\n    - **Time Period**: Use a rolling window of at least 30 months for initial parameter estimation.\n    ",
+    "\n    **Step 2: Market State Classification**\n    For each asset in month `m`:\n    - Calculate `R_slow[m]` (12-month trailing return) and `R_fast[m]` (1-month trailing return).\n    - Classify the market state as:\n      - **Bull**: `R_slow[m] > 0` AND `R_fast[m] > 0`.\n      - **Bear**: `R_slow[m] < 0` AND `R_fast[m] < 0`.\n      - **Correction**: `R_slow[m] > 0` AND `R_fast[m] < 0`.\n      - **Rebound**: `R_slow[m] < 0` AND `R_fast[m] > 0`.\n    - Flag months in **Correction** or **Rebound** as *turning points*.\n    ",
+    "\n    **Step 3: Static Trend-Following Signals**\n    For each asset, compute three static trend-following signals (long/short positions):\n    - **12-month (Slow)**: `Position_slow = sign(R_slow[m])` (1 if `R_slow[m] > 0`, -1 otherwise).\n    - **1-month (Fast)**: `Position_fast = sign(R_fast[m])`.\n    - Optional: **3-month**: `Position_3m = sign(R_3m[m])`.\n    ",
+    "\n    **Step 4: Estimate Dynamic Mixing Parameters (`aCo`, `aRe`)**\n    Every 30 months (or another fixed interval), update the blending parameters:\n    - **After Corrections (`aCo`)**:\n      1. Identify all past months classified as *Correction*.\n      2. For each Correction month, compute the return of the **fast strategy** (1-month signal) and **slow strategy** (12-month signal) over the subsequent month.\n      3. Estimate `aCo` as the weight on the fast strategy that maximizes the average post-Correction return. For example:\n         - If fast strategy outperforms slow after Corrections, `aCo` will be > 0.5 (tilt toward fast).\n         - If slow outperforms, `aCo` will be < 0.5 (tilt toward slow).\n      4. Constrain `aCo` to [0, 1] (e.g., using linear regression or optimization).\n    - **After Rebounds (`aRe`)**:\n      Repeat the same process for *Rebound* months to estimate `aRe`.\n    - **Default Weights**: For Bull/Bear months, use equal weights (e.g., 50% fast, 50% slow) or a fixed blend (e.g., 30% fast, 70% slow).\n    ",
+    "\n    **Step 5: Dynamic Trend Signal Construction**\n    For each asset in month `m`:\n    - If the current state is **Correction**:\n      - Blend signals: `Position_dynamic = aCo * Position_fast + (1 - aCo) * Position_slow`.\n    - If the current state is **Rebound**:\n      - Blend signals: `Position_dynamic = aRe * Position_fast + (1 - aRe) * Position_slow`.\n    - If the current state is **Bull** or **Bear**:\n      - Use a fixed blend (e.g., 50% fast, 50% slow) or default to the slow signal.\n    - Normalize the blended position to [-1, 1] (e.g., round to -1, 0, or 1 if discrete positions are desired).\n    ",
+    "\n    **Step 6: Portfolio Construction**\n    - **Asset Allocation**: Equal-weight assets within each asset class (e.g., 20% equities, 20% commodities, etc.), and equal-weight across asset classes.\n    - **Position Sizing**: For each asset, scale the dynamic position (`Position_dynamic`) by the asset's volatility target (e.g., 10% annualized volatility per asset).\n    - **Leverage Constraint**: Cap gross leverage (e.g., 200%) to match the paper's risk profile.\n    ",
+    "\n    **Step 7: Rebalancing and Execution**\n    - **Frequency**: Rebalance monthly at the close of the last trading day.\n    - **Turnover Management**:\n      - Compute turnover as the absolute change in positions from the prior month.\n      - Ensure transaction costs (including slippage) remain below **29 bps** per trade.\n    - **Risk Management**:\n      - Monitor portfolio volatility and adjust position sizes to maintain target volatility (e.g., 10% annualized).\n      - Avoid overconcentration in assets with high turning-point frequency.\n    ",
+    "\n    **Step 8: Performance Evaluation**\n    - **Metrics**: Track Sharpe ratio, annualized return, maximum drawdown, and turnover.\n    - **Benchmark**: Compare against static trend-following strategies (1-month, 3-month, 12-month) and a 60/40 portfolio.\n    - **Attribution**: Analyze returns during Bull/Bear phases and after turning points to validate the dynamic adaptation.\n    "
+  ],
+  "keywords": [
+    "time-series momentum",
+    "trend following",
+    "market regimes",
+    "turning points",
+    "dynamic blending",
+    "slow/fast signals",
+    "Correction",
+    "Rebound",
+    "Bull/Bear markets",
+    "volatility targeting",
+    "equal-weighted portfolio",
+    "transaction costs",
+    "Sharpe ratio",
+    "momentum speed",
+    "parameter estimation",
+    "rolling windows",
+    "risk management"
+  ],
+  "asset_classes": [
+    "futures",
+    "equities",
+    "commodities",
+    "fixed income",
+    "ETFs"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly closing prices (adjusted for corporate actions if equities)",
+    "trailing total returns (1-month, 12-month, optional 3-month)",
+    "asset classification (e.g., equity, commodity) for equal-weighting",
+    "volatility estimates (for position sizing, optional)"
+  ],
+  "limitations": "\n    - **Lookback Dependency**: Performance relies on the choice of `kSLOW` (12-month) and `kFAST` (1-month). Alternative horizons (e.g., 3-month) may require testing.\n    - **Parameter Estimation**: `aCo` and `aRe` are estimated historically and may not adapt quickly to structural breaks (e.g., regime shifts).\n    - **Transaction Costs**: The strategy incurs higher turnover than static trend-following, limiting profitability if costs exceed 29 bps.\n    - **Turning Point Detection**: Misclassification of Corrections/Rebounds (e.g., due to noisy data) can lead to suboptimal blending.\n    - **Asset Selection**: Requires diversified assets with sufficient liquidity; illiquid assets may distort signals.\n    - **Volatility Assumption**: Equal-weighting across asset classes ignores volatility differences, which may affect risk-adjusted returns.\n  ",
+  "confidence_score": "88%"
+}

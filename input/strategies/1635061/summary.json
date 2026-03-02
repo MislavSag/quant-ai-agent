@@ -1,0 +1,40 @@
+{
+  "title": "Market Under-Reaction to Berkshire Hathaway's Trades and Potential Trading Strategies",
+  "relevant": true,
+  "summary": "The paper discusses the market's under-reaction to Berkshire Hathaway's public disclosures of its portfolio holdings, suggesting potential trading strategies that mimic or take the opposite side of Buffett's trades. The under-reaction is attributed to overconfidence among professional investors, such as analysts and fund managers. The paper also highlights that mimicking Berkshire Hathaway's trades can generate abnormal returns, particularly when focusing on smaller companies and specific anomalies like low book-to-market ratios and large accounting accruals.",
+  "implementation_steps": [
+    "Step 1: Obtain historical data on Berkshire Hathaway's quarterly 13F filings, which disclose their portfolio holdings.",
+    "Step 2: Identify stocks in which Berkshire Hathaway has increased or decreased its holdings compared to the previous quarter.",
+    "Step 3: For the mimicking strategy, buy stocks that Berkshire Hathaway has increased its holdings in and sell stocks that they have decreased their holdings in.",
+    "Step 4: For the contrarian strategy, sell short stocks that Berkshire Hathaway has increased its holdings in and buy stocks that they have decreased their holdings in.",
+    "Step 5: Focus on equally weighted portfolios, as the under-reaction is stronger for these portfolios compared to value-weighted portfolios.",
+    "Step 6: Consider investing in smaller companies, as the abnormal returns are higher for these stocks.",
+    "Step 7: Look for firms with low book-to-market ratios and large accounting accruals, as these characteristics are associated with Buffett's stock picking ability.",
+    "Step 8: Avoid firms with high asset growth, as these tend to underperform the market.",
+    "Step 9: Implement the strategy by rebalancing the portfolio quarterly, based on the latest 13F filings.",
+    "Step 10: Monitor the performance of the strategy and adjust as necessary, considering transaction costs and market conditions."
+  ],
+  "keywords": [
+    "mimicking strategy",
+    "contrarian strategy",
+    "Berkshire Hathaway",
+    "13F filings",
+    "abnormal returns",
+    "equally weighted portfolios",
+    "smaller companies",
+    "low book-to-market ratios",
+    "large accounting accruals",
+    "high asset growth"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "historical price data",
+    "Berkshire Hathaway's 13F filings",
+    "company financials (book-to-market ratios, accounting accruals, asset growth)"
+  ],
+  "limitations": "The strategy assumes that the market will continue to under-react to Berkshire Hathaway's trades and that professional investors will remain overconfident. Transaction costs and market conditions may affect the profitability of the strategy.",
+  "confidence_score": "75%"
+}

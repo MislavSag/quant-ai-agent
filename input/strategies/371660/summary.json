@@ -1,0 +1,42 @@
+{
+  "title": "Cointegration-Based Index Tracking Strategy with Regime-Switching Dispersion Signals",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the time-varying relationship between **index dispersion** (cross-sectional standard deviation of stock prices) and **excess returns** from a cointegration-based index tracking portfolio. The core idea is:\n    1. **Cointegration Tracking Portfolio**: Construct a portfolio that replicates a market index (e.g., DJIA, SP100) using a cointegrating regression of the form *log(P) = log(index) + \u03b5t*, where *P* is the tracking portfolio. The portfolio is rebalanced every 10 trading days using OLS coefficients from a 3\u20135-year rolling window of daily data.\n    2. **Index Dispersion**: Measure dispersion as the cross-sectional standard deviation of stock prices around their mean (reconstructed index). High dispersion indicates divergence from equilibrium.\n    3. **Regime-Switching Dynamics**: A Markov switching model identifies two regimes:\n       - **Regime 1 (High Volatility)**: Positive relationship between dispersion and excess returns. An *increase* in dispersion predicts *higher* excess returns from tracking.\n       - **Regime 2 (Low Volatility)**: Negative relationship. An *increase* in dispersion predicts *lower* excess returns.\n    4. **Trading Signals**: Generate signals based on:\n       - Lagged changes in dispersion (1\u20132 days).\n       - Forecasted regime probabilities from the Markov model.\n       - **Rule 1**: Hold the tracking portfolio only when the signal aligns with the regime (e.g., +dispersion in Regime 1 or -dispersion in Regime 2).\n       - **Rule 2**: Go long/short the tracking portfolio based on regime signals, rebalancing daily.\n\n    The strategy is **market-neutral** (excess returns uncorrelated with market returns) and performs best during crises or high-dispersion periods. Backtests show strong risk-adjusted returns (information ratios of 2.65\u20133.56 in-sample and 1.89\u20133.15 out-of-sample).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Universes**: Select a market index (e.g., SP100, FTSE100, CAC40) and its constituent stocks.\n    - **Data Requirements**:\n      - Daily **price data** for all index constituents (minimum 5 years for calibration).\n      - Compute the **index level** (equal-weighted or cap-weighted) as the target.\n      - Calculate **index dispersion** daily as the cross-sectional standard deviation of log stock prices:\n        *Dispersion_t = std(log(Price_i,t) for i in 1..N)*, where *N* is the number of stocks.\n      - Compute **daily changes in dispersion**: *DD_t = Dispersion_t - Dispersion_{t-1}*.\n    ",
+    "\n    **Step 2: Cointegration Tracking Portfolio Construction**\n    - **Rolling Regression**: For each rebalance date (every 10 trading days):\n      1. Use the past 3\u20135 years of daily data to estimate the cointegrating relationship:\n         *log(P_t) = \u03b2_0 + \u03b2_1 * log(Index_t) + \u03b5_t*\n         via OLS, where *P_t* is the tracking portfolio value.\n      2. Test residuals *\u03b5_t* for stationarity (e.g., ADF test) to confirm cointegration.\n      3. Derive portfolio weights *w_i* for each stock *i* such that the weighted portfolio *P_t = \u03a3 w_i * Price_i,t* minimizes the tracking error to *log(Index_t)*.\n    - **Weight Normalization**: Ensure weights sum to 1 and are long-only (no shorting in the base portfolio).\n    - **Rebalance**: Adjust the portfolio to the new weights every 10 days.\n    ",
+    "\n    **Step 3: Markov Switching Model for Regime Detection**\n    - **Model Specification**: Estimate a 2-regime Markov switching model for excess returns (*XR_t*) from tracking:\n      *XR_t = \u03b1_s + \u03b21_s * XR_{t-1} + \u03b22_s * DD_t + \u03b23_s * DD_{t-1} + \u03b24_s * DD_{t-2} + \u03b5_t*,\n      where *s \u2208 {1, 2}* (regime), and *XR_t = log(P_t / Index_t)*.\n    - **Regime Characteristics** (from paper):\n      - **Regime 1**: Higher volatility, positive skewness, *\u03b22 > 0* (dispersion \u2191 \u2192 XR \u2191).\n      - **Regime 2**: Lower volatility, negative skewness, *\u03b22 < 0* (dispersion \u2191 \u2192 XR \u2193).\n    - **Estimation**: Use maximum likelihood to fit the model to historical *XR_t* and *DD_t* data. Outputs:\n      - Regime coefficients (*\u03b1_s, \u03b21_s, \u03b22_s, \u03b23_s, \u03b24_s*).\n      - Transition probabilities (*p11, p22*).\n      - Daily **filtered probabilities** *P(s_t | data)* for each regime.\n    - **Tools**: Use QuantConnect\u2019s `MarkovHiddenModel` or implement via Python\u2019s `statsmodels` (offline).\n    ",
+    "\n    **Step 4: Trading Signal Generation**\n    - **Daily Signals**: For each day *t*:\n      1. Compute *DD_t* (change in dispersion from *t-1* to *t*).\n      2. Get the **forecasted regime probability** *P(s_{t+1} = 1 | data_t)* from the Markov model.\n      3. **Rule 1 (Long-Only)**:\n         - Hold the tracking portfolio (*P*) if:\n           - *DD_t > 0* **and** *P(s_{t+1} = 1) > 0.5* (Regime 1), **or**\n           - *DD_t < 0* **and** *P(s_{t+1} = 2) > 0.5* (Regime 2).\n         - Otherwise, hold cash (or exit positions).\n      4. **Rule 2 (Long/Short)**:\n         - Go **long** *P* if the above condition is met.\n         - Go **short** *P* (or inverse) otherwise.\n    - **Signal Smoothing (Optional)**: To reduce turnover, require *|DD_t| > threshold* (e.g., 1 standard deviation of historical *DD*).\n    ",
+    "\n    **Step 5: Portfolio Execution**\n    - **Rebalancing**:\n      - **Tracking Portfolio**: Rebalance every 10 days to new cointegration weights.\n      - **Trading Rules**: Rebalance daily based on regime signals (long/short/cash).\n    - **Transaction Costs**: Assume 10 bps per trade. To mitigate:\n      - Impose a minimum signal strength (e.g., *|DD_t| > 0.5%*).\n      - Reduce rebalance frequency to weekly if daily is prohibitive.\n    - **Leverage**: Rule 2 may require shorting; ensure margin availability.\n    ",
+    "\n    **Step 6: Backtesting & Validation**\n    - **Metrics**: Track cumulative returns, annualized volatility, and information ratio (*IR = return/volatility*).\n    - **Regime Stability**: Monitor if regime characteristics (e.g., *\u03b22* signs) hold out-of-sample.\n    - **Robustness Checks**:\n      - Test on multiple indices (SP100, DJIA, CAC40).\n      - Vary calibration windows (3 vs. 5 years) and rebalance frequencies (5 vs. 10 days).\n      - Compare against a passive index tracker.\n    "
+  ],
+  "keywords": [
+    "cointegration",
+    "index tracking",
+    "error correction model (ECM)",
+    "index dispersion",
+    "cross-sectional standard deviation",
+    "Markov switching model",
+    "regime-dependent trading",
+    "market-neutral",
+    "excess returns",
+    "rolling OLS regression",
+    "long-short",
+    "volatility regimes",
+    "crisis alpha",
+    "mean reversion",
+    "equilibrium pricing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price data for index constituents (minimum 5 years)",
+    "index level data (equal-weighted or cap-weighted)",
+    "cross-sectional standard deviation calculations",
+    "Markov switching model estimation (requires historical excess returns and dispersion changes)"
+  ],
+  "limitations": "\n    - **Data Sensitivity**: Performance depends on the stability of cointegration relationships, which may break down during structural market changes.\n    - **Transaction Costs**: Daily rebalancing for Rule 2 may erode returns; requires optimization.\n    - **Regime Identification**: Markov models assume regimes are persistent; rapid switches may reduce predictability.\n    - **Index Selection**: Works best for indices with cointegrated constituents (e.g., large-cap indices). Small-cap or sector-specific indices may not exhibit stable cointegration.\n    - **Look-Ahead Bias**: In-sample regime parameters may not hold out-of-sample; requires walk-forward validation.\n    - **Shorting Constraints**: Rule 2 assumes ability to short the tracking portfolio, which may not be feasible for all assets.\n  ",
+  "confidence_score": "75%"
+}

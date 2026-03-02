@@ -1,0 +1,49 @@
+{
+  "title": "Intraday Momentum Strategy with Dynamic Noise Boundaries and Volatility-Adjusted Exposure for SPY",
+  "relevant": true,
+  "summary": "\n    This strategy is an intraday momentum-based approach applied to SPY (S&P 500 ETF) that exploits demand/supply imbalances using dynamic noise boundaries. The core idea is to identify when the price deviates from a 'noise area'\u2014a region where prices oscillate under balanced buying/selling pressure\u2014calculated using the average movement over the past 14 days. The strategy adjusts for overnight gaps and uses time-varying boundaries to adapt to intraday volatility.\n\n    Positions are initiated when the price crosses the upper or lower boundary of the noise area, with long positions taken above the upper boundary and short positions below the lower boundary. The strategy employs a trailing stop mechanism based on the Volume Weighted Average Price (VWAP) and the noise boundaries to lock in profits and limit downside risk. Exposure is dynamically adjusted based on recent market volatility to maintain a target daily volatility of 2%, ensuring a stable risk profile.\n\n    Trades are executed at semi-hourly intervals (e.g., 9:30 AM, 10:00 AM, etc.) to avoid overtrading, and positions are closed either at the end of the trading day or if the price crosses the opposite boundary of the noise area. The strategy also incorporates a volatility-scaling mechanism to cap leverage at 4x, aligning with standard brokerage policies.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - Obtain historical intraday price data for SPY, including Open, High, Low, Close, and Volume at 1-minute or tick-level granularity.\n    - Calculate the daily Open price (Opent) for each trading day.\n    - Compute the Volume Weighted Average Price (VWAP) for each intraday interval (e.g., every 30 minutes) using the formula:\n      VWAP = \u03a3 (Price \u00d7 Volume) / \u03a3 Volume.\n    ",
+    "\n    **Step 2: Calculate the Noise Area Boundaries**\n    - For each trading day, compute the average intraday movement over the past 14 days. This is done by calculating the average of the absolute differences between the High and Low prices for each of the past 14 days.\n      AvgMove14 = (1/14) \u00d7 \u03a3 |High_t - Low_t| for t = 1 to 14.\n    - Define the Upper Boundary (UB) and Lower Boundary (LB) for the current day as:\n      UB = Opent + (AvgMove14 / 2)\n      LB = Opent - (AvgMove14 / 2)\n    - Adjust the boundaries for overnight gaps (difference between the current day's Open and the previous day's Close) by adding/subtracting the gap amount to UB and LB.\n    ",
+    "\n    **Step 3: Define Time-Varying Boundaries**\n    - Divide the trading day into semi-hourly intervals (e.g., 9:30 AM, 10:00 AM, etc.).\n    - For each interval, adjust the UB and LB dynamically based on the time of day. For example, the boundaries can be tightened during low-volatility periods (e.g., midday) and widened during high-volatility periods (e.g., market open/close).\n    - Example adjustment: Multiply AvgMove14 by a time-dependent scaling factor (e.g., 0.8 for midday, 1.2 for open/close).\n    ",
+    "\n    **Step 4: Signal Generation**\n    - At each semi-hourly interval, check if the current price crosses the UB or LB:\n      - If the price > UB, initiate a long position.\n      - If the price < LB, initiate a short position.\n    - If the price crosses the opposite boundary (e.g., a long position is open and the price crosses LB), close the existing position and open a new position in the opposite direction.\n    ",
+    "\n    **Step 5: Position Sizing and Volatility Adjustment**\n    - Calculate the daily volatility of SPY (\u03c3SPY,t) as the standard deviation of the past 5 days' intraday returns.\n    - Determine the number of shares to trade (Sharest) using the formula:\n      Sharest = (AUM_t-1 \u00d7 min(4, \u03c3target / \u03c3SPY,t)) / Opent,\n      where AUM_t-1 is the account equity at the start of the day, \u03c3target is the target daily volatility (2% or 0.02), and the leverage cap is 4x.\n    ",
+    "\n    **Step 6: Trailing Stop Mechanism**\n    - For long positions, set the trailing stop as the maximum of the UB and VWAP.\n    - For short positions, set the trailing stop as the minimum of the LB and VWAP.\n    - If the price hits the trailing stop, close the position immediately.\n    ",
+    "\n    **Step 7: Trade Execution and Risk Management**\n    - Execute trades at semi-hourly intervals (e.g., 9:30 AM, 10:00 AM, etc.) to avoid overtrading.\n    - Close all open positions at the market close (4:00 PM ET).\n    - Incorporate transaction costs: assume a commission of $0.0035 per share and slippage of $0.001 per share.\n    ",
+    "\n    **Step 8: Backtesting and Performance Evaluation**\n    - Backtest the strategy using historical data from 2007 to 2024.\n    - Calculate performance metrics such as total return, annualized return, volatility, Sharpe ratio, maximum drawdown, and win rate.\n    - Compare the strategy's performance against a passive buy-and-hold strategy in SPY.\n    ",
+    "\n    **Step 9: Sensitivity Analysis**\n    - Test the strategy's robustness under different market regimes (high/low volatility) and varying commission/slippage levels.\n    - Analyze the impact of the RSI(5) indicator on strategy performance. For example, if RSI(5) > 70, reduce position sizes or avoid trades, as high RSI may indicate mean reversion.\n    ",
+    "\n    **Step 10: Live Implementation (Optional)**\n    - Implement the strategy in a live trading environment using a brokerage API (e.g., Interactive Brokers, TD Ameritrade).\n    - Monitor trades in real-time and adjust parameters as needed based on market conditions.\n    - Ensure compliance with risk management rules, such as the 4x leverage cap and daily volatility target.\n    "
+  ],
+  "keywords": [
+    "intraday momentum",
+    "noise area",
+    "dynamic boundaries",
+    "trailing stop",
+    "VWAP",
+    "volatility scaling",
+    "time-varying boundaries",
+    "SPY",
+    "semi-hourly intervals",
+    "RSI(5)",
+    "gap adjustment",
+    "leverage cap",
+    "transaction costs",
+    "slippage",
+    "demand/supply imbalance"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "intraday price data (Open, High, Low, Close, Volume) for SPY at 1-minute or tick-level granularity",
+    "historical VWAP calculations",
+    "14-day lookback for average movement",
+    "5-day lookback for volatility calculation",
+    "RSI(5) indicator data",
+    "transaction cost data (commissions, slippage)"
+  ],
+  "limitations": "\n    - The strategy assumes that intraday momentum patterns observed in SPY will persist, which may not hold in all market regimes (e.g., during extreme volatility or black swan events).\n    - Performance is sensitive to transaction costs and slippage, which can significantly impact profitability, especially for high-frequency intraday strategies.\n    - The strategy relies on the accuracy of VWAP and noise boundary calculations, which may be affected by data quality or outliers.\n    - The 4x leverage cap may limit potential returns during strong trending periods.\n    - The strategy does not account for macroeconomic events or news-driven price jumps, which can disrupt intraday patterns.\n    - Backtested performance may not translate to live trading due to latency, execution risks, or changes in market microstructure.\n  ",
+  "confidence_score": "92%"
+}

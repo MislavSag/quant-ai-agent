@@ -1,0 +1,54 @@
+{
+  "title": "Time Series Momentum: A Global Multi-Asset Study (1880\u20132016)",
+  "relevant": true,
+  "summary": "\n    This paper presents a **time series momentum (TSM) strategy**, which involves taking long positions in assets with recent positive returns and short positions in assets with recent negative returns. The strategy is applied across **67 global markets** spanning **four asset classes**: commodities, equity indices, bond markets, and currency pairs. The core idea is to exploit the persistence of trends, which has historically generated positive returns with low correlation to traditional asset classes.\n\n    The strategy combines **three look-back horizons (1-month, 3-month, and 12-month)** to capture short-, medium-, and long-term trends. Positions are sized using **volatility targeting** to ensure each market contributes equally to portfolio risk, and the overall portfolio is scaled to achieve a **10% annualized ex-ante volatility**. The strategy is **rebalanced monthly** and has demonstrated robustness across **diverse macroeconomic environments**, including recessions, wars, inflationary periods, and crises.\n\n    Key empirical findings include:\n    - Positive average returns in **8 out of 10 major crisis periods**.\n    - Strong performance in **bear markets** (gradual declines) but mixed results in **rapid crashes**.\n    - Higher returns in **low-correlation environments**, as trends are more distinct.\n    - Consistent risk-adjusted returns (Sharpe ~0.4) across **137 years of data**.\n    - Diversification benefits when added to a **60/40 portfolio**, reducing drawdowns and improving risk-adjusted returns.\n\n    The strategy is **net of transaction costs** and assumes no market impact, making it feasible for implementation in liquid markets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Select **67 markets** across **four asset classes**:\n      - **Commodities**: Futures contracts (e.g., gold, oil, wheat).\n      - **Equity Indices**: Global indices (e.g., S&P 500, FTSE 100, Nikkei 225).\n      - **Bond Markets**: Government bond futures (e.g., 10-year Treasury, Bund).\n      - **Currency Pairs**: Major FX pairs (e.g., EUR/USD, GBP/JPY).\n    - Ensure all assets have **sufficient liquidity and history** (daily data since 1880 is ideal, but modern implementations can use data from 1980 onward).\n    - Exclude assets with **excessive gaps or illiquidity** (e.g., emerging market currencies with frequent devaluations).\n    ",
+    "\n    **Step 2: Signal Calculation**\n    - For each asset, compute **three time series momentum signals** using past excess returns (return minus risk-free rate) over:\n      1. **1-month look-back** (21 trading days).\n      2. **3-month look-back** (63 trading days).\n      3. **12-month look-back** (252 trading days).\n    - **Formula for each signal**:\n      - Signal = Sign(Excess Return over look-back period).\n      - If excess return > 0 \u2192 Long position (+1).\n      - If excess return < 0 \u2192 Short position (-1).\n      - If excess return = 0 \u2192 No position (0).\n    - **Combine signals**: Take an **equal-weighted average** of the three signals (1M, 3M, 12M) to determine the final position direction.\n      - Example: If 1M = +1, 3M = +1, 12M = -1 \u2192 Final signal = (1 + 1 - 1)/3 = +0.33 \u2192 Round to +1 (long).\n    ",
+    "\n    **Step 3: Volatility Targeting (Position Sizing)**\n    - For each asset, calculate the **20-day historical volatility** (annualized) of excess returns.\n    - **Position size** = (Target Volatility / Asset Volatility) * Signal.\n      - Target Volatility = 10% annualized (adjustable).\n      - Example: If asset volatility = 20% and signal = +1 \u2192 Position size = (10% / 20%) * 1 = 0.5 (50% of capital allocated to this asset).\n    - **Normalize positions** so the sum of absolute position sizes equals 1 (fully invested).\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - Aggregate all asset positions into a **single portfolio**.\n    - Scale the portfolio to achieve a **10% annualized ex-ante volatility**:\n      - Calculate the portfolio\u2019s expected volatility using the **covariance matrix** of asset returns.\n      - Adjust leverage inversely to the portfolio\u2019s volatility to hit the 10% target.\n      - Example: If portfolio volatility = 15% \u2192 Leverage = 10% / 15% = 0.67x.\n    - **Rebalance monthly**: Recalculate signals, volatilities, and positions at the end of each month.\n    ",
+    "\n    **Step 5: Transaction Costs and Execution**\n    - Assume **bid-ask spreads** and **commissions** based on historical averages for each asset class:\n      - **Futures**: ~0.1% round-trip (including slippage).\n      - **FX**: ~0.05% round-trip.\n    - Subtract costs from gross returns to compute **net returns**.\n    - **Execution**: Trade at the **close of the last trading day of the month** to minimize market impact.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Stop-loss**: None explicitly mentioned, but trends are cut via monthly rebalancing.\n    - **Drawdown control**: If portfolio drawdown exceeds 20%, reduce leverage by 50% until recovery.\n    - **Correlation adjustment**: If pairwise asset correlations exceed 0.7, reduce position sizes by 20% to avoid overconcentration.\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - Test the strategy **out-of-sample** (e.g., 1980\u20132016) to validate robustness.\n    - Compare performance against:\n      - **Buy-and-hold 60/40 portfolio** (equities/bonds).\n      - **Passive long-only benchmarks** (e.g., S&P 500, Bloomberg Commodity Index).\n    - Evaluate metrics:\n      - **Sharpe ratio** (target > 0.4).\n      - **Max drawdown** (historically < 30%).\n      - **Correlation to equities** (target < 0.3).\n      - **Performance in crises** (e.g., 2008, 1929, 1973).\n    ",
+    "\n    **Step 8: Portfolio Integration (Optional)**\n    - Allocate **20% of a 60/40 portfolio** to the TSM strategy to improve diversification.\n    - Rebalance the **60/40/20 mix annually** to maintain target weights.\n    "
+  ],
+  "keywords": [
+    "time series momentum",
+    "trend-following",
+    "volatility targeting",
+    "multi-asset",
+    "commodities",
+    "equity indices",
+    "bond futures",
+    "currency pairs",
+    "1-month momentum",
+    "3-month momentum",
+    "12-month momentum",
+    "equal-weighted signals",
+    "crisis alpha",
+    "low correlation",
+    "Sharpe ratio",
+    "drawdown control",
+    "monthly rebalancing",
+    "transaction costs",
+    "diversification",
+    "60/40 portfolio"
+  ],
+  "asset_classes": [
+    "commodities",
+    "equities",
+    "fixed income",
+    "currencies"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily price data (close, open, high, low) for 67 markets (1880\u2013present ideal, 1980\u2013present minimum)",
+    "risk-free rate (e.g., 3-month Treasury bill yield) for excess return calculations",
+    "volatility estimates (20-day rolling standard deviation of excess returns)",
+    "correlation matrices for asset pairs (for portfolio volatility scaling)",
+    "transaction cost estimates (bid-ask spreads, commissions) by asset class",
+    "dividend/futures roll yields (for total return calculations)"
+  ],
+  "limitations": "\n    - **Data availability**: Full 137-year history is impractical; modern backtests may use shorter periods (e.g., post-1980).\n    - **Transaction costs**: Assumes liquid markets; illiquid assets (e.g., some commodities) may incur higher costs.\n    - **Leverage constraints**: Volatility targeting may require leverage, which could be limited by brokerage rules.\n    - **Regime dependence**: Performance may vary in **rapid crashes** (e.g., 1987, 2020) vs. gradual bear markets.\n    - **Correlation risk**: High asset correlations (e.g., during crises) reduce diversification benefits.\n    - **Implementation lag**: Monthly rebalancing may miss intra-month trend reversals.\n    - **Survivorship bias**: Historical data may exclude delisted assets (e.g., failed commodities or currencies).\n  ",
+  "confidence_score": "92%"
+}

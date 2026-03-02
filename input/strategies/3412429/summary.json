@@ -1,0 +1,41 @@
+{
+  "title": "RSI-Based Trend-Momentum Trading Strategy for Equities",
+  "relevant": true,
+  "summary": "\n    This strategy combines two RSI-based indicators\u2014**RSI Bull Range** and **RSI Bull Momentum**\u2014to identify stocks with strong upside momentum in the S&P 500 universe. The core idea is that stocks exhibiting persistent high RSI values (above 70) and avoiding bearish ranges (below 40) over a 75\u2013125-day lookback period tend to continue outperforming. The strategy enters long positions when both indicators confirm bullish conditions and exits when either indicator reverses.\n\n    Key empirical findings:\n    - Success rates exceed 50% for lookback periods of 75+ days.\n    - Profit/Loss ratios range from 2.0 to 2.5, indicating outsized gains relative to losses.\n    - Bullish signals outperform bearish signals due to the S&P 500's structural upward bias.\n    - Adding a market timing filter (e.g., S&P 500 above its 200-day MA) improves risk-adjusted returns by avoiding drawdowns during weak market regimes.\n\n    The strategy is purely systematic, relying on standard RSI calculations and price-based filters, making it fully implementable in QuantConnect without proprietary data.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Select the top 500 U.S. equities by market capitalization (or use the S&P 500 constituents) as the initial universe.\n    - Filter for liquidity: exclude stocks with average daily volume < 1M shares or price < $5.\n    - Rebalance the universe monthly to maintain representation.\n    ",
+    "\n    **Step 2: Calculate RSI Indicators**\n    - For each stock, compute the **14-day RSI** using the standard Wilder's formula:\n      1. Calculate price changes over the last 14 days.\n      2. Separate gains and losses: gains = max(0, close_t - close_{t-1}), losses = max(0, close_{t-1} - close_t).\n      3. Compute average gain (AG) and average loss (AL) over the lookback period (smoothed with a factor of 13 for 14-day RSI).\n      4. RSI = 100 - (100 / (1 + (AG / AL))).\n    - Compute two derived indicators for each stock over a **75-day lookback period** (adjustable to 100 or 125 days):\n      1. **RSI Bull Range**: Count the number of days RSI stayed between 40 and 100 (inclusive). If this count equals the lookback period (e.g., 75/75 days), the indicator is active (value = 1).\n      2. **RSI Bull Momentum**: Count the number of days RSI exceeded 70. If this count equals the lookback period (e.g., 75/75 days), the indicator is active (value = 1).\n    ",
+    "\n    **Step 3: Generate Signals**\n    - **Entry Signal**: Go long a stock when **both** indicators are active (value = 1) on the same day. This confirms:\n      - The stock has avoided bearish RSI ranges (stayed above 40) for the entire lookback period.\n      - The stock has maintained strong momentum (RSI > 70) for the entire lookback period.\n    - **Exit Signal**: Close the position when **either** indicator reverses:\n      - RSI Bull Range deactivates (RSI dips below 40).\n      - RSI Bull Momentum deactivates (RSI fails to exceed 70).\n    - **Optional Market Timing Filter**: Only open new positions if the S&P 500 Index is above its 200-day simple moving average (SMA). Close all positions if the S&P 500 falls below its 200-day SMA.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - Allocate capital equally across all stocks with active signals (e.g., 1% per position for 100 stocks).\n    - Limit portfolio concentration to 20% per sector to avoid over-exposure.\n    - Rebalance positions weekly to maintain equal weighting and adjust for new signals/exits.\n    ",
+    "\n    **Step 5: Risk Management**\n    - Set a stop-loss at 8% below the entry price for each position.\n    - Cap the maximum portfolio drawdown at 15% (reduce position sizes dynamically if drawdown approaches this threshold).\n    - Avoid opening new positions if the portfolio's current exposure exceeds 90% of capital.\n    ",
+    "\n    **Step 6: Backtesting Parameters**\n    - **Lookback Periods**: Test 75, 100, and 125 days for both RSI Bull Range and RSI Bull Momentum. Optimize for the highest Profit/Loss ratio.\n    - **Transaction Costs**: Assume 0.1% slippage + $0.01 per share commission.\n    - **Benchmark**: Compare returns against the S&P 500 Total Return Index.\n    - **Performance Metrics**: Track success rate, Profit/Loss ratio, Sharpe ratio, and max drawdown.\n    ",
+    "\n    **Step 7: Execution**\n    - Implement the strategy in QuantConnect using the following components:\n      - **Universe Selection**: `AddUniverse()` with liquidity filters.\n      - **RSI Calculation**: Use `RelativeStrengthIndex()` with a 14-day period.\n      - **Custom Indicators**: Create `RSIBullRange` and `RSIBullMomentum` classes to track the lookback conditions.\n      - **Market Timing**: Use `SMA()` for the S&P 500's 200-day moving average.\n      - **Portfolio Management**: Use `SetHoldings()` for equal-weighted allocation and `Liquidate()` for exits.\n    "
+  ],
+  "keywords": [
+    "RSI",
+    "momentum",
+    "trend-following",
+    "relative strength",
+    "bull range",
+    "market timing",
+    "S&P 500",
+    "200-day moving average",
+    "equal weighting",
+    "success rate",
+    "profit/loss ratio",
+    "lookback period",
+    "systematic trading",
+    "quantitative filters"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily OHLCV data (open, high, low, close, volume) for S&P 500 stocks",
+    "S&P 500 Index price data for market timing filter",
+    "sector classification data (optional, for risk management)"
+  ],
+  "limitations": "\n    - **Lookback Sensitivity**: Performance varies significantly with the choice of lookback period (75 vs. 125 days). Overfitting risk if not validated out-of-sample.\n    - **Market Regime Dependency**: Bullish signals may underperform during prolonged bear markets (mitigated by the 200-day MA filter).\n    - **Transaction Costs**: High turnover from weekly rebalancing may erode returns in low-liquidity stocks.\n    - **Survivorship Bias**: Backtests on current S&P 500 constituents may overstate historical performance.\n    - **RSI Thresholds**: Fixed thresholds (40, 70) may not adapt to volatility regimes; dynamic thresholds could improve robustness.\n  ",
+  "confidence_score": "92%"
+}

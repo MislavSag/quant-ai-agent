@@ -1,0 +1,46 @@
+{
+  "title": "Intraday and Overnight Contrarian Trading Strategies Based on Mean Reversion of Extreme Price Moves",
+  "relevant": true,
+  "summary": "\n    The paper proposes two **contrarian mean-reversion strategies** that exploit overreaction effects in stock prices during **daytime (open-to-close)** and **overnight (close-to-open)** periods. The core idea is that stocks experiencing extreme negative returns in one period (day or night) tend to revert in the subsequent period, generating alpha.\n\n    **Strategy 1 (Night Reversion):**\n    - **Decision Period:** Close-to-Open (overnight)\n    - **Holding Period:** Open-to-Close (next day)\n    - Buy the **worst-performing stocks overnight**, hold them during the day, and sell at the close.\n    - Targets mean reversion after **overnight shocks** (e.g., negative news or liquidity imbalances).\n\n    **Strategy 2 (Day Reversion):**\n    - **Decision Period:** Open-to-Close (daytime)\n    - **Holding Period:** Close-to-Open (overnight)\n    - Buy the **worst-performing stocks during the day**, hold them overnight, and sell at the next open.\n    - Targets mean reversion after **intraday overreaction** (e.g., panic selling or momentum unwinds).\n\n    **Key Findings:**\n    - Both strategies generate **significant alpha** (0.2% daily for S&P 500) even after accounting for transaction costs and bid-ask bounce effects.\n    - **Information ratios** range from **1.59 to 6.70**, with higher profitability in **small-cap stocks** (S&P 600) due to greater overreaction and illiquidity.\n    - Returns are **not explained by standard factor models** (CAPM, Fama-French 3/5-factor, Carhart momentum), suggesting a unique alpha source.\n    - **First 2 deciles** (worst performers) drive most profits, with annualized returns up to **215%** (though with high drawdowns of ~48%).\n    - **Version 1 (Night Reversion)** is more profitable but volatile; **Version 2 (Day Reversion)** is less volatile but has a smaller edge.\n\n    **Why It Works:**\n    - **Overreaction Hypothesis:** Extreme moves (especially in small caps) are followed by reversals due to liquidity constraints or investor overreaction.\n    - **Bid-Ask Bounce Mitigation:** Trading at open/close avoids the noise from intraday bid-ask spreads.\n    - **Non-Standard Holding Periods:** Exploits inefficiencies in **day vs. night** return patterns (e.g., higher volatility during trading hours).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Select a **stock universe** (e.g., S&P 500, S&P 400 MidCap, or S&P 600 SmallCap).\n    - Filter for **liquid stocks** (e.g., exclude stocks with average daily volume < 100K shares or price < $5 to avoid illiquidity issues).\n    - Ensure the universe is **rebalanced daily** to include only current constituents of the index.\n    ",
+    "\n    **Step 2: Define Decision and Holding Periods**\n    - **Strategy 1 (Night Reversion):**\n      - **Decision Period:** Measure returns from **today\u2019s close to tomorrow\u2019s open** (overnight).\n      - **Holding Period:** Hold from **tomorrow\u2019s open to tomorrow\u2019s close** (daytime).\n    - **Strategy 2 (Day Reversion):**\n      - **Decision Period:** Measure returns from **today\u2019s open to today\u2019s close** (daytime).\n      - **Holding Period:** Hold from **today\u2019s close to tomorrow\u2019s open** (overnight).\n    - Use **minute-level or tick data** to calculate precise open/close prices (or approximate with daily OHLC data if minute data is unavailable).\n    ",
+    "\n    **Step 3: Rank Stocks by Performance**\n    - For the **decision period**, calculate the **return** for each stock:\n      - **Strategy 1:** Return = (Open_price_tomorrow - Close_price_today) / Close_price_today\n      - **Strategy 2:** Return = (Close_price_today - Open_price_today) / Open_price_today\n    - Rank stocks by **ascending return** (worst performers first).\n    - Select the **bottom N stocks** (e.g., bottom decile or bottom 2 deciles for higher conviction).\n      - Example: For S&P 500, N = 50 (bottom 10%) or N = 100 (bottom 20%).\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - Allocate capital **equally** across the selected N stocks (e.g., 1/N weight per stock).\n    - **Entry Execution:**\n      - **Strategy 1:** Buy at **tomorrow\u2019s open** (use market-on-open orders).\n      - **Strategy 2:** Buy at **today\u2019s close** (use market-on-close orders).\n    - **Exit Execution:**\n      - **Strategy 1:** Sell at **tomorrow\u2019s close** (market-on-close).\n      - **Strategy 2:** Sell at **tomorrow\u2019s open** (market-on-open).\n    - **Avoid Shorting:** The paper focuses on **long-only** implementation (no short selling of top performers).\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Position Sizing:** Limit exposure to **5\u201310% per stock** to avoid concentration risk.\n    - **Volatility Scaling:** Adjust position sizes inversely to the **realized volatility** of the selected stocks (e.g., reduce positions if overnight volatility spikes).\n    - **Stop-Loss:** Implement a **5\u201310% intraday stop-loss** to limit losses from adverse gaps (especially for Strategy 2 holding overnight).\n    - **Leverage Constraints:** Cap leverage at **2x\u20133x** to control drawdowns (given high volatility in small caps).\n    ",
+    "\n    **Step 6: Transaction Cost Control**\n    - Use **limit orders** near open/close auctions to minimize slippage.\n    - Estimate **bid-ask spread impact** and exclude stocks with spreads > 1% of price.\n    - Assume **0.1\u20130.3% round-trip costs** per trade (adjust based on broker fees).\n    ",
+    "\n    **Step 7: Performance Evaluation**\n    - Calculate **daily returns** for the portfolio:\n      - Strategy 1: (Close_price_tomorrow - Open_price_tomorrow) / Open_price_tomorrow\n      - Strategy 2: (Open_price_tomorrow - Close_price_today) / Close_price_today\n    - Compute **sharpe ratio**, **information ratio**, **max drawdown**, and **alpha** (vs. benchmark index).\n    - Compare against a **close-to-close contrarian benchmark** (e.g., buying worst performers from close-to-close).\n    - Test robustness across:\n      - Different **stock universes** (small/mid/large cap).\n      - Different **decile cutoffs** (e.g., bottom 1 vs. bottom 2 deciles).\n      - Different **time periods** (in-sample vs. out-of-sample).\n    ",
+    "\n    **Step 8: Factor Exposure Analysis (Optional)**\n    - Regress portfolio returns against **Fama-French 5 factors** (Market, SMB, HML, RMW, CMA) + **Momentum** to confirm alpha is not explained by standard risk premia.\n    - Check exposure to **liquidity risk** (e.g., using Amihud illiquidity measure).\n    ",
+    "\n    **Step 9: Backtest Validation**\n    - Run a **walk-forward backtest** with:\n      - **1-year rolling windows** for parameter optimization (e.g., number of stocks N).\n      - **Out-of-sample period** to test robustness.\n    - Account for:\n      - **Survivorship bias** (use delisted stock data if available).\n      - **Look-ahead bias** (ensure no future data is used for rankings).\n    "
+  ],
+  "keywords": [
+    "contrarian strategy",
+    "mean reversion",
+    "overnight effect",
+    "intraday overreaction",
+    "open-to-close returns",
+    "close-to-open returns",
+    "decile ranking",
+    "small-cap alpha",
+    "bid-ask bounce",
+    "information ratio",
+    "Fama-French factors",
+    "liquidity risk",
+    "walk-forward backtest",
+    "market-on-open orders",
+    "market-on-close orders"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "minute-level or daily OHLC price data (open/high/low/close)",
+    "volume data (to filter illiquid stocks)",
+    "index constituent lists (e.g., S&P 500, S&P 400, S&P 600) with historical additions/deletions",
+    "bid-ask spread data (optional, for transaction cost estimation)",
+    "delisted stock returns (optional, to avoid survivorship bias)"
+  ],
+  "limitations": "\n    - **High Turnover:** Daily rebalancing leads to significant transaction costs, especially for small caps.\n    - **Small-Cap Focus:** Most alpha comes from small caps (S&P 600), which may have higher bid-ask spreads and slippage.\n    - **Overnight Risk:** Strategy 2 (holding overnight) is exposed to gap risk from news events.\n    - **Decay Over Time:** Information ratios decline in recent years, suggesting potential crowding or arbitrage.\n    - **Liquidity Constraints:** May not scale well for large AUM due to limited liquidity in bottom deciles.\n    - **Data Dependency:** Requires accurate open/close prices; approximations may introduce noise.\n  ",
+  "confidence_score": "88%"
+}

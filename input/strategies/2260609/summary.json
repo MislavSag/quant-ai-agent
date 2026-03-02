@@ -1,0 +1,47 @@
+{
+  "title": "Volatility-Adjusted Technical Trading Strategies: Filtering Flat Days for Improved Performance",
+  "relevant": true,
+  "summary": "\n    This paper introduces a **volatility-based filtering mechanism** to enhance the performance of technical trading strategies by excluding 'flat' or low-information days. The core idea is that days with absolute returns below a threshold (e.g., 0.25% or 20% of the daily return standard deviation) contribute little to directional trends and can distort technical signals. By filtering these days, the remaining 'information-rich' days (20-30% of observations) retain the statistical properties of the full series while improving signal quality.\n\n    Three concrete strategies are proposed:\n    1. **Filtered 2-Day Runs Mean-Reversion**:\n       - Enter **long** after two consecutive up-days (excluding flat days) and **short** after two consecutive down-days.\n       - Filtering doubles annualized returns (2000-2012) and reduces transaction costs by lowering trade frequency.\n       - Risk management via **10% stop-loss** further improves risk-adjusted returns.\n\n    2. **Filtered Dual Moving-Average Crossover (DMAC)**:\n       - Uses a **short-term MA (5-50 days)** and **long-term MA (200 days)**, but calculates MAs **only over non-flat days**.\n       - The filtered DMAC outperforms the unfiltered version across all tested parameters, with annualized returns varying <1% across short-term MA lengths (showing robustness).\n       - Example: A 50/200-day filtered DMAC beats buy-and-hold SPX by ~16% annually (2000-2012).\n\n    3. **Filtered Price-Channel Breakout**:\n       - Uses a **200-day lookback** for upper/lower price channels, but extends the window dynamically to exclude flat days.\n       - The filtered version **doubles the final account value** (1990-2012) vs. unfiltered and outperforms buy-and-hold SPX.\n       - Effective lookback stretches to ~250 days after filtering, aligning with institutional trading horizons.\n\n    **Key Insight**: Filtering flat days reduces noise, improves parameter robustness, and enhances risk-adjusted returns across all tested strategies (mean-reversion, trend-following, breakout). The method is broadly applicable to other technical rules, indices, and asset classes.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define the Volatility Filter**\n    - Calculate the **daily return threshold** as either:\n      1. A **static threshold** (e.g., 0.25% absolute return), **or**\n      2. A **dynamic threshold** (e.g., 20% of the rolling 20-day standard deviation of daily returns, or the prior day\u2019s CBOE VIX scaled to daily moves).\n    - For each trading day, classify it as:\n      - **\u2018Essential\u2019**: If the absolute return \u2265 threshold.\n      - **\u2018Flat\u2019**: If the absolute return < threshold (exclude from strategy calculations).\n    - Store a binary mask (1=essential, 0=flat) for all historical days to apply consistently across strategies.\n    ",
+    "\n    **Step 2: Implement the Filtered 2-Day Runs Mean-Reversion Strategy**\n    - **Parameters**:\n      - Lookback window: Unlimited (but practically 5-10 days to count runs).\n      - Entry/Exit: 2 consecutive up/down days (non-flat).\n      - Optional: 10% stop-loss for risk management.\n    - **Algorithm**:\n      1. For each day, check if it is \u2018essential\u2019 (per Step 1). If flat, skip.\n      2. Count consecutive \u2018essential\u2019 up-days or down-days:\n         - If **2+ consecutive up-days**: Enter **short** at close (or next open).\n         - If **2+ consecutive down-days**: Enter **long** at close (or next open).\n      3. Hold the position until the opposite run condition is met (e.g., 2 up-days to exit a long).\n      4. Apply a **10% trailing stop-loss** (optional) to limit drawdowns.\n    - **Position Sizing**: 100% capital allocation (or leverage via futures).\n    ",
+    "\n    **Step 3: Implement the Filtered Dual Moving-Average Crossover (DMAC)**\n    - **Parameters**:\n      - Short-term MA: 5, 10, 20, 25, 30, 40, or 50 days (optimizable).\n      - Long-term MA: 200 days (fixed).\n      - Position options: 100% long, 50% short, or 100% short when SMA < LMA.\n    - **Algorithm**:\n      1. For each day in the lookback window:\n         - If the day is \u2018flat\u2019 (per Step 1), **exclude it** and extend the window backward to the next \u2018essential\u2019 day.\n         - Example: For a 50-day SMA, if 10 days are flat, use the most recent 50 \u2018essential\u2019 days (which may span 60+ calendar days).\n      2. Compute the **filtered SMA** and **filtered LMA** using only \u2018essential\u2019 days.\n      3. Generate signals:\n         - **Long**: When filtered SMA > filtered LMA.\n         - **Short/Flat**: When filtered SMA < filtered LMA (choose 0%, 50%, or 100% short).\n      4. Rebalance at the close of each \u2018essential\u2019 day.\n    - **Note**: The effective lookback for the 200-day LMA will typically extend to ~250 calendar days after filtering.\n    ",
+    "\n    **Step 4: Implement the Filtered Price-Channel Breakout Strategy**\n    - **Parameters**:\n      - Lookback window: 200 days (nominal), extended dynamically to exclude flat days.\n      - Position: 100% long/short.\n    - **Algorithm**:\n      1. For each day in the 200-day window:\n         - Exclude \u2018flat\u2019 days and replace them with earlier \u2018essential\u2019 days to maintain 200 \u2018essential\u2019 observations.\n      2. Compute:\n         - **Upper bound (M_t)**: Max price over the filtered 200-day window.\n         - **Lower bound (m_t)**: Min price over the filtered 200-day window.\n      3. Generate signals:\n         - If **current position is long**:\n           - Switch to **short** if close < m_t.\n           - Else, hold long.\n         - If **current position is short**:\n           - Switch to **long** if close > M_t.\n           - Else, hold short.\n      4. Trade at the close of \u2018essential\u2019 days only.\n    - **Note**: The effective lookback will often exceed 200 calendar days (e.g., ~250 days).\n    ",
+    "\n    **Step 5: Backtest and Optimize**\n    - **Data Requirements**:\n      - Daily **close prices** and **returns** for the asset (e.g., SPX).\n      - Optional: CBOE VIX for dynamic thresholding.\n    - **Backtest Period**: Test over multiple regimes (e.g., 2000-2012, 1990-2012).\n    - **Optimization**:\n      - For **2-day runs**: Test stop-loss levels (e.g., 5%, 10%, 15%).\n      - For **DMAC**: Test short-term MA lengths (5-50 days) and short-position sizes (0%, 50%, 100%).\n      - For **channel breakout**: Test lookback windows (150-250 days).\n    - **Performance Metrics**: Compare annualized returns, Sharpe ratio, max drawdown, and win rate vs. buy-and-hold.\n    ",
+    "\n    **Step 6: Risk Management and Execution**\n    - **Leverage**: Use futures or margin to amplify returns (e.g., 1.5x-2x leverage).\n    - **Transaction Costs**: Estimate slippage and fees, especially for high-frequency strategies (though filtering reduces trade count).\n    - **Walk-Forward Analysis**: Validate robustness by testing thresholds and parameters in out-of-sample periods.\n    - **Portfolio Integration**: Combine filtered strategies with uncorrelated assets (e.g., bonds, commodities) for diversification.\n    "
+  ],
+  "keywords": [
+    "volatility filter",
+    "flat-day exclusion",
+    "mean reversion",
+    "2-day runs",
+    "dual moving average crossover (DMAC)",
+    "Golden Cross",
+    "price-channel breakout",
+    "trend following",
+    "stop-loss",
+    "leverage",
+    "SPX",
+    "technical trading",
+    "noise reduction",
+    "dynamic lookback",
+    "risk-adjusted returns",
+    "backtesting",
+    "parameter robustness",
+    "transaction cost reduction"
+  ],
+  "asset_classes": [
+    "equities",
+    "indices",
+    "futures"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily close prices",
+    "daily returns",
+    "volatility data (optional, e.g., CBOE VIX)",
+    "historical price series for lookback windows (up to 250 days)"
+  ],
+  "limitations": "\n    - **Threshold Sensitivity**: Performance depends on the choice of flat-day threshold (0.25% may not be optimal for all assets/periods).\n    - **Lookback Extension**: Filtering stretches effective lookbacks, which may introduce look-ahead bias if not handled carefully in backtests.\n    - **Asset-Specific**: Thresholds and parameters (e.g., 2-day runs) are optimized for SPX; other assets may require recalibration.\n    - **Leverage Risk**: While filtering improves signal quality, leveraged positions can amplify drawdowns during regime shifts.\n    - **Transaction Costs**: Though reduced, costs are not explicitly modeled in the paper\u2019s backtests.\n    - **Regime Dependence**: Strategies may underperform in low-volatility or sideways markets where few days exceed the threshold.\n  ",
+  "confidence_score": "92%"
+}

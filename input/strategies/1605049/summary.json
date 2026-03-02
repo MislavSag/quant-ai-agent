@@ -1,0 +1,35 @@
+{
+  "title": "Improved Reversal Strategy with Smart Portfolio Construction",
+  "relevant": true,
+  "summary": "A reversal strategy that involves taking long positions in loser stocks and short positions in winner stocks, with a focus on large-cap stocks to reduce trading costs. The strategy uses a 'smart' portfolio construction algorithm to lower turnover and improve profitability.",
+  "implementation_steps": [
+    "Step 1: Define the universe of stocks to the largest 1,500, 500, or 100 U.S. stocks based on market capitalization.",
+    "Step 2: Calculate the past-week returns for each stock in the universe.",
+    "Step 3: Rank the stocks based on their past-week returns.",
+    "Step 4: Identify the top 20% of stocks with the lowest returns (losers) and the top 20% with the highest returns (winners).",
+    "Step 5: For the 'smart' portfolio construction, wait until stocks are ranked among the top 50% of winner (loser) stocks before selling (buying back).",
+    "Step 6: Take long positions in the identified loser stocks and short positions in the identified winner stocks.",
+    "Step 7: Set the trade size to $1 million USD per stock, deflated back in time by 10% per annum.",
+    "Step 8: Rebalance the portfolio at a pre-specified interval (daily or weekly).",
+    "Step 9: Calculate the gross and net returns, considering trading costs.",
+    "Step 10: Optimize the strategy by adjusting the rebalancing frequency and trade rules to reduce turnover and improve net returns."
+  ],
+  "keywords": [
+    "reversal strategy",
+    "large-cap stocks",
+    "smart portfolio construction",
+    "trading costs",
+    "turnover reduction"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "market capitalization data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs beyond those estimated by the Nomura model.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,48 @@
+{
+  "title": "Compounding Fragility Diagnostics for Risk Management and Trading Strategy Optimization",
+  "relevant": true,
+  "summary": "\n    This paper introduces a framework for measuring **compounding fragility**\u2014the divergence between ensemble-average (arithmetic) and time-average (geometric) growth rates\u2014using four key diagnostics:\n    1. **Compounding Fraction (\u03a9)**: Measures the efficiency of converting arithmetic growth into geometric growth (0 < \u03a9 \u2264 1). Higher \u03a9 indicates better compounding.\n    2. **Ergodicity Gap (\u0393)**: Quantifies the loss in growth rate due to non-ergodicity (\u0393 \u2265 0). Lower \u0393 is preferable.\n    3. **Simple-Return Slope (\u03bd)**: Ratio of time-average to ensemble-average simple returns. Ill-conditioned near zero-mean regimes.\n    4. **Phase Angle (\u03d5)**: Stable alternative to \u03bd in near-zero-mean regimes, measuring orientation.\n\n    **Key Findings for Trading Strategies**:\n    - \u03a9 and \u0393 are **strong predictors of future realized risk** (e.g., drawdowns, variance) across asset classes (US/Turkish equities, FX) and horizons (63\u2013252 days).\n    - \u0393 outperforms traditional metrics (Sharpe, VaR, Expected Shortfall) in detecting fragility driven by variance and body spread, while ES is better for far-tail risks.\n    - **Optimization Insights**:\n      - Maximizing \u03a9 (or minimizing \u0393) improves long-term compounding.\n      - Minimizing log-variance or maximizing log-mean return aligns with higher \u03a9/\u03bd.\n      - Phase Angle (\u03d5) can stabilize signals in low-mean regimes.\n\n    **Strategy Core Idea**:\n    Use \u03a9, \u0393, and \u03d5 as **dynamic risk filters** to:\n    1. **Adjust position sizing**: Reduce exposure when \u0393 spikes (high fragility) or \u03a9 drops (poor compounding).\n    2. **Set stop-losses/leverage limits**: Scale leverage inversely with \u0393 (\u2113* \u221d 1/\u0393).\n    3. **Asset selection**: Prefer assets with higher \u03a9 or lower \u0393 in portfolio construction.\n    4. **Regime adaptation**: Switch between \u03bd (high-mean regimes) and \u03d5 (near-zero-mean regimes) for signal stability.\n\n    **Empirical Validation**:\n    - \u0393 predicts future risk with **Spearman correlations of 0.24\u20130.39** (vs. ES\u2019s inconsistent performance).\n    - Works across markets (equities, FX) and is **threshold-independent**, unlike VaR/ES.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Assets**: Select liquid assets with sufficient history (e.g., S&P 500 constituents, FX majors like EUR/USD, Turkish equities).\n    - **Data Requirements**:\n      - Daily **price returns** (close-to-close) for \u22655 years (1,260 days) to compute rolling windows.\n      - Calculate **log returns** (r_t = log(P_t / P_{t-1})) for compounding metrics.\n    - **Preprocessing**:\n      - Winsorize extreme returns (e.g., cap at \u00b13\u03c3) to mitigate outlier bias.\n      - Compute rolling windows: 252-day (1-year) for \u03a9/\u0393/\u03bd/\u03d5, 1,260-day (5-year) for tail risk (VaR/ES).\n    ",
+    "\n    **Step 2: Compute Compounding Diagnostics**\n    For each rolling window (e.g., daily updated 252-day window):\n    - **Ensemble-Average Growth (Arithmetic Mean, \u03bc)**:\n      \u03bc = (1/T) * \u03a3 (r_t), where r_t = log(1 + R_t), R_t = simple return.\n    - **Time-Average Growth (Geometric Mean, g)**:\n      g = (1/T) * \u03a3 log(1 + R_t) \u2248 \u03bc - (1/2)\u03c3\u00b2 (for small returns).\n    - **Compounding Fraction (\u03a9)**:\n      \u03a9 = g / \u03bc, clipped to [0, 1]. If \u03bc \u2264 0, set \u03a9 = 0 (no compounding).\n    - **Ergodicity Gap (\u0393)**:\n      \u0393 = \u03bc - g = \u03bc * (1 - \u03a9).\n    - **Simple-Return Slope (\u03bd)**:\n      \u03bd = g_arith / \u03bc, where g_arith = (1/T) * \u03a3 R_t (arithmetic simple return).\n      *Note*: Unstable when \u03bc \u2248 0; use Phase Angle (\u03d5) instead.\n    - **Phase Angle (\u03d5)**:\n      \u03d5 = arctan(\u03c3 / |\u03bc|), where \u03c3 = std(r_t). Robust to near-zero \u03bc.\n    ",
+    "\n    **Step 3: Generate Trading Signals**\n    - **Primary Signal (\u0393-based Risk Filter)**:\n      1. Rank assets by \u0393 (highest = most fragile).\n      2. **Exposure Throttling**: Reduce position size by 50% for assets in the top decile of \u0393.\n      3. **Leverage Adjustment**: Cap leverage at \u2113* = 1 / (1 + \u0393) (inverse to fragility).\n    - **Secondary Signal (\u03a9-based Selection)**:\n      1. Rank assets by \u03a9 (highest = best compounders).\n      2. **Portfolio Tilt**: Overweight top \u03a9 quintile, underweight bottom quintile.\n    - **Regime Switch (\u03bd/\u03d5)**:\n      - If |\u03bc| > 0.01% (daily), use \u03bd for ranking.\n      - Else, use \u03d5 (stable in low-mean regimes).\n    - **Tail Risk Overlay (ES)**:\n      - If ES(5%) > 2%, reduce exposure by 20% (complementary to \u0393).\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Asset Universe**: Top 100 liquid equities or FX pairs.\n    - **Weighting**:\n      - **\u03a9-Gamma Blend**: Weight = 0.6 * (\u03a9_rank) + 0.4 * (1/\u0393_rank), normalized.\n      - **Volatility Targeting**: Scale positions to target 10% annualized volatility.\n    - **Rebalancing**: Weekly (or monthly for FX) to align with diagnostic windows.\n    ",
+    "\n    **Step 5: Risk Management Guardrails**\n    - **Maximum \u0393**: If portfolio \u0393 > 0.05 (5%), reduce gross exposure by 30%.\n    - **Stop-Loss**: Exit positions if \u0393 spikes >2\u03c3 above its 252-day mean.\n    - **Drawdown Control**: If portfolio MDD > 10%, halt new trades until \u0393 normalizes.\n    ",
+    "\n    **Step 6: Backtesting Protocol**\n    - **Horizons**: Test predictive power of \u0393/\u03a9 for 63-day and 252-day forward returns.\n    - **Metrics**:\n      - **Primary**: Spearman correlation between \u0393_t and future MDD/realized variance.\n      - **Secondary**: Sharpe ratio, \u03a9 improvement vs. benchmark.\n    - **Baselines**: Compare against static 60/40 portfolio and ES-only risk control.\n    ",
+    "\n    **Step 7: Execution Rules**\n    - **Order Type**: Use limit orders to minimize slippage (critical for high-\u0393 assets).\n    - **Transaction Costs**: Assume 10 bps per trade; exclude assets with bid-ask > 5 bps.\n    - **Leverage**: Apply \u2113* cap dynamically (e.g., 2x max if \u0393 < 0.02).\n    "
+  ],
+  "keywords": [
+    "compounding fragility",
+    "ergodicity gap (\u0393)",
+    "compounding fraction (\u03a9)",
+    "phase angle (\u03d5)",
+    "simple-return slope (\u03bd)",
+    "geometric mean vs. arithmetic mean",
+    "drawdown prediction",
+    "tail risk (ES, VaR)",
+    "dynamic leverage",
+    "volatility targeting",
+    "Spearman rank correlation",
+    "Winsorization",
+    "regime switching",
+    "risk parity",
+    "non-ergodic systems"
+  ],
+  "asset_classes": [
+    "equities",
+    "foreign exchange (FX)",
+    "global macro"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price returns (close-to-close)",
+    "log returns",
+    "rolling volatility (252-day)",
+    "historical drawdowns",
+    "Value at Risk (VaR) at 5%",
+    "Expected Shortfall (ES) at 5%",
+    "liquidity metrics (bid-ask spread)"
+  ],
+  "limitations": "\n    - **Data Sensitivity**: Requires long history (\u22655 years) for stable \u0393/\u03a9 estimates; may underperform in structural breaks (e.g., crises).\n    - **Assumptions**:\n      - Log-normality approximation for g \u2248 \u03bc - 0.5\u03c3\u00b2 holds for small returns; breaks down for |R_t| > 10%.\n      - \u0393 and \u03a9 are **backward-looking**; predictive power decays in non-stationary regimes.\n    - **Implementation Risks**:\n      - **Liquidity**: High-\u0393 assets may have wide bid-ask spreads, increasing costs.\n      - **Turnover**: Frequent rebalancing (weekly) may erode gains via transaction costs.\n      - **Parameter Risk**: Thresholds (e.g., \u0393 > 0.05) are arbitrary; requires optimization.\n    - **Market-Specific**:\n      - Works best in **mean-reverting markets** (e.g., FX); may fail in strong trends (e.g., crypto).\n      - ES overlay adds value in **fat-tailed markets** (e.g., Turkish equities) but may overfit.\n  ",
+  "confidence_score": "75%"
+}

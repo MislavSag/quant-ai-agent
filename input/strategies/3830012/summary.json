@@ -1,0 +1,57 @@
+{
+  "relevant": true,
+  "title": "Adaptive Volatility Targeting via Context-Aware Deep Reinforcement Learning for Portfolio Allocation",
+  "summary": "\nThis paper proposes a **quantitative trading strategy** that dynamically allocates portfolio weights across multiple volatility-targeting models using **Deep Reinforcement Learning (DRL)**. The core idea is to:\n1. Use **14 distinct volatility prediction models** (e.g., GARCH, HAR, HEAVY, moving averages, PCA-based implied volatility) to generate volatility estimates for a bond futures portfolio.\n2. Train a **DRL agent** to select the optimal volatility model (or combination) at each time step, conditioned on:\n   - **Contextual inputs**: Macro signals (short/long-term), risk appetite indices, historical returns/volatility (HAR), and regime indicators (e.g., TYVIX).\n   - **Portfolio metrics**: Past performance of each volatility model, maximum/minimum returns, and volatility of model-based strategies.\n3. **Scale portfolio allocations inversely to the selected volatility estimate** to target a constant volatility level (e.g., 10% annualized), rebalancing weekly.\n4. **Outperform benchmarks** (Markowitz, arithmetic average, 'follow-the-winner') by adapting to regime changes (e.g., switching to low-vol models in bull markets and high-vol models in bear markets).\n\nThe strategy achieves **1% higher annual net returns** and a **0.1 increase in Sharpe ratio** over a 5-year horizon compared to traditional methods, with reduced max drawdowns by timing volatility regime shifts.\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Asset Data**: Obtain daily price/return data for a bond futures contract (e.g., 10-Year Treasury Note Futures) over a 10+ year history.\n    - **Contextual Data**:\n      - **Macro Signals**: Short-term (e.g., 3-month) and long-term (e.g., 12-month) macroeconomic indicators (e.g., GDP growth, inflation). Normalize to z-scores.\n      - **Risk Appetite Indices**: Short/long-term risk appetite proxies (e.g., VIX, credit spreads). Use rolling 21-day and 252-day averages.\n      - **Volatility Indices**: TYVIX (bond volatility index) and its principal components (PCA-decomposed).\n      - **HAR Features**: Heterogeneous autoregressive (HAR) volatility estimates (1-day, 1-week, 1-month lags).\n    - **Volatility Model Inputs**: For each of the 14 models (e.g., GARCH(1,1), EWMA, HEAVY), compute daily volatility forecasts using past 252 days of returns. Store as a 14x1 vector per day.\n    ",
+    "\n    **Step 2: Volatility Model Zoo (14 Models)**\n    Implement the following volatility prediction models to generate daily estimates (\u03c3\u209c\u1d62 for model *i*):\n    1. **Naive Moving Average**: 21-day rolling standard deviation of returns.\n    2. **Exponential Moving Average (EWMA)**: RM2006 model with \u03bb=0.94.\n    3. **GARCH(1,1)**: \u03c9 + \u03b1r\u209c\u208b\u2081\u00b2 + \u03b2\u03c3\u209c\u208b\u2081\u00b2 (fit via MLE).\n    4. **GJR-GARCH**: Asymmetric GARCH with leverage term for negative returns.\n    5. **HEAVY**: High-frequency volatility model using 5-minute returns.\n    6. **HAR**: Heterogeneous autoregressive model with daily/weekly/monthly volatility components.\n    7. **Level Shift**: Detect abrupt volatility jumps via statistical process control (e.g., CUSUM test).\n    8. **Adjusted TYVIX**: Scale TYVIX to match realized volatility (rolling 21-day correlation adjustment).\n    9. **PCA Volatility**: First principal component of VIX, TYVIX, and other volatility indices, renormalized.\n    10. **Implied Volatility**: Directly use TYVIX as a forward-looking estimate.\n    11. **Regime-Switching GARCH**: Markov-switching GARCH with 2 states (high/low vol).\n    12. **Historical Volatility**: 63-day rolling standard deviation.\n    13. **Realized Volatility**: Sum of squared 5-minute returns (if high-frequency data available).\n    14. **Arithmetic Average**: Mean of all other 13 models\u2019 estimates.\n    ",
+    "\n    **Step 3: DRL Agent Architecture**\n    - **State Space (S\u209c)**:\n      - Volatility estimates from 14 models (14-dim vector).\n      - Contextual features: 6 macro signals, 4 risk appetite indices, 3 HAR terms, TYVIX, PCA components (14-dim total).\n      - Portfolio metrics: Past 21-day returns/volatility of each model\u2019s strategy (28-dim).\n      - **Total state dimension**: 14 + 14 + 28 = 56 features.\n    - **Action Space (A\u209c)**:\n      - Discrete selection of 1 of 14 models (or softmax-weighted combination if using continuous actions).\n    - **Reward Function (R\u209c)**:\n      - R\u209c = (P\u209c/P\u209c\u208b\u2081) - 0.5 * (\u03c3_target - \u03c3_realized)\u00b2, where:\n        - P\u209c = Portfolio value at time *t*.\n        - \u03c3_target = 10% annualized volatility target.\n        - \u03c3_realized = Rolling 21-day volatility of portfolio returns.\n    - **Network**:\n      - **Actor-Critic** with 3 hidden layers (256, 128, 64 units), ReLU activation.\n      - **Contextual Branch**: Separate LSTM (32 units) to process macro/risk appetite time series.\n      - **Training**: PPO algorithm with entropy regularization (\u03bb=0.01).\n    ",
+    "\n    **Step 4: Volatility Targeting Allocation**\n    For the selected model\u2019s volatility estimate \u03c3\u209c\u1d62:\n    1. Compute target portfolio weight: w\u209c = (\u03c3_target / \u03c3\u209c\u1d62) * w_base, where w_base = 1 (100% allocation to bond futures).\n    2. Clip weights to [0, 2] to avoid extreme leverage.\n    3. Rebalance weekly to maintain target volatility.\n    ",
+    "\n    **Step 5: Walk-Forward Training**\n    - **Initial Training**: Use 5 years of data (2010\u20132014) to pretrain the DRL agent.\n    - **Rolling Window**: Every 6 months, retrain on the past 5 years (expanding window) and test on the next 6 months.\n    - **Model Persistence**: Keep the best-performing model (by validation Sharpe ratio) for live trading.\n    ",
+    "\n    **Step 6: Benchmark Comparisons**\n    Implement 4 benchmarks for performance comparison:\n    1. **Markowitz**: Quadratic optimizer to minimize variance for a 10% target return (using all 14 models\u2019 volatility estimates).\n    2. **Arithmetic Average**: Equal-weight blend of all 14 models\u2019 volatility estimates.\n    3. **Follow-the-Winner**: Select the top-performing model from the past year.\n    4. **Buy-and-Hold**: 100% allocation to bond futures with no volatility targeting.\n    ",
+    "\n    **Step 7: Live Trading Simulation**\n    - **Execution**: At each weekly rebalance:\n      1. Generate state S\u209c (volatility estimates + contextual features).\n      2. Query DRL agent for action A\u209c (selected model index).\n      3. Compute weight w\u209c = \u03c3_target / \u03c3\u209c\u1d62.\n      4. Place orders to adjust futures position to w\u209c * portfolio value.\n    - **Transaction Costs**: Assume 1 basis point per trade (0.01%).\n    - **Slippage**: Model with 50% of bid-ask spread (use rolling 21-day average spread).\n    ",
+    "\n    **Step 8: Risk Management**\n    - **Drawdown Control**: If portfolio drawdown > 10%, switch to the lowest-volatility model (GARCH) until recovery.\n    - **Volatility Override**: If any model\u2019s \u03c3\u209c\u1d62 > 30%, cap at 30% for weight calculation.\n    - **Leverage Limit**: Maximum 2x exposure (w\u209c \u2264 2).\n    ",
+    "\n    **Step 9: Performance Evaluation**\n    - **Metrics**: Annualized return, Sharpe ratio (risk-free rate = 0), max drawdown, Calmar ratio.\n    - **Statistical Tests**:\n      - Two-tailed t-test to compare DRL vs. benchmarks (null: \u03bc_DRL = \u03bc_benchmark).\n      - Diebold-Mariano test for predictive accuracy of volatility models.\n    - **Feature Importance**: SHAP values to explain DRL decisions (e.g., which contextual features drive model selection).\n    "
+  ],
+  "keywords": [
+    "volatility targeting",
+    "deep reinforcement learning",
+    "GARCH",
+    "HAR model",
+    "HEAVY volatility",
+    "PCA decomposition",
+    "regime switching",
+    "walk-forward analysis",
+    "portfolio allocation",
+    "bond futures",
+    "TYVIX",
+    "macro signals",
+    "risk appetite",
+    "Markowitz optimization",
+    "PPO algorithm",
+    "contextual bandits",
+    "Sharpe ratio",
+    "max drawdown",
+    "asymmetric volatility",
+    "high-frequency data",
+    "model-free RL",
+    "model-based RL",
+    "volatility scaling"
+  ],
+  "asset_classes": [
+    "futures",
+    "fixed income"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "daily bond futures prices (10+ years)",
+    "high-frequency intraday returns (for HEAVY model, optional)",
+    "TYVIX index (or equivalent bond volatility index)",
+    "macro indicators (GDP, inflation, etc.)",
+    "risk appetite proxies (VIX, credit spreads)",
+    "volatility indices for PCA (VIX, TYVIX, etc.)",
+    "transaction cost estimates (bid-ask spreads)"
+  ],
+  "limitations": "\n  - **Data Dependency**: Requires long history of macro/risk appetite data, which may not be available for all markets.\n  - **Model Risk**: Performance hinges on the 14 volatility models\u2019 accuracy; poor models may mislead the DRL agent.\n  - **Regime Shift Lag**: The DRL agent may adapt slowly to sudden regime changes (e.g., COVID-19 volatility spikes).\n  - **Computational Cost**: Training the PPO agent requires significant resources (GPU recommended).\n  - **Overfitting Risk**: Walk-forward validation mitigates but does not eliminate overfitting to historical data.\n  - **Leverage Constraints**: Volatility targeting may require leverage in low-vol regimes, which could be restricted in practice.\n  - **Benchmark Simplicity**: The 'follow-the-winner' benchmark may not be realistic for live trading due to lookahead bias.\n  ",
+  "confidence_score": "88%"
+}

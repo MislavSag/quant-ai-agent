@@ -1,0 +1,55 @@
+{
+  "title": "Global Multi-Signal Short-Term Quantitative Trading Strategy with Cost-Mitigation Rules",
+  "relevant": true,
+  "summary": "\n    This paper describes a **global, multi-signal, short-term quantitative trading strategy** that combines five well-documented short-term signals:\n    (1) **short-term reversal**, (2) **short-term momentum**, (3) **short-term analyst revisions**, (4) **short-term risk**, and (5) **monthly seasonality**.\n    The core innovation lies in:\n    - **Composite signal construction**: Combining low-correlated signals to achieve diversification benefits, reducing volatility while maintaining high gross returns.\n    - **Cost-mitigation trading rules**: Using hysteresis-based portfolio construction (e.g., 10/50 or 20/20 rules) to reduce turnover and transaction costs.\n      For example, the '10/50' rule holds stocks that are currently in the top 10% *or* were in the top 50% in prior months, avoiding full portfolio refreshes.\n    - **Long-only and long-short variants**: The strategy is tested in both long-short (top-minus-bottom quintile) and long-only formats, with robust alphas (>12% annualized) across global regions (US, Europe, Japan/Pacific, emerging markets).\n    - **Implementation pragmatism**: Accounts for real-world frictions like trading lags (1\u20132 days), liquidity filters, and break-even cost thresholds (e.g., 55 bps for the 10/50 strategy).\n\n    The strategy is **high-frequency** (monthly rebalance) but adaptable to lower frequencies (quarterly/semi-annual) with adjusted expectations.\n    Key findings include:\n    - Net alphas remain significant even after conservative cost assumptions (e.g., 25 bps round-trip).\n    - Cross-regional diversification improves risk-adjusted returns.\n    - Sentiment and limits-to-arbitrage periods partially explain predictability but do not fully subsume the signals.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Universe**: Select a global equity universe (e.g., MSCI World + Emerging Markets constituents) with liquidity filters (e.g., minimum $100M market cap, $1M daily volume).\n    - **Data Requirements**:\n      - **Price/Volume**: Daily OHLCV data for the past 1\u201312 months (for reversal/momentum).\n      - **Analyst Revisions**: Monthly consensus earnings estimate changes (e.g., from IBES or Bloomberg).\n      - **Risk Metrics**: Idiosyncratic volatility (30-day rolling standard deviation of residuals from a market model).\n      - **Seasonality**: Monthly return patterns (e.g., January effect, turn-of-month).\n      - **Sentiment/Limits-to-Arbitrage**: Optional (e.g., Baker-Wurgler sentiment index, Amihud illiquidity measure).\n    - **Cleaning**: Remove delisted stocks, survivorship-bias adjust returns, and winsorize outliers at 1%/99%.\n    ",
+    "\n    **Step 2: Signal Calculation (Monthly)**\n    Calculate the following **standardized (z-score) signals** for each stock:\n    - **Short-Term Reversal (STR)**:\n      - Raw: Return from day -5 to day -1 (skip day 0 to avoid bid-ask bounce).\n      - Industry-adjusted: STR_raw \u2212 median(STR_raw for all stocks in the same industry).\n    - **Short-Term Momentum (STM)**:\n      - Return from day -21 to day -6 (skip the most recent 5 days to avoid reversal effects).\n    - **Analyst Revisions (AR)**:\n      - Monthly change in consensus earnings estimates, scaled by price.\n    - **Short-Term Risk (STD)**:\n      - Negative of the past 21-day idiosyncratic volatility (higher risk \u2192 worse score).\n    - **Monthly Seasonality (SEAS)**:\n      - Historical average return for the current calendar month (e.g., January = +0.5%, September = -0.3%).\n    - **Composite Signal**:\n      - Equal-weighted average of the 5 z-scores (or optimize weights via cross-validation).\n    ",
+    "\n    **Step 3: Portfolio Construction (10/50 or 20/20 Rules)**\n    - **Long Portfolio**:\n      1. Rank stocks by the composite signal (highest = best).\n      2. Select **top 10%** (for 10/50) or **top 20%** (for 20/20) as 'fresh candidates'.\n      3. Include stocks from the **prior month\u2019s portfolio** that are still in the **top 50%** (for 10/50) or **top 20%** (for 20/20).\n      4. Equal-weight all selected stocks.\n    - **Short Portfolio** (if long-short):\n      1. Rank stocks by the composite signal (lowest = worst).\n      2. Select **bottom 10%** (for 10/50) or **bottom 20%** (for 20/20) as 'fresh candidates'.\n      3. Include stocks from the **prior month\u2019s short portfolio** that are still in the **bottom 50%** (for 10/50) or **bottom 20%** (for 20/20).\n      4. Equal-weight all selected stocks.\n    - **Liquidity Filter**: Exclude stocks with <$1M average daily volume over the past 20 days.\n    ",
+    "\n    **Step 4: Trade Execution with Implementation Lags**\n    - **Timing**:\n      - Calculate signals on the **last trading day of the month**.\n      - Execute trades over the **first 1\u20132 days of the next month** (to simulate real-world implementation lag).\n    - **Order Routing**:\n      - For **new buys**: Place limit orders at the **volume-weighted average price (VWAP) of day 1**.\n      - For **sells**: Use VWAP of day 1 if liquid, or spread over days 1\u20132 for illiquid stocks.\n      - **Crossing Trades**: If selling a stock from one strategy\u2019s portfolio and buying it in another, offset the trades to minimize costs (~20% of trades may cross).\n    - **Slippage Estimate**: Assume 10 bps slippage for small-cap stocks, 5 bps for large-cap.\n    ",
+    "\n    **Step 5: Risk Management and Rebalancing**\n    - **Position Sizing**: Equal-weight within long/short portfolios (or Kelly-criterion optimized if leveraged).\n    - **Leverage**: Target 100% gross exposure for long-only, or 100% long/100% short for market-neutral.\n    - **Stop-Loss**: None (strategy relies on mean reversion of signals).\n    - **Rebalancing**:\n      - **Monthly**: Default frequency (end-of-month).\n      - **Quarterly/Semi-Annual**: For lower-turnover variants, reduce position sizes by 1/3 or 1/2 monthly to avoid abrupt changes.\n    - **Region Allocation**: Allocate capital proportionally to region market caps (e.g., 50% US, 30% Europe, 20% Japan/Pacific) or equal-weight regions.\n    ",
+    "\n    **Step 6: Performance Attribution and Cost Analysis**\n    - **Returns Calculation**:\n      - Gross return: Equal-weighted portfolio return (no costs).\n      - Net return: Subtract **actual trading costs** (bid-ask spread + commissions + slippage).\n    - **Alpha Models**:\n      - **CAPM Alpha**: Excess return over the market (e.g., MSCI World).\n      - **Fama-French 6-Factor Alpha**: Regress returns on market, size, value, profitability, investment, and momentum factors.\n    - **Break-Even Cost Analysis**:\n      - For each strategy variant (e.g., 10/50, 20/20), calculate the **maximum trading cost** where alpha turns zero.\n      - Example: If gross alpha = 15% and turnover = 200%, break-even cost = 15% / 200% = 7.5 bps per trade.\n    - **Turnover Metrics**:\n      - **One-way turnover**: % of portfolio value traded monthly (target <100% for 10/50).\n      - **Holding period**: Average = 1.5\u20132 months.\n    ",
+    "\n    **Step 7: Backtesting and Robustness Checks**\n    - **Time Periods**: Test over 2000\u20132020 (in-sample) and 2021\u2013present (out-of-sample).\n    - **Sub-Periods**: Analyze performance during high/low sentiment (Baker-Wurgler index) and high/low limits-to-arbitrage (Amihud illiquidity) regimes.\n    - **Signal Variations**:\n      - Replace industry-adjusted reversal with raw reversal.\n      - Exclude seasonality or risk signals to test robustness.\n    - **Region-Specific**: Run separate backtests for US, Europe, Japan/Pacific, and emerging markets.\n    - **Transaction Cost Scenarios**: Test with 0 bps (ideal), 25 bps (conservative), and 50 bps (stress) costs.\n    ",
+    "\n    **Step 8: Live Implementation Considerations**\n    - **Data Feeds**:\n      - **Pricing**: Use QuantConnect\u2019s default equity data or interactive brokers.\n      - **Analyst Revisions**: Subscribe to Zacks or Refinitiv IBES via API.\n      - **Risk/Fundamentals**: Pull from Morningstar or Bloomberg terminal.\n    - **Order Management**:\n      - Use QuantConnect\u2019s `LimitOrder` for VWAP execution.\n      - Implement **iceberg orders** for large positions to hide volume.\n    - **Monitoring**:\n      - Track **signal decay**: Alert if a signal\u2019s predictive power drops (e.g., reversal effect weakens).\n      - **Turnover spikes**: Pause trading if turnover exceeds 150% in a month.\n    - **Tax Optimization** (for long-only):\n      - Prioritize selling lots with the highest cost basis (in taxable accounts).\n    "
+  ],
+  "keywords": [
+    "short-term reversal",
+    "short-term momentum",
+    "analyst revisions",
+    "idiosyncratic volatility",
+    "monthly seasonality",
+    "composite signals",
+    "hysteresis portfolio construction",
+    "10/50 rule",
+    "20/20 rule",
+    "transaction cost mitigation",
+    "equal-weighting",
+    "long-short equity",
+    "long-only",
+    "implementation lag",
+    "break-even trading costs",
+    "Fama-French six-factor alpha",
+    "global diversification",
+    "turnover management",
+    "liquidity filtering",
+    "sentiment mispricing",
+    "limits-to-arbitrage"
+  ],
+  "asset_classes": [
+    "global equities",
+    "developed markets",
+    "emerging markets"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily OHLCV data (12+ months history)",
+    "monthly analyst estimate revisions (e.g., IBES)",
+    "idiosyncratic volatility (21-day rolling)",
+    "industry classifications (e.g., GICS)",
+    "market cap and liquidity filters",
+    "calendar month identifiers (for seasonality)",
+    "optional: sentiment indices (e.g., Baker-Wurgler), illiquidity measures (e.g., Amihud)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean, survivorship-bias-free data for analyst revisions and volatility, which may not be available for all markets (e.g., emerging markets).\n    - **Turnover Sensitivity**: High turnover (~100\u2013200% annually) makes the strategy sensitive to trading costs; may underperform in markets with wide bid-ask spreads.\n    - **Signal Decay Risk**: Short-term signals (e.g., reversal) can weaken if widely arbitraged; requires continuous monitoring.\n    - **Region-Specific Risks**: Emerging markets may have higher costs and lower liquidity, reducing net alphas.\n    - **Implementation Lag**: Assumes 1\u20132 days to trade; longer lags (e.g., 5+ days) degrade performance.\n    - **No Intra-Month Adjustments**: Purely monthly strategy; does not react to intra-month news events.\n    - **Equal-Weighting**: May lead to concentration in small-cap stocks; consider market-cap weighting for scalability.\n  ",
+  "confidence_score": "92%"
+}

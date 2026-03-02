@@ -1,0 +1,34 @@
+{
+  "title": "Potential Trading-Strategy Insights from the High-Low Spread Estimator",
+  "relevant": true,
+  "summary": "The paper introduces a high-low spread estimator that can be used to estimate bid-ask spreads and liquidity, which can inform trading strategies. The key insights include using the high-low spread to avoid or hedge small-cap strategies during high-spread periods, using it as a liquidity filter, and constructing liquidity-sorted portfolios to capture the liquidity premium.",
+  "implementation_steps": [
+    "Step 1: Calculate the high-low spread for each stock using the formula: (High - Low) / ((High + Low) / 2).",
+    "Step 2: Sort stocks into deciles based on their high-low spread.",
+    "Step 3: For the Liquidity-Premium Long-Short strategy, go long the least-liquid decile and short the most-liquid decile.",
+    "Step 4: For the Single-Side Illiquid-Stock Long strategy, form a portfolio of the least-liquid decile.",
+    "Step 5: Rebalance the portfolio monthly to maintain the liquidity-sorted positions.",
+    "Step 6: Use the high-low spread as a liquidity proxy in execution algorithms to optimize trade size and timing.",
+    "Step 7: Incorporate the high-low spread estimator into volatility-based strategies to refine volatility inputs."
+  ],
+  "keywords": [
+    "high-low spread",
+    "liquidity premium",
+    "liquidity filter",
+    "small-cap stocks",
+    "execution algorithms",
+    "volatility-based strategies"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "OTC options"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily high and low prices",
+    "monthly returns"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The strategy may not be effective in all market conditions.",
+  "confidence_score": "85%"
+}

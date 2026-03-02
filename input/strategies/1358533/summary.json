@@ -1,0 +1,38 @@
+{
+  "title": "A Quantitative Framework for Diversification in Trading Strategies",
+  "relevant": true,
+  "summary": "The paper introduces a quantitative framework for diversification in trading strategies, focusing on optimizing the trade-off between expected return and diversification. It proposes tools like the diversification distribution, effective number of uncorrelated bets, and the mean-diversification frontier to systematically design and evaluate trading strategies. The framework can be applied to various strategies, including relative-value, market-neutral, bond immunization, and long-short equity pairs.",
+  "implementation_steps": [
+    "Step 1: Define the universe of assets to be considered in the portfolio.",
+    "Step 2: Compute the covariance matrix of the asset returns to identify principal components or factors.",
+    "Step 3: Calculate the diversification distribution to understand how risk is spread across uncorrelated bets.",
+    "Step 4: Compute the effective number of uncorrelated bets (diversification-number) using the entropy of the diversification distribution.",
+    "Step 5: Define the mean-diversification frontier by optimizing the trade-off between expected return and diversification.",
+    "Step 6: Implement the recursive-acceptance selection algorithm to identify a small set of securities for reallocation.",
+    "Step 7: Adjust expected returns for transaction-impact costs using the piecewise function T_n(v).",
+    "Step 8: Apply the framework to specific strategies such as relative-value, market-neutral, or long-short equity pairs.",
+    "Step 9: Monitor and rebalance the portfolio periodically to maintain the desired diversification and return objectives."
+  ],
+  "keywords": [
+    "diversification",
+    "mean-diversification frontier",
+    "recursive-acceptance selection algorithm",
+    "transaction-impact costs",
+    "principal components",
+    "entropy-based metric"
+  ],
+  "asset_classes": [
+    "equities",
+    "fixed income",
+    "derivatives"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "volume data",
+    "covariance matrix",
+    "transaction cost data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and that transaction costs can be accurately modeled. The implementation requires a recursive-acceptance selection algorithm, which may need to be adapted for specific use cases.",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,42 @@
+{
+  "title": "VIX Futures Term Structure as a Contrarian Market Timing Indicator for S&P500 Returns",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the predictive power of the VIX futures term structure (slope) to generate contrarian trading signals for the S&P500.\n    The core idea is that:\n    1. A **negative slope (backwardation)** in the VIX futures term structure signals an oversold market and predicts **positive future S&P500 returns**, serving as a **buy signal**.\n    2. A **positive slope (contango)** is not actionable in this strategy, as the paper finds it lacks predictive power for market timing.\n\n    The strategy is implemented as follows:\n    - Calculate the **slope of the VIX futures term structure** (e.g., difference between 2nd-month and 1st-month VIX futures prices, normalized by time to expiration).\n    - When the slope is **below a threshold (e.g., 20th percentile of historical slopes, indicating backwardation)**, go **long S&P500 (or SPY ETF)**.\n    - Hold the position for a fixed period (e.g., 1 week to 1 month) or until the slope exits backwardation.\n    - Exit or reduce exposure when the slope reverts to neutral/contango.\n\n    The paper emphasizes the **long-term significance** of this effect, with stronger results over weekly/quarterly horizons. The strategy is purely **contrarian**, exploiting mean-reversion in volatility term structure.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily price data** for the first and second-month VIX futures contracts (e.g., VX1 and VX2 symbols on CBOE).\n    - Obtain **daily price data** for the S&P500 index or an ETF proxy (e.g., SPY).\n    - Ensure data alignment (same time zone, no survivorship bias). Use QuantConnect\u2019s `AddFuture(VIX)` and `AddEquity(SPY)` methods.\n    ",
+    "\n    **Step 2: Calculate the VIX Futures Term Structure Slope**\n    - For each trading day, compute the **slope** as:\n      `slope = (Price(VX2) - Price(VX1)) / (Days_to_Expiry(VX2) - Days_to_Expiry(VX1))`\n      where `Days_to_Expiry` is the number of calendar days until each contract\u2019s expiration.\n    - Normalize the slope by dividing by the **average historical slope** (e.g., 250-day rolling mean) to account for volatility scaling.\n    ",
+    "\n    **Step 3: Define Backwardation/Contango Thresholds**\n    - Compute the **historical distribution of slopes** (e.g., 250-day rolling window).\n    - Define **backwardation** as slopes below the **20th percentile** of the historical distribution (adjustable parameter).\n    - Ignore contango (slopes above 20th percentile) as the paper finds it non-predictive.\n    ",
+    "\n    **Step 4: Generate Trading Signals**\n    - **Entry (Buy Signal)**: When the slope crosses **below the 20th percentile** (backwardation), go long SPY at the next day\u2019s open.\n    - **Exit (Sell Signal)**: Hold the position for a fixed period (e.g., 5 trading days) **or** until the slope rises above the 20th percentile (whichever comes first).\n    - Avoid shorting or leveraging, as the paper focuses on long-only contrarian signals.\n    ",
+    "\n    **Step 5: Risk Management**\n    - Allocate a fixed fraction of portfolio capital (e.g., 10%) per trade to avoid overconcentration.\n    - Implement a **stop-loss** at -5% from entry price to limit downside during volatile regimes.\n    - Skip signals if the S&P500 is already in a **strong uptrend** (e.g., 50-day moving average > 200-day moving average) to avoid false positives.\n    ",
+    "\n    **Step 6: Backtesting**\n    - Test the strategy on **daily data** from 2006\u2013present (post-VIX futures launch).\n    - Compare performance against a **buy-and-hold SPY benchmark**.\n    - Optimize the:\n      - Lookback window for percentile calculation (e.g., 60 vs. 250 days).\n      - Holding period (e.g., 1 week vs. 1 month).\n      - Exit threshold (e.g., 30th percentile instead of 20th).\n    - Use QuantConnect\u2019s `RollingWindow` and `Percentile` indicators for dynamic thresholds.\n    ",
+    "\n    **Step 7: Execution**\n    - Trade at the **open** of the next trading day after the signal to avoid intraday noise.\n    - Use **market orders** for liquid instruments like SPY to minimize slippage.\n    - Rebalance the portfolio **weekly** to align with the paper\u2019s emphasis on longer horizons.\n    ",
+    "\n    **Step 8: Performance Attribution**\n    - Decompose returns into:\n      1. **Term structure effect**: Profits from backwardation signals.\n      2. **Market beta**: Returns from general SPY exposure.\n    - Ensure the strategy\u2019s alpha is not merely compensating for volatility risk (check Sharpe ratio vs. buy-and-hold).\n    "
+  ],
+  "keywords": [
+    "VIX futures term structure",
+    "backwardation",
+    "contango",
+    "contrarian trading",
+    "market timing",
+    "S&P500",
+    "volatility risk premium",
+    "percentile-based signals",
+    "mean reversion",
+    "SPY",
+    "rolling window"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "ETFs"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily VIX futures prices (1st and 2nd month contracts)",
+    "daily S&P500 or SPY prices",
+    "contract expiration dates for VIX futures",
+    "historical percentiles of term structure slope"
+  ],
+  "limitations": "\n    - **Data availability**: VIX futures launched in 2004; limited history for robust percentile calculations.\n    - **Roll risk**: Ignores the cost of rolling VIX futures contracts (though the strategy only uses prices, not trading them).\n    - **Regime dependence**: May underperform during prolonged low-volatility regimes (e.g., 2017).\n    - **Transaction costs**: Frequent trading of SPY could erode returns (though ETFs are liquid).\n    - **Parameter sensitivity**: Performance depends on percentile threshold and holding period choices.\n    - **No short signals**: The paper does not validate contango as a sell signal, limiting the strategy to long-only.\n  ",
+  "confidence_score": "88%"
+}

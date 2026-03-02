@@ -1,0 +1,57 @@
+{
+  "title": "Betting Against Correlation (BAC) and Systematic Low-Risk Factor Strategies: A Quantitative Implementation Framework",
+  "relevant": true,
+  "summary": "\nThis paper introduces multiple systematic trading strategies centered around **low-risk anomalies**, particularly focusing on **Betting Against Correlation (BAC)**, **Betting Against Beta (BAB)**, and **idiosyncratic volatility/risk factors (SMAX, LMAX, IVOL)**. The core idea is that stocks with lower correlation to the market, lower beta, or lower idiosyncratic volatility tend to generate higher risk-adjusted returns due to **leverage constraints** and **lottery demand effects**.\n\nThe **BAC strategy** is the most robust and implementable:\n1. **Long/Short Construction**: Go long stocks with **low correlation to the market** and short stocks with **high correlation**, while **matching volatility** across the long and short legs to neutralize volatility exposure.\n2. **Volatility Quintiles**: Stocks are first sorted into **volatility quintiles**, and within each quintile, the BAC factor is constructed by longing low-correlation stocks and shorting high-correlation stocks. The overall BAC factor is the **equal-weighted average** of these quintile-specific factors.\n3. **Rebalancing**: The portfolio is rebalanced **monthly** and levered to maintain a **beta of 1** at formation.\n4. **Global Applicability**: BAC produces significant alpha in both **U.S. and international markets**, unlike idiosyncratic factors (e.g., SMAX), which are weaker outside the U.S.\n\nOther strategies include:\n- **BAB (Betting Against Beta)**: Long low-beta stocks, short high-beta stocks, hedged to maintain market neutrality.\n- **SMAX (Scaled MAX)**: Long stocks with low **scaled maximum returns** (MAX return divided by ex-ante volatility), short high-scaled-MAX stocks. This targets lottery-like demand.\n- **LMAX/IVOL**: Long low-idiosyncratic-volatility or low-max-return stocks, short the opposite. These are less robust globally but may complement BAC/BAB.\n\nThe paper also suggests **double-sorting** (e.g., on mispricing and correlation) to refine signals and **rank-weighted portfolios** to improve Sharpe ratios. The strategies are grounded in **behavioral finance** (lottery demand) and **structural constraints** (leverage limits).\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily price and return data** for a broad universe of stocks (e.g., Russell 3000 for U.S., MSCI World for global).\n    - Calculate **market returns** (e.g., S&P 500 or MSCI World Index) for correlation computations.\n    - Compute **idiosyncratic volatility** for each stock using a **rolling 1-year window** of daily returns, regressed against the market return (residual standard deviation).\n    - Compute **ex-ante volatility** as the standard deviation of daily returns over the past **1 month (21 trading days)**.\n    - Compute **MAX return**: For each stock, take the **average of the 5 highest daily returns** over the past month.\n    - Compute **scaled MAX (SMAX)**: Divide MAX by the stock's ex-ante volatility.\n    - Compute **pairwise correlation** of each stock with the market over the past **1 year (252 trading days)** using daily returns.\n    ",
+    "\n\n    **Step 2: Stock Universe Filtering**\n    - Exclude stocks with **missing data** or **extreme outliers** (e.g., stocks with volatility > 200% annualized).\n    - Exclude **low-liquidity stocks** (e.g., bottom 20% by average dollar volume over the past 3 months).\n    - Exclude **penny stocks** (price < $5).\n    ",
+    "\n\n    **Step 3: BAC Factor Construction (Primary Strategy)**\n    - **Sort stocks into volatility quintiles**: Rank all stocks by their **ex-ante volatility** (past 1 month) and divide into 5 equal groups (Q1 = lowest volatility, Q5 = highest).\n    - **Within each volatility quintile**:\n      1. Sort stocks by their **correlation to the market** (past 1 year).\n      2. Divide into **correlation terciles** (low, medium, high).\n      3. For the BAC factor, go **long the lowest-correlation tercile** and **short the highest-correlation tercile**.\n      4. **Volatility-match**: Scale the long and short legs so their **ex-ante volatilities are equal** (e.g., if the short leg has 2x the volatility of the long leg, halve its weight).\n    - **Combine quintiles**: The overall BAC factor is the **equal-weighted average** of the 5 volatility-quintile-specific BAC factors.\n    - **Leverage to beta=1**: At portfolio formation, leverage the BAC portfolio to achieve a **beta of 1** relative to the market.\n    ",
+    "\n\n    **Step 4: BAB Factor Construction (Alternative Strategy)**\n    - Sort all stocks by their **market beta** (from a rolling 1-year CAPM regression).\n    - Divide into **beta deciles**.\n    - Go **long the lowest-beta decile** and **short the highest-beta decile**.\n    - **Hedge market exposure**: Regress the long-short portfolio against the market to compute its beta, then adjust weights to achieve **beta neutrality** (e.g., if the portfolio has a beta of 0.3, short 30% of the market index to neutralize).\n    ",
+    "\n\n    **Step 5: SMAX Factor Construction (Lottery Demand Strategy)**\n    - Sort all stocks by their **scaled MAX (SMAX)**.\n    - Divide into **SMAX deciles**.\n    - Go **long the lowest-SMAX decile** and **short the highest-SMAX decile**.\n    - **Volatility-match**: Scale the long and short legs to equalize their ex-ante volatilities.\n    ",
+    "\n\n    **Step 6: Double-Sorting Strategy (Refinement)**\n    - **First sort**: Divide stocks into **mispricing quintiles** (e.g., using book-to-market or another valuation metric).\n    - **Second sort**: Within each mispricing quintile, sort by **correlation to the market** and construct a BAC-like portfolio.\n    - This isolates **low-correlation stocks that are also undervalued**, potentially improving risk-adjusted returns.\n    ",
+    "\n\n    **Step 7: Portfolio Rebalancing**\n    - Rebalance all portfolios **monthly** on the last trading day of the month.\n    - For **turnover reduction**, use a **6-month lookback** for MAX/SMAX calculations instead of 1 month (trade-off: lower turnover but potentially weaker signals).\n    ",
+    "\n\n    **Step 8: Risk Management**\n    - **Volatility targeting**: Scale portfolio weights to target a **10-15% annualized volatility**.\n    - **Stop-loss**: Implement a **10% drawdown limit** from the portfolio's peak equity.\n    - **Sector neutrality**: Ensure the portfolio is **sector-neutral** by matching sector exposures between long and short legs.\n    ",
+    "\n\n    **Step 9: Performance Attribution**\n    - Regress portfolio returns against **Fama-French 5 factors + momentum** to decompose alpha.\n    - Track **Sharpe ratio**, **max drawdown**, and **turnover** to assess robustness.\n    ",
+    "\n\n    **Step 10: Backtesting**\n    - Test the strategy **out-of-sample** (e.g., 2000-2010 for training, 2010-2023 for testing).\n    - Include **transaction costs** (e.g., 10 bps per trade) and **slippage** (e.g., 5 bps).\n    - Compare against benchmarks like **BAB, quality (RMW/CMA), and low-volatility ETFs**.\n    "
+  ],
+  "keywords": [
+    "Betting Against Correlation (BAC)",
+    "Betting Against Beta (BAB)",
+    "low-risk anomaly",
+    "idiosyncratic volatility",
+    "scaled MAX (SMAX)",
+    "lottery demand",
+    "leverage constraints",
+    "correlation sorting",
+    "volatility matching",
+    "double-sorting",
+    "rank-weighted portfolios",
+    "Fama-French factors",
+    "market beta",
+    "ex-ante volatility",
+    "pairwise correlation",
+    "behavioral finance",
+    "systematic risk",
+    "alpha decay",
+    "turnover reduction",
+    "sector neutrality"
+  ],
+  "asset_classes": [
+    "equities",
+    "global equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily price and return data (1+ year history)",
+    "market index returns (e.g., S&P 500, MSCI World)",
+    "stock-level volatility (rolling 1-month and 1-year)",
+    "stock-market correlation (rolling 1-year)",
+    "idiosyncratic volatility (CAPM regression residuals)",
+    "MAX returns (top 5 daily returns over 1 month)",
+    "liquidity filters (volume, price)",
+    "sector classification data",
+    "book-to-market or valuation metrics (for double-sorting)"
+  ],
+  "limitations": "\n  - **Data sensitivity**: Results depend on the lookback windows for volatility/correlation (e.g., 1-month vs. 1-year).\n  - **Turnover**: Strategies like SMAX/LMAX may have high turnover if using short lookback periods (e.g., 1 month for MAX).\n  - **Global robustness**: Idiosyncratic factors (SMAX, LMAX) are weaker outside the U.S.; BAC/BAB are more globally robust.\n  - **Leverage constraints**: The strategy assumes leverage is available to achieve beta=1, which may not be feasible for all investors.\n  - **Transaction costs**: High-turnover variants (e.g., monthly rebalanced SMAX) may erode alpha in live trading.\n  - **Survivorship bias**: Backtests must account for delisted stocks to avoid overstating returns.\n  - **Regime dependence**: Performance may vary with market regimes (e.g., low volatility environments).\n  ",
+  "confidence_score": "90%"
+}

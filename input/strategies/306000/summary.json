@@ -1,0 +1,44 @@
+{
+  "title": "Long-Memory Volatility Models for Multi-Horizon Forecasting in Trading Strategies",
+  "relevant": true,
+  "summary": "\n    The paper introduces a family of long-memory volatility models that combine historical volatilities across multiple horizons using power-law weights. These models generalize GARCH(1,1) and I-GARCH(1) and demonstrate superior volatility forecasting accuracy from 1 hour to 1 month using only 2\u20134 parameters. While no explicit trading strategy is provided, the core idea is that improved volatility forecasts can enhance strategies relying on volatility estimation, such as:\n\n    1. **Volatility Targeting**: Dynamically adjusting portfolio leverage to maintain a target volatility level.\n    2. **Risk-Parity Allocation**: Allocating assets based on inverse volatility to balance risk contributions.\n    3. **Dynamic Option Hedging**: Adjusting hedge ratios for options portfolios based on updated volatility forecasts.\n    4. **Volatility-Based Position Sizing**: Scaling position sizes inversely to forecasted volatility to control risk.\n\n    The key innovation is the use of a *single long-memory model* (with fixed parameters) to forecast volatility across multiple horizons (e.g., 1 hour to 1 month), eliminating the need for separate models per horizon. The paper suggests a **rolling-window parameter re-estimation** approach to keep forecasts adaptive, which can be implemented in a trading strategy by:\n    - Periodically re-fitting the model to recent data (e.g., daily or weekly).\n    - Using the updated volatility forecasts to adjust portfolio weights, hedge ratios, or position sizes.\n    - Leveraging the multi-horizon capability to align forecasts with the strategy\u2019s holding period (e.g., using 1-day forecasts for daily rebalancing or 1-month forecasts for monthly strategies).\n\n    The modest (~2\u20132.5%) improvement over GARCH(1,1) implies that the strategy\u2019s edge comes from *consistent, multi-horizon volatility estimation* rather than dramatic forecast accuracy gains. The simplicity (2\u20134 parameters) and adaptability (rolling optimization) make it practical for implementation.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Select the Long-Memory Volatility Model**\n    - Choose one of the long-memory models described in the paper (e.g., the power-law weighted historical volatility model or the generalized F-GARCH variant).\n    - For simplicity, implement the model that reduces to GARCH(1,1) when only one horizon is used. This ensures compatibility with standard GARCH implementations in QuantConnect.\n    - The model should have the form:\n      *Volatility_t = \u03c9 + \u03a3 [\u03b1_i * (Returns_{t-i}^2 - Volatility_{t-i})] + \u03a3 [\u03b2_j * (Volatility_{t-j} - Long-Term Volatility)]*,\n      where the weights \u03b1_i and \u03b2_j follow a power-law decay across horizons (e.g., 1 hour, 1 day, 1 week).\n    - Use 2\u20134 parameters (e.g., \u03c9, \u03b1, \u03b2, and a power-law exponent) as suggested in the paper.\n    ",
+    "\n    **Step 2: Define the Rolling Window for Parameter Estimation**\n    - Select a rolling window length for model fitting (e.g., 252 trading days for daily forecasts or 60 minutes for intraday).\n    - At each rebalancing interval (e.g., daily), use the most recent window of returns to re-estimate the model parameters (\u03c9, \u03b1, \u03b2, etc.) via maximum likelihood estimation (MLE) or ordinary least squares (OLS).\n    - QuantConnect\u2019s `GARCH` class or custom optimization routines (e.g., `SciPyOptimize`) can be used for parameter fitting.\n    ",
+    "\n    **Step 3: Generate Multi-Horizon Volatility Forecasts**\n    - After fitting the model, generate volatility forecasts for all relevant horizons (e.g., 1-hour, 1-day, 1-week, 1-month).\n    - The paper notes that the *same parameter set* can be used across horizons, so no additional fitting is required. For example:\n      - For a 1-day forecast, use the model\u2019s next-day volatility estimate.\n      - For a 1-week forecast, aggregate the 1-day forecasts (e.g., sum of squared daily volatilities) or use the model\u2019s built-in long-memory structure.\n    - Store the forecasts in a dictionary or time-series object for use in the strategy.\n    ",
+    "\n    **Step 4: Design the Trading Strategy Around Volatility Forecasts**\n    - **Option 1: Volatility Targeting**\n      1. Compute the portfolio\u2019s current volatility (e.g., using equal-weighted asset volatilities or a covariance matrix).\n      2. Compare it to the target volatility (e.g., 10% annualized).\n      3. Scale the portfolio\u2019s leverage inversely to the ratio of forecasted volatility to target volatility:\n         *Leverage Multiplier = Target Volatility / Forecasted Volatility*.\n      4. Rebalance the portfolio (e.g., daily) to maintain the target volatility.\n    - **Option 2: Risk-Parity Allocation**\n      1. For each asset, compute its forecasted volatility (e.g., 1-month horizon).\n      2. Allocate capital inversely to each asset\u2019s volatility:\n         *Weight_i = 1 / (Forecasted Volatility_i) / \u03a3 [1 / Forecasted Volatility_j]*.\n      3. Rebalance the portfolio weekly or monthly to maintain risk parity.\n    - **Option 3: Dynamic Option Hedging**\n      1. For an options portfolio, use the forecasted volatility (e.g., 1-day or 1-week) to compute the Black-Scholes 'vega' (sensitivity to volatility).\n      2. Adjust the hedge ratio (e.g., delta or gamma hedging) based on the updated volatility forecast.\n      3. Re-hedge intraday or daily as volatility forecasts change.\n    ",
+    "\n    **Step 5: Implement Rolling Optimization and Backtesting**\n    - In QuantConnect, use the `Schedule.On` method to trigger daily/weekly rebalancing.\n    - At each rebalancing:\n      1. Fetch the latest price/return data for the rolling window.\n      2. Re-fit the long-memory volatility model to the data.\n      3. Generate updated volatility forecasts for all horizons.\n      4. Adjust the portfolio weights, leverage, or hedges based on the strategy rules (Steps 4.1\u20134.3).\n    - Backtest the strategy with transaction costs (e.g., 0.1% per trade) and slippage to assess robustness.\n    ",
+    "\n    **Step 6: Validate and Refine the Strategy**\n    - Compare the strategy\u2019s performance against a benchmark that uses standard GARCH(1,1) volatility forecasts.\n    - Test sensitivity to:\n      - Rolling window length (e.g., 60 vs. 252 days).\n      - Rebalancing frequency (e.g., daily vs. weekly).\n      - Number of horizons used in the long-memory model (e.g., 1-hour + 1-day vs. 1-day + 1-week).\n    - If the paper\u2019s ~2\u20132.5% forecast improvement is material, the strategy should outperform the GARCH-based benchmark after costs.\n    "
+  ],
+  "keywords": [
+    "long-memory volatility",
+    "GARCH",
+    "power-law weights",
+    "multi-horizon forecasting",
+    "volatility targeting",
+    "risk parity",
+    "dynamic hedging",
+    "rolling optimization",
+    "maximum likelihood estimation (MLE)",
+    "realized volatility",
+    "option pricing",
+    "position sizing",
+    "forecast aggregation"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "options",
+    "forex"
+  ],
+  "frequency": "daily or intraday (depends on horizon)",
+  "data_requirements": [
+    "historical price data (high-frequency for intraday, daily for longer horizons)",
+    "return data (log or arithmetic)",
+    "realized volatility data (optional, for validation)",
+    "option chain data (if implementing dynamic hedging)"
+  ],
+  "limitations": "\n    - **Modest Forecast Improvement**: The ~2\u20132.5% gain over GARCH(1,1) may not justify transaction costs in all markets.\n    - **Parameter Stability**: Rolling optimization assumes parameters are stable over the window; structural breaks (e.g., crises) may require adjustments.\n    - **Horizon Mismatch**: Using a single model for all horizons may introduce errors if short-term and long-term volatility dynamics diverge.\n    - **Computational Cost**: Re-estimating parameters daily via MLE is more intensive than static GARCH.\n    - **Data Requirements**: High-frequency data is needed for intraday horizons; may not be available for all assets in QuantConnect.\n    - **No Alpha Signal**: The model improves volatility forecasts but does not generate directional predictions (e.g., mean reversion or momentum). Must be combined with another signal for standalone strategies.\n  ",
+  "confidence_score": "75%"
+}

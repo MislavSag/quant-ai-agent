@@ -1,0 +1,43 @@
+{
+  "title": "Intermarket Beta Rotation Strategy Using Utilities as a Lead Indicator for the Broad Stock Market",
+  "relevant": true,
+  "summary": "\n    The strategy, termed the **Beta Rotation Strategy (BRS)**, exploits the lead-lag relationship between the Utilities sector (a low-beta, defensive sector) and the broad stock market. The core idea is that relative strength in Utilities over a 4-week period signals an impending increase in market volatility or a risk-off environment, while relative weakness in Utilities signals a risk-on environment. The strategy rotates weekly between:\n    - **Utilities (e.g., XLU ETF)** when the 4-week relative strength of Utilities vs. the broad market (e.g., VTI ETF) is **positive**.\n    - **Broad market (e.g., VTI ETF)** when the 4-week relative strength is **negative**.\n\n    The strategy outperforms buy-and-hold in both the Utilities sector and the broad market, with higher risk-adjusted returns and a predictive edge for market volatility. It also aligns with seasonal patterns like the 'Sell in May' effect, as Utilities tend to outperform during summer months (May\u2013October). The paper suggests that this rotation can be implemented using ETFs and does not require complex tools, making it suitable for QuantConnect.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily adjusted closing prices** for:\n      1. A **Utilities sector ETF** (e.g., XLU: Utilities Select Sector SPDR Fund).\n      2. A **broad market ETF** (e.g., VTI: Vanguard Total Stock Market ETF).\n    - Ensure the data covers at least 20+ years for robust backtesting (e.g., 2001\u2013present for ETFs).\n    - Data sources: QuantConnect\u2019s built-in ETF data or free sources like Yahoo Finance (via `QuantConnect.DataSource`).\n    ",
+    "\n    **Step 2: Calculate 4-Week Relative Strength (RS)**\n    - For each trading day, compute the **4-week (20 trading days) total return** for both ETFs:\n      - **Utilities Return (UR)**: (Current Price of XLU / Price of XLU 20 days ago) \u2013 1.\n      - **Market Return (MR)**: (Current Price of VTI / Price of VTI 20 days ago) \u2013 1.\n    - Calculate the **Relative Strength (RS)** as: RS = UR \u2013 MR.\n      - If **RS > 0**, Utilities have outperformed the market over the past 4 weeks.\n      - If **RS \u2264 0**, Utilities have underperformed or matched the market.\n    ",
+    "\n    **Step 3: Generate Weekly Rotation Signals**\n    - On the **last trading day of each week** (typically Friday), check the RS value:\n      - If **RS > 0**: Allocate 100% to **Utilities (XLU)** for the following week.\n      - If **RS \u2264 0**: Allocate 100% to the **Broad Market (VTI)** for the following week.\n    - Hold the position until the next weekly rebalance.\n    - Note: The paper tests weekly rebalancing, but intraday or daily rebalancing could introduce noise.\n    ",
+    "\n    **Step 4: Execute Trades**\n    - At the **open of the first trading day of the new week** (typically Monday), execute the rotation:\n      - If switching from VTI to XLU: Sell VTI, buy XLU.\n      - If switching from XLU to VTI: Sell XLU, buy VTI.\n      - If no change in signal, hold the current position.\n    - Use **market orders** for simplicity, or limit orders to minimize slippage in live trading.\n    ",
+    "\n    **Step 5: Risk Management (Optional Enhancements)**\n    - **Volatility Filter**: The paper notes that the strategy is in XLU 62.5% of the time during high-VIX periods. To reduce whipsaws:\n      - Only rotate into XLU if RS > 0 **and** the VIX (or a volatility measure) is above its 200-day moving average.\n    - **Seasonal Filter**: During May\u2013October ('Sell in May' period), bias allocations toward XLU if RS is neutral.\n    - **Leverage/Tactical Overlays**: The paper suggests using options or leverage during high-volatility regimes (e.g., when in XLU). This is advanced and not required for the base strategy.\n    ",
+    "\n    **Step 6: Backtesting**\n    - Implement the strategy in QuantConnect using the `AddEquity` method for XLU and VTI.\n    - Rebalance weekly using `Schedule.On` to run the RS calculation every Friday and trade at Monday\u2019s open.\n    - Compare performance against:\n      1. Buy-and-hold VTI.\n      2. Buy-and-hold XLU.\n      3. A static 50/50 portfolio of VTI and XLU.\n    - Metrics to track: Total return, Sharpe ratio, max drawdown, and win rate of weekly rotations.\n    ",
+    "\n    **Step 7: Live Deployment Considerations**\n    - **Transaction Costs**: Assume 0.05% slippage per trade (QuantConnect\u2019s default). The strategy\u2019s weekly rebalancing may incur costs, but the paper\u2019s results suggest it remains profitable.\n    - **Tax Efficiency**: In taxable accounts, frequent rotations could trigger capital gains. Consider tax-lot management.\n    - **ETF Liquidity**: XLU and VTI are highly liquid; bid-ask spreads are negligible for most trade sizes.\n    - **Alternative ETFs**: For non-U.S. markets, substitute local Utilities and broad market ETFs (e.g., XU30.TO for Canadian Utilities).\n    ",
+    "\n    **Step 8: Extensions (Optional)**\n    - **Long/Short Version**: Go long XLU and short VTI when RS > 0, and vice versa. This requires margin and may increase volatility.\n    - **Multi-Sector Rotation**: Expand to other defensive sectors (e.g., Consumer Staples, Healthcare) using relative strength rankings.\n    - **Volatility Timing**: Use the strategy\u2019s signal to adjust portfolio leverage (e.g., reduce leverage when in XLU).\n    "
+  ],
+  "keywords": [
+    "beta rotation",
+    "intermarket analysis",
+    "relative strength",
+    "sector rotation",
+    "Utilities sector",
+    "volatility timing",
+    "seasonality",
+    "Sell in May effect",
+    "ETF trading",
+    "defensive sectors",
+    "risk-on/risk-off",
+    "momentum",
+    "mean reversion",
+    "tactical asset allocation"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "daily adjusted closing prices for Utilities ETF (e.g., XLU)",
+    "daily adjusted closing prices for broad market ETF (e.g., VTI)",
+    "optional: VIX or volatility data for risk management filters"
+  ],
+  "limitations": "\n    - **Lookahead Bias Risk**: Ensure the 4-week RS calculation uses only past data (no future leaks).\n    - **ETF Inception Dates**: XLU and VTI were launched in 1998 and 2001, respectively. Backtests before these dates require synthetic data (e.g., sector indices).\n    - **Survivorship Bias**: The strategy assumes XLU and VTI are always available; historical tests should account for ETF closures or replacements.\n    - **Market Regime Dependence**: The strategy may underperform in prolonged bull markets where defensive sectors lag.\n    - **Transaction Costs**: Frequent rotations could erode returns in high-fee environments (though ETFs are low-cost).\n    - **International Applicability**: The Utilities-market lead-lag dynamic is U.S.-centric; may not hold in other regions.\n  ",
+  "confidence_score": "92%"
+}

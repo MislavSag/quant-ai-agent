@@ -1,0 +1,34 @@
+{
+  "title": "Dynamic Proportion Portfolio Insurance (DPPI) Strategy",
+  "relevant": true,
+  "summary": "The DPPI strategy is a dynamic portfolio insurance method that adjusts the portfolio's risk exposure based on market conditions using a conditional multiple determined by the Value-at-Risk (VaR) level of the covered portfolio. The strategy aims to control potential losses by dynamically allocating between a risky asset and a riskless asset, ensuring a predetermined value at the end of the investment period.",
+  "implementation_steps": [
+    "Step 1: Define the risky asset and the riskless asset. The risky asset could be an equity index or individual stocks, and the riskless asset could be a Treasury bill or cash.",
+    "Step 2: Calculate the cushion, which is the difference between the portfolio value and the predetermined floor value.",
+    "Step 3: Implement the DARQ-VaR model to forecast the Value-at-Risk (VaR) of the risky asset. This model uses historical data to estimate the conditional quantile of the asset returns.",
+    "Step 4: Determine the conditional multiple using the formula: mt = |VaRt(rt-1; \u03b2) + dt|^-1, where VaRt(rt-1; \u03b2) is the first percentile of the conditional distribution of daily returns of the underlying asset.",
+    "Step 5: Allocate the portfolio between the risky asset and the riskless asset based on the conditional multiple. The allocation to the risky asset is the product of the cushion and the conditional multiple.",
+    "Step 6: Rebalance the portfolio at a predefined frequency (e.g., weekly or monthly) to adjust the allocation based on the updated VaR forecast and cushion.",
+    "Step 7: Monitor the performance of the strategy and adjust the parameters as necessary to ensure the strategy meets the desired risk and return objectives."
+  ],
+  "keywords": [
+    "portfolio insurance",
+    "Value-at-Risk",
+    "conditional multiple",
+    "DARQ-VaR",
+    "dynamic allocation",
+    "risk management"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "historical returns data",
+    "VaR model data"
+  ],
+  "limitations": "The strategy assumes the availability of historical price data and the ability to model VaR accurately. Transaction costs and market impact are not considered in the initial implementation.",
+  "confidence_score": "80%"
+}

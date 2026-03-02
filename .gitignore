@@ -1,0 +1,23 @@
+*.pyc
+*.pyo
+__pycache__/
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Environment (contains API tokens)
+.env
+
+# Data cache (large, regenerated from F:\data)
+cache/
+
+# Results (generated per run)
+results/
+
+# Data catalog (generated)
+data_catalog.json
+
+# IDE
+.vscode/
+.idea/

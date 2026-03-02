@@ -1,0 +1,51 @@
+{
+  "title": "Implementation of Multivariate Fractional Kelly Criterion for Portfolio Optimization",
+  "relevant": true,
+  "summary": "\nThe strategy implements the **multivariate Kelly criterion** to optimize portfolio allocations across correlated assets while maximizing the expected logarithmic growth rate of wealth. It extends the classic Kelly criterion (which determines optimal bet sizes for a single asset) to a portfolio setting with multiple risky assets and a risk-free bond.\n\nKey features:\n1. **Optimal Allocation**: The strategy calculates the fraction of capital to allocate to each risky asset (and the risk-free bond) by solving a quadratic optimization problem derived from the expected log-wealth maximization. The closed-form solution is given by:\n   **u = (r - 1r) / (1 + r) * \u03a3\u207b\u00b9**,\n   where:\n   - **u** is the vector of optimal fractions for risky assets,\n   - **r** is the return of the risk-free bond,\n   - **1r** is a vector of ones,\n   - **\u03a3** is the covariance matrix of excess returns (returns of risky assets minus the risk-free rate).\n\n2. **Fractional Kelly**: To reduce risk, the strategy can scale down the optimal allocations proportionally (e.g., 'half-Kelly' allocates 50% of the optimal fractions). This trades off some growth for lower volatility and drawdown risk.\n\n3. **Constraints Handling**: For real-world applications, the strategy enforces **no-leverage** (sum of fractions \u2264 1) and **no-short-selling** (fractions \u2265 0) constraints. When these constraints bind, the solution is found numerically using a **Monte Carlo 'grope' algorithm**:\n   - Start with an initial portfolio (e.g., equal-weighted).\n   - Randomly perturb the fractions of risky assets.\n   - Accept the new portfolio if it yields a higher expected log-growth rate.\n   - Repeat until convergence (e.g., 100 trillion operations for large portfolios, as tested with 7 DAX stocks).\n\n4. **Flexibility**: The algorithm is model-agnostic and can use:\n   - Parametric return distributions (e.g., normal distributions with estimated means/covariances).\n   - Non-parametric historical returns (sampling with replacement).\n   - Any return forecasting model (e.g., machine learning predictions).\n\n5. **Rebalancing**: The portfolio is rebalanced periodically (e.g., daily, as in the DAX example) to maintain target allocations.\n\n6. **Risk Management**: Fractional Kelly allows tuning risk exposure by adjusting the scaling factor (e.g., 0.5 for half-Kelly). The strategy avoids the pitfalls of mean-variance optimization (e.g., undiversified portfolios, sensitivity to estimation errors) by focusing on log-growth.\n\nEmpirical Validation:\n- Tested on 7 DAX stocks with daily rebalancing, showing near-equivalence to Merton\u2019s exact solution for normal returns.\n- Robust to estimation errors when using historical returns or realistic distributions.\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Asset Universe**: Select a set of risky assets (e.g., stocks, ETFs, or futures) and a risk-free bond (e.g., 3-month Treasury bills). Ensure the assets have sufficient historical data (e.g., 5+ years of daily returns).\n    - **Return Calculation**: Compute daily excess returns for each risky asset by subtracting the risk-free rate from the asset's return:\n      **Excess Return = (Price_t / Price_{t-1}) - 1 - r_f**.\n    - **Covariance Matrix**: Calculate the covariance matrix **\u03a3** of excess returns using a rolling window (e.g., 252 trading days for annualized estimates).\n    - **Expected Returns**: Estimate the expected excess returns (e.g., using historical averages, shrinkage estimators, or predictive models). Store as a vector **\u03bc**.\n    ",
+    "\n\n    **Step 2: Unconstrained Kelly Allocation (Closed-Form)**\n    - Compute the optimal unconstrained fractions **u** for risky assets using the formula:\n      **u = (\u03bc / (1 + r_f)) * \u03a3\u207b\u00b9**,\n      where **r_f** is the risk-free rate, and **\u03a3\u207b\u00b9** is the inverse of the covariance matrix.\n    - The fraction allocated to the risk-free bond is **1 - sum(u)**.\n    - **Note**: If any element of **u** is negative or **sum(u) > 1**, the unconstrained solution violates no-short-selling or no-leverage constraints. Proceed to Step 3.\n    ",
+    "\n\n    **Step 3: Constrained Kelly Allocation (Numerical Optimization)**\n    - **Initialization**: Start with an equal-weighted portfolio (e.g., **u_initial = [1/n, 1/n, ..., 1/n]**, where **n** is the number of risky assets).\n    - **Monte Carlo Grope Algorithm**:\n      1. **Perturbation**: Randomly adjust the fractions of risky assets. For example, add small random noise (e.g., uniform in [-0.05, 0.05]) to each fraction, then renormalize to ensure **sum(u) \u2264 1** and **u_i \u2265 0** for all **i**.\n      2. **Objective Function**: Calculate the expected log-growth rate for the perturbed portfolio:\n         **G(u) = r_f + u\u1d40 * \u03bc - (1/2) * u\u1d40 * \u03a3 * u**.\n         (This approximates the expected log-wealth growth.)\n      3. **Acceptance**: If the perturbed portfolio's **G(u)** is higher than the current portfolio's, accept the new fractions. Otherwise, reject.\n      4. **Termination**: Repeat for a fixed number of iterations (e.g., 10,000) or until **G(u)** converges (e.g., changes by < 0.01% over 100 iterations).\n    - **Output**: The final **u** vector represents the constrained Kelly allocations for risky assets. The risk-free allocation is **1 - sum(u)**.\n    ",
+    "\n\n    **Step 4: Fractional Kelly Scaling (Optional)**\n    - To reduce risk, scale the optimal fractions by a factor **k** (e.g., **k = 0.5** for half-Kelly):\n      **u_scaled = k * u**.\n    - The risk-free allocation becomes **1 - k * sum(u)**.\n    - **Note**: **k** can be tuned based on risk tolerance (e.g., **k = 0.25** for conservative investors, **k = 1.5** for aggressive).\n    ",
+    "\n\n    **Step 5: Portfolio Rebalancing**\n    - **Frequency**: Rebalance the portfolio at the chosen frequency (e.g., daily, weekly) to maintain target allocations.\n    - **Execution**:\n      1. At each rebalancing time, update **\u03bc** and **\u03a3** using the latest data (e.g., rolling window).\n      2. Recompute **u** using Steps 2\u20134.\n      3. Adjust the portfolio weights to match the new **u** (sell overweight assets, buy underweight assets).\n    - **Transaction Costs**: Account for slippage/commissions by capping turnover (e.g., rebalance only if allocations deviate by > 5% from targets).\n    ",
+    "\n\n    **Step 6: Backtesting**\n    - **Simulation**: Run the strategy on historical data:\n      1. Start with initial capital (e.g., $10,000).\n      2. For each period, compute allocations using Steps 2\u20134.\n      3. Calculate period returns as **Portfolio Return = r_f + u\u1d40 * (Asset Returns - r_f)**.\n      4. Update capital: **Capital_t = Capital_{t-1} * (1 + Portfolio Return)**.\n    - **Metrics**: Evaluate performance using:\n      - **CAGR (Compound Annual Growth Rate)**.\n      - **Volatility** (standard deviation of returns).\n      - **Max Drawdown**.\n      - **Sharpe Ratio** (excess return/volatility).\n    - **Benchmark**: Compare against equal-weighted or market-cap-weighted portfolios.\n    ",
+    "\n\n    **Step 7: Live Implementation (QuantConnect)**\n    - **Asset Selection**: Use QuantConnect\u2019s **AddEquity** or **AddFuture** to add risky assets and a risk-free proxy (e.g., **AddCash** or a Treasury ETF like **SHY**).\n    - **Data Handling**:\n      - Fetch historical returns using **History** or **WarmUp**.\n      - Compute **\u03bc** and **\u03a3** in **Initialize** or **OnData**.\n    - **Allocation Logic**:\n      - Implement the closed-form or numerical Kelly calculation in **OnData**.\n      - Use **Portfolio.Target** to set allocations (e.g., **Portfolio.Target(symbol, fraction)**).\n    - **Rebalancing**: Schedule rebalancing using **Schedule.On** (e.g., daily at market open).\n    - **Fractional Kelly**: Add a user input for the scaling factor **k** (e.g., **SetParameter('k', 0.5)**).\n    "
+  ],
+  "keywords": [
+    "Kelly criterion",
+    "fractional Kelly",
+    "portfolio optimization",
+    "logarithmic growth",
+    "quadratic optimization",
+    "Monte Carlo grope algorithm",
+    "no-leverage constraint",
+    "no-short-selling",
+    "covariance matrix",
+    "excess returns",
+    "risk-free rate",
+    "rebalancing",
+    "multivariate",
+    "correlated assets",
+    "expected log-wealth",
+    "mean-variance",
+    "DAX stocks",
+    "daily rebalancing",
+    "scaling factor"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "bonds (risk-free proxy)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data (daily or intraday) for risky assets",
+    "risk-free rate (e.g., 3-month Treasury yield)",
+    "covariance matrix of excess returns",
+    "expected returns (can be historical averages or forecasted)",
+    "transaction cost estimates (for backtesting)"
+  ],
+  "limitations": "\n1. **Estimation Error**: The strategy is sensitive to errors in **\u03bc** and **\u03a3**. Historical estimates may not reflect future distributions.\n2. **Non-Normal Returns**: The closed-form solution assumes normally distributed returns. For fat-tailed distributions, the numerical algorithm is preferred.\n3. **Computational Cost**: The Monte Carlo grope algorithm can be slow for large portfolios (e.g., 100+ assets). Parallelization or approximations (e.g., quadratic programming) may be needed.\n4. **Leverage Constraints**: If the unconstrained solution requires leverage (sum(u) > 1), performance may degrade when forcing no-leverage.\n5. **Transaction Costs**: Frequent rebalancing (e.g., daily) can erode returns due to commissions/slippage.\n6. **Risk-Free Proxy**: In practice, no asset is truly risk-free; using short-term Treasuries introduces minor risk.\n7. **Fractional Kelly Trade-off**: Scaling down allocations reduces growth potential; the optimal **k** depends on risk tolerance and is not theoretically derived.\n",
+  "confidence_score": "88%"
+}

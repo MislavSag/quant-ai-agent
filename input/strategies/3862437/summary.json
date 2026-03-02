@@ -1,0 +1,60 @@
+{
+  "title": "Machine Learning-Based Regime Detection for S&P 500 Crash Prediction and Trading Strategy",
+  "relevant": true,
+  "summary": "\n    This paper proposes a **regime-switching trading strategy** for the S&P 500 using a **Gradient Boosting Decision Tree (GBDT) model** to predict 'crash regimes' (defined as 15-day returns below the 5th percentile of historical returns). The model leverages **150+ technical, fundamental, and macroeconomic features**, filtered down to the most predictive subset using feature importance and collinearity analysis (VIF). The output is a **daily crash probability**, which serves as a signal to adjust equity exposure:\n    - **High crash probability (e.g., >50%)**: Reduce or short S&P 500 exposure (crisis regime).\n    - **Low crash probability (e.g., <30%)**: Maintain or increase long exposure (normal regime).\n\n    The strategy combines **contrarian signals** (e.g., put/call ratio, Nasdaq 100 Sharpe ratio) and **pro-cyclical signals** (e.g., momentum in industrial metals, US yields) to avoid bias toward a single market narrative. SHAP values are used to interpret feature contributions dynamically. Backtests around the **March 2020 crash** demonstrate the model\u2019s predictive power, with crash probability peaking at **61% on March 2, 2020**, before dropping to **29% on April 1, 2020** as contrarian signals (e.g., oversold Nasdaq 100) emerged.\n\n    The strategy is **fully rule-based** once the GBDT model is trained, requiring only daily updates of the feature set and crash probability calculation.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    Gather daily historical data for the following features (1990\u2013present, if possible):\n    - **Price/Technical Indicators**:\n      - S&P 500: 20-day, 120-day momentum (price returns), 15-day sales percent change.\n      - Nasdaq 100: 100-day and 250-day Sharpe ratio, 20-day returns.\n      - Euro Stoxx 50: 200-day moving average ratio.\n      - Bloomberg Base Metals Index: 20-day percent change.\n      - FX Emerging Basket: 20-day percent change.\n    - **Fundamental/Risk Indicators**:\n      - S&P 500 P/E ratio: 250-day percent change.\n      - Put/Call ratio: 20-day moving average.\n      - VIX or equivalent volatility index.\n    - **Macroeconomic/Rates**:\n      - US 2-Year and 10-Year Treasury yields: 6-month percent change.\n      - US 10-Year real interest rate: 100-day change.\n      - Economic surprise indices (e.g., Citigroup Economic Surprise Index).\n    - **Liquidity**:\n      - US Dollar Index (DXY): 20-day percent change.\n      - High-yield credit spreads (e.g., ICE BofA US High Yield Option-Adjusted Spread).\n    ",
+    "\n    **Step 2: Feature Engineering**\n    - Compute all rolling metrics (e.g., 20-day, 100-day, 250-day windows) for price-based features.\n    - Normalize features to z-scores (mean=0, std=1) using a **rolling 252-day lookback** to avoid lookahead bias.\n    - Handle missing data: Forward-fill for macroeconomic features, drop rows with >10% missing values.\n    - **Target Variable**: Create a binary label for each day:\n      - '1' (crash regime) if the **15-day forward return** of S&P 500 is below the **5th percentile** of historical 15-day returns (computed on training data).\n      - '0' otherwise (normal regime).\n    ",
+    "\n    **Step 3: Feature Selection**\n    - Train a **LightGBM classifier** (500 boosted rounds, max_depth=1, learning_rate=0.01) on the full feature set.\n    - Rank features by **SHAP importance** and retain the top 50.\n    - Remove collinear features using **Variance Inflation Factor (VIF)**, keeping only features with VIF < 5.\n    - Final feature set should include a mix of contrarian (e.g., put/call ratio) and pro-cyclical (e.g., industrial metals momentum) signals.\n    ",
+    "\n    **Step 4: Model Training**\n    - Split data into **training (1990\u20132015)**, **validation (2016\u20132018)**, and **test (2019\u20132023)** sets.\n    - Train a **LightGBM model** on the training set with the selected features.\n      - Hyperparameters: `n_estimators=500`, `max_depth=3`, `min_child_samples=20`, `subsample=0.8`, `colsample_bytree=0.8`.\n      - Use **early stopping** on the validation set to prevent overfitting.\n    - Optimize hyperparameters using **evolutionary optimization** (e.g., Optuna) on the validation set, targeting **AUC-ROC**.\n    ",
+    "\n    **Step 5: Crash Probability Calculation**\n    - For each day in the test set, compute the **predicted crash probability** (output of the GBDT model\u2019s sigmoid function).\n    - Smooth probabilities using a **5-day exponential moving average (EMA)** to reduce noise:\n      `smoothed_prob = EMA(crash_probability, span=5)`.\n    ",
+    "\n    **Step 6: Trading Strategy Rules**\n    - **Signal Generation**:\n      - **Short/Reduce Exposure**: If `smoothed_prob > 50%` (crisis regime predicted).\n      - **Long/Increase Exposure**: If `smoothed_prob < 30%` (normal regime predicted).\n      - **Neutral**: If `30% \u2264 smoothed_prob \u2264 50%`.\n    - **Position Sizing**:\n      - Scale S&P 500 futures/ETF (e.g., SPY) position linearly between -100% (short) and +100% (long) based on `smoothed_prob`:\n        `position = 1 - 2 * (smoothed_prob - 0.3) / 0.4` (clipped to [-1, 1]).\n    - **Rebalancing**: Adjust positions **daily at market close** based on the latest `smoothed_prob`.\n    - **Risk Management**:\n      - Stop-loss: Exit short positions if S&P 500 rises **>5%** from entry.\n      - Max leverage: 1.5x capital.\n    ",
+    "\n    **Step 7: Backtesting**\n    - Simulate the strategy on the test set (2019\u20132023) with:\n      - **Transaction costs**: 0.05% per trade (round-trip).\n      - **Slippage**: 0.1% of trade value.\n      - **Benchmark**: Buy-and-hold S&P 500 (SPY).\n    - Metrics to track:\n      - Annualized return, Sharpe ratio (risk-free rate = 0%).\n      - Max drawdown, win rate, profit factor.\n      - Regime-adjusted performance (e.g., returns during high vs. low `smoothed_prob` periods).\n    ",
+    "\n    **Step 8: SHAP Analysis for Interpretability**\n    - For each prediction, compute **SHAP values** to identify which features drove the crash probability.\n    - Monitor feature contributions over time to detect regime shifts (e.g., if put/call ratio becomes dominant during crises).\n    - Use insights to **adjust feature weights** or **add new features** (e.g., sector-specific signals during tech bubbles).\n    ",
+    "\n    **Step 9: Live Implementation (QuantConnect)**\n    - **Data Pipelines**:\n      - Use QuantConnect\u2019s `AddEquity`, `AddFuture`, and `AddData` to fetch S&P 500, Nasdaq 100, and macroeconomic data.\n      - For custom datasets (e.g., put/call ratio), use `PythonData` or CSV imports.\n    - **Model Integration**:\n      - Pre-train the LightGBM model offline and load it via `pickle` in the `Initialize` method.\n      - Compute features in `OnData` using rolling windows (e.g., `RollingWindow<IndicatorData>`).\n    - **Execution**:\n      - Place orders in `OnData` based on the latest `smoothed_prob`.\n      - Use `Portfolio.Target` for position sizing.\n    - **Logging**: Track `smoothed_prob`, SHAP values, and trade rationales for post-analysis.\n    "
+  ],
+  "keywords": [
+    "regime switching",
+    "crash prediction",
+    "Gradient Boosting Decision Trees (GBDT)",
+    "LightGBM",
+    "SHAP values",
+    "contrarian indicators",
+    "pro-cyclical momentum",
+    "put/call ratio",
+    "Nasdaq 100 Sharpe ratio",
+    "S&P 500 momentum",
+    "macroeconomic features",
+    "variance inflation factor (VIF)",
+    "binary classification",
+    "AUC-ROC",
+    "market timing",
+    "risk management",
+    "feature importance",
+    "exponential moving average (EMA)",
+    "quantitative trading",
+    "machine learning in finance"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "ETFs"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "S&P 500 price/volume data (daily)",
+    "Nasdaq 100 price data (daily)",
+    "Euro Stoxx 50 price data (daily)",
+    "Bloomberg Base Metals Index (daily)",
+    "FX Emerging Basket index (daily)",
+    "US Treasury yields (2Y, 10Y, daily)",
+    "Put/Call ratio (daily)",
+    "VIX or equivalent volatility index (daily)",
+    "Economic Surprise Index (daily)",
+    "US Dollar Index (DXY, daily)",
+    "High-yield credit spreads (daily)",
+    "S&P 500 P/E ratio (daily)"
+  ],
+  "limitations": "\n    - **Model Risk**: GBDT may overfit to historical crises (e.g., 2008, 2020) and fail to generalize to new regimes (e.g., inflation-driven crashes).\n    - **Feature Availability**: Some macroeconomic data (e.g., economic surprises) may have lags or revisions.\n    - **Transaction Costs**: Frequent rebalancing (daily) may erode returns in low-volatility environments.\n    - **Short-Selling Constraints**: Shorting S&P 500 futures/ETFs may incur higher borrowing costs during crises.\n    - **Lookahead Bias**: Target variable (15-day forward return) requires careful handling to avoid data leakage during training.\n    - **Black Swan Events**: The model may not capture tail risks beyond historical percentiles (e.g., >3\u03c3 moves).\n  ",
+  "confidence_score": "75%"
+}

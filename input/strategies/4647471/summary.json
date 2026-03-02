@@ -1,0 +1,53 @@
+{
+  "title": "Composite Disagreement-Based Quantitative Trading Strategy",
+  "relevant": true,
+  "summary": "\n    This strategy leverages a **composite disagreement measure (DIS)** to predict cross-sectional stock returns. The core idea is that stocks with higher investor disagreement (proxied by analyst forecast dispersion, idiosyncratic volatility, trading volume, and short interest) tend to underperform due to overpricing driven by convex demand curves. The strategy involves:\n    1. **Constructing DIS**: A nonlinear combination of three primary disagreement proxies:\n       - **Analyst forecast dispersion (DISP)**: Standard deviation of analyst earnings forecasts, scaled by price.\n       - **Idiosyncratic volatility (IVOL)**: Residual volatility from a market model (e.g., CAPM or FF3).\n       - **Short interest ratio (SIR)**: Short interest divided by shares outstanding.\n    2. **Portfolio formation**: Each month, stocks are sorted into deciles based on DIS. A long-short portfolio is formed by buying the lowest-disagreement decile (D1) and shorting the highest-disagreement decile (D10).\n    3. **Rebalancing**: Monthly rebalancing to maintain exposure to the disagreement signal, with optional controls for liquidity, size, or short-sale constraints.\n\n    **Key insights**:\n    - DIS is a stronger predictor of returns than individual components (DISP, IVOL, or SIR alone).\n    - The negative DIS-return relationship persists after controlling for standard factors (market, size, value, momentum, liquidity).\n    - The strategy works even in high-institutional-ownership stocks (low short-sale constraints), suggesting robustness.\n    - Nonlinearities in DIS (e.g., log transformation) improve predictive power by addressing skewness in the raw components.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    Gather monthly data for all NYSE/AMEX/NASDAQ stocks with the following fields:\n    - **Price/returns**: Adjusted closing prices and monthly returns.\n    - **Analyst forecasts**: IBES or Zacks consensus earnings estimates (require at least 3 analysts per stock).\n    - **Short interest**: Monthly short interest and shares outstanding (from FINRA or exchange filings).\n    - **Market data**: FF5 factors (market, SMB, HML, RMW, CMA), momentum, liquidity (Amihud illiquidity), and size (market cap).\n    - **Controls**: Book-to-market ratio, beta, idiosyncratic skewness (ISKEW), and institutional ownership (IO).\n    - **Filters**: Exclude stocks with price < $5, microcaps (bottom 20% by size), and financial/utility sectors (optional).\n    ",
+    "\n    **Step 2: Calculate Disagreement Proxies**\n    For each stock-month, compute the three core components:\n    - **DISP (Analyst Dispersion)**:\n      1. Collect all analyst earnings forecasts for the stock in the past 3 months.\n      2. Calculate the standard deviation of forecasts, then divide by the stock\u2019s price at month-end to normalize.\n      3. Winsorize at 1%/99% to mitigate outliers.\n    - **IVOL (Idiosyncratic Volatility)**:\n      1. Run a market model regression: *R_i,t = \u03b1 + \u03b2_Rm,t + \u03b5_i,t* over the past 12 months.\n      2. IVOL = standard deviation of residuals (\u03b5_i,t), annualized (multiply by \u221a12).\n      3. Winsorize at 1%/99%.\n    - **SIR (Short Interest Ratio)**:\n      1. SIR = (Short Interest) / (Shares Outstanding).\n      2. Winsorize at 1%/99%.\n    ",
+    "\n    **Step 3: Construct Composite Disagreement Score (DIS)**\n    Combine the three proxies into a single score using a **nonlinear specification**:\n    1. Standardize each component to z-scores (mean=0, std=1) across all stocks in the month.\n    2. Apply the formula:\n       *DIS = exp(0.5 * DISP) + IVOL^1.2 + log(1 + SIR)*\n       (Note: Exponents/weights can be calibrated via cross-validation.)\n    3. Winsorize DIS at 1%/99% and take the natural log to reduce skewness:\n       *DIS_final = log(DIS)*.\n    ",
+    "\n    **Step 4: Portfolio Formation**\n    At the end of each month:\n    1. Sort all eligible stocks into **deciles** based on *DIS_final* (D1 = lowest disagreement, D10 = highest).\n    2. **Long-short portfolio**:\n       - **Long**: Value-weight stocks in D1 (lowest disagreement).\n       - **Short**: Value-weight stocks in D10 (highest disagreement).\n    3. **Optional refinements**:\n       - Exclude stocks with negative idiosyncratic skewness (ISKEW < 0) to avoid lottery-like stocks.\n       - Overweight stocks with high institutional ownership (IO > median) to reduce short-sale constraints.\n       - Apply liquidity filters (e.g., Amihud illiquidity < 90th percentile).\n    ",
+    "\n    **Step 5: Risk Controls and Neutralization**\n    To isolate the disagreement effect, neutralize exposures to:\n    1. **Market beta**: Regress portfolio returns on the market factor and adjust weights to target beta=0.\n    2. **Size**: Ensure dollar-long and dollar-short legs have similar average market caps.\n    3. **Sector**: Match sector weights between long/short legs (e.g., using 12 GICS sectors).\n    4. **Other factors**: Orthogonalize DIS to BTM, momentum, and liquidity via residuals from a cross-sectional regression.\n    ",
+    "\n    **Step 6: Execution and Rebalancing**\n    1. **Trade timing**: Execute trades over the first 5 days of the month to avoid price impact.\n    2. **Rebalancing**: Rebalance monthly to maintain target weights.\n    3. **Transaction costs**: Assume 20 bps one-way trading cost (adjust based on liquidity).\n    4. **Leverage**: Target 100% long and 100% short (dollar-neutral).\n    ",
+    "\n    **Step 7: Performance Evaluation**\n    Calculate monthly returns and evaluate:\n    1. **Raw returns**: Long-short portfolio return.\n    2. **Risk-adjusted returns**: CAPM alpha, FF3 alpha, and FFC (5-factor) alpha.\n    3. **Robustness checks**:\n       - Subperiod analysis (pre/post-2008).\n       - Exclude microcaps or illiquid stocks.\n       - Test alternative DIS specifications (e.g., PCA-based or equal-weighted).\n    4. **Turnover**: Track monthly turnover to assess implementability.\n    "
+  ],
+  "keywords": [
+    "disagreement",
+    "analyst forecast dispersion",
+    "idiosyncratic volatility (IVOL)",
+    "short interest ratio (SIR)",
+    "composite signal",
+    "cross-sectional strategy",
+    "long-short portfolio",
+    "nonlinear demand",
+    "convexity",
+    "idiosyncratic skewness (ISKEW)",
+    "liquidity",
+    "institutional ownership",
+    "value-weighted",
+    "FF5 factors",
+    "momentum",
+    "book-to-market",
+    "risk-adjusted returns",
+    "decile sorting",
+    "winsorization"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly stock prices/returns (CRSP)",
+    "analyst earnings forecasts (IBES/Zacks)",
+    "short interest data (FINRA)",
+    "market capitalization",
+    "book-to-market ratios (Compustat)",
+    "institutional ownership (13F filings)",
+    "FF5 factors (Ken French data library)",
+    "idiosyncratic skewness (options data or return distributions)",
+    "liquidity metrics (Amihud illiquidity)",
+    "sector classifications (GICS)"
+  ],
+  "limitations": "\n    - **Data availability**: Requires analyst forecasts (IBES/Zacks) and short interest data, which may not be available for all stocks/markets.\n    - **Survivorship bias**: Excluding delisted stocks or microcaps may understate real-world performance.\n    - **Transaction costs**: High turnover or illiquid stocks could erode returns (mitigated by liquidity filters).\n    - **Short-sale constraints**: High-disagreement stocks may be costly to short (partially addressed by IO filters).\n    - **Nonlinearities**: The optimal DIS specification may vary over time or across regions.\n    - **Look-ahead bias**: Component winsorization/standardization must use only past data.\n    - **Macro risks**: Disagreement effects may weaken during market crises or high-volatility regimes.\n  ",
+  "confidence_score": "88%"
+}

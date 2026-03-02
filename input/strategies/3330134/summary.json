@@ -1,0 +1,36 @@
+{
+  "title": "Trend-Based Strategic Rebalancing for 60-40 Stock-Bond Portfolios",
+  "relevant": true,
+  "summary": "This paper discusses various strategies to mitigate drawdowns in a 60-40 stock-bond portfolio by incorporating trend-following signals. The strategies include mechanical rebalancing, trend-following allocations, and strategic rebalancing rules based on trend signals. The goal is to reduce the negative convexity induced by regular rebalancing and improve portfolio performance during market downturns.",
+  "implementation_steps": [
+    "Step 1: Define the portfolio composition as 60% stocks and 40% bonds.",
+    "Step 2: Implement a mechanical rebalancing strategy to rebalance the portfolio to fixed weights on a regular schedule (e.g., monthly or quarterly).",
+    "Step 3: Calculate the trend signal for stocks and bonds using the return over the past N months (e.g., 1, 3, or 12 months) divided by a volatility estimate.",
+    "Step 4: Implement a trend-following strategy by allocating a portion of the portfolio (e.g., 10%) to trend-following signals for stocks, bonds, or a stock-bond spread position.",
+    "Step 5: Cap and floor the trend signal at +1 and -1, respectively, to limit leverage.",
+    "Step 6: Apply a floor on the annualized security volatility used in the trend strategy to limit leverage.",
+    "Step 7: Implement strategic rebalancing rules based on trend signals, such as delaying rebalancing when the trend is negative or rebalancing halfway toward the target asset mix when there is no delay.",
+    "Step 8: Test different trend specifications, including 1-, 3-, and 12-month trends applied to stocks only, bonds only, stocks and bonds (equal risk), and stock-bond spread.",
+    "Step 9: Evaluate the performance of the combined portfolio with trend-following allocations and strategic rebalancing rules, focusing on drawdown reduction and risk management."
+  ],
+  "keywords": [
+    "trend-following",
+    "strategic rebalancing",
+    "60-40 portfolio",
+    "drawdown reduction",
+    "momentum",
+    "portfolio management"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "volatility data",
+    "transaction cost data"
+  ],
+  "limitations": "Assumes historical price data is available and no significant transaction costs beyond those specified. The strategy relies on the accuracy of trend signals and the effectiveness of rebalancing rules.",
+  "confidence_score": "85%"
+}

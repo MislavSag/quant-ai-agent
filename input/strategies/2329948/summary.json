@@ -1,0 +1,43 @@
+{
+  "title": "Cyclically-Adjusted Valuation and Momentum-Based Stock Selection Strategy",
+  "relevant": true,
+  "summary": "\n    This strategy leverages **cyclically-adjusted book-to-market (CA-BM)** as a valuation metric to identify undervalued stocks, combined with **momentum** to enhance returns.\n    The core idea is that stocks with low CA-BM (cheap) and high momentum outperform the market, with monthly rebalancing further improving risk-adjusted performance.\n    The strategy involves:\n    1. Ranking stocks by **CA-BM** (cyclically-adjusted book-to-market) to identify the cheapest decile.\n    2. Filtering the cheapest stocks by **momentum** (e.g., 12-month price return, skipping the most recent month) to select high-momentum candidates.\n    3. Constructing an **equal-weighted portfolio** of these stocks, rebalanced monthly.\n    4. Empirical results show this approach achieves a **21.6% CAGR** with strong Sharpe (0.64+) and Sortino (0.85+) ratios, outperforming passive benchmarks and pure value strategies.\n\n    Key insights:\n    - **CA-BM outperforms Shiller P/E (CAPE)** as a valuation metric for stock selection.\n    - **Monthly rebalancing > annual rebalancing** (19.3% vs. 16.6% CAGR).\n    - **Momentum integration adds ~230 bps annually** to returns.\n    - **Cheap + high-momentum stocks** systematically outperform expensive or low-momentum stocks.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **monthly price and book value data** for a broad universe of stocks (e.g., Russell 3000 or S&P 500 constituents).\n    - Calculate **trailing 10-year average book value** for each stock (cyclical adjustment):\n      - For each month, compute the **10-year lookback average of book value**, adjusted for inflation (use CPI data if available; otherwise, skip inflation adjustment).\n      - CA-BM = (Current Book Value) / (10-Year Average Book Value).\n      - *Note*: If book value history is <10 years, use the available history or exclude the stock.\n    - Calculate **12-month momentum** for each stock:\n      - Momentum = (Price at Month 0) / (Price at Month -12), skipping Month -1 to avoid short-term reversals.\n      - *Alternative*: Use 6-month or 3-month momentum if preferred.\n    ",
+    "\n    **Step 2: Stock Universe Filtering (Monthly)**\n    - At the end of each month:\n      1. Exclude stocks with **missing CA-BM or momentum data**.\n      2. Exclude **low-liquidity stocks** (e.g., average daily volume < $1M or price < $5).\n      3. Exclude **financial stocks** (optional, as book value may be less meaningful for banks).\n    ",
+    "\n    **Step 3: Rank and Select Stocks**\n    - **Rank all stocks by CA-BM (ascending)** to identify the **cheapest decile** (bottom 10%).\n    - Within the cheapest decile, **rank by momentum (descending)** and select the **top 50%** (highest momentum).\n      - *Alternative*: Select a fixed number (e.g., top 50 stocks) if the decile is too large.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - Allocate capital **equally** across the selected stocks (equal-weighting).\n    - *Optional*: Apply a **market-capitalization weight** if preferred (though equal-weighting historically outperforms).\n    ",
+    "\n    **Step 5: Rebalancing and Execution**\n    - **Rebalance monthly**: On the last trading day of the month, sell stocks no longer in the selection universe and buy new qualifiers.\n    - **Transaction costs**: Assume 10 bps per trade (adjust based on brokerage fees).\n    - **Slippage**: Use volume-weighted average price (VWAP) for execution to minimize impact.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Position sizing**: Limit individual stock weights to **5%** of the portfolio to reduce concentration risk.\n    - **Sector neutrality**: Ensure no sector exceeds **20%** of the portfolio (optional).\n    - **Stop-loss**: Implement a **20% trailing stop-loss** on individual positions (optional).\n    ",
+    "\n    **Step 7: Performance Tracking**\n    - Calculate **monthly returns** (including dividends) and compare against benchmarks (e.g., S&P 500).\n    - Track **Sharpe ratio**, **Sortino ratio**, **max drawdown**, and **CAGR**.\n    - *Note*: Backtest over at least 10 years to account for market cycles.\n    "
+  ],
+  "keywords": [
+    "cyclically-adjusted book-to-market (CA-BM)",
+    "value investing",
+    "momentum",
+    "monthly rebalancing",
+    "cheap stocks",
+    "high-momentum",
+    "equal-weighting",
+    "Sharpe ratio",
+    "Sortino ratio",
+    "decile ranking",
+    "trailing stop-loss",
+    "inflation-adjusted book value",
+    "CAGR",
+    "risk-adjusted returns"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price data (10+ years history)",
+    "quarterly book value data (10+ years history)",
+    "CPI data for inflation adjustment (optional)",
+    "volume data (for liquidity filtering)",
+    "sector classification data (optional)"
+  ],
+  "limitations": "\n    - **Data availability**: Requires 10+ years of book value history, which may exclude newer stocks or markets with limited data.\n    - **Survivorship bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **Transaction costs**: Frequent rebalancing (monthly) may erode returns in high-fee environments.\n    - **Market impact**: Equal-weighting small-cap stocks may face liquidity constraints in live trading.\n    - **Momentum crashes**: High-momentum stocks can experience sharp reversals (e.g., during market stress).\n    - **Sector concentration**: Cheap, high-momentum stocks may cluster in specific sectors (e.g., energy, utilities).\n  ",
+  "confidence_score": "88%"
+}

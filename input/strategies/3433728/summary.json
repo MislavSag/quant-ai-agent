@@ -1,0 +1,54 @@
+{
+  "title": "Exploiting ESG-Rating Disagreement as a Quantitative Trading Signal",
+  "relevant": true,
+  "summary": "\n    The paper identifies **ESG-rating disagreement** (measured as the standard deviation or range of ESG scores across multiple providers) as a statistically significant predictor of future stock returns. The key findings are:\n    1. **Positive Risk Premium**: Stocks with higher ESG-rating disagreement (especially in the *environmental* dimension) exhibit higher subsequent returns, suggesting a compensation for uncertainty or mispricing. The long-short strategy (high disagreement vs. low disagreement) yields an average monthly excess return of ~21 basis points (~2.5% annualized), robust to controls for size, momentum, value, and other risk factors.\n    2. **Environmental Focus**: The environmental pillar of ESG disagreement drives most of the effect, with stronger predictive power than social or governance dimensions.\n    3. **Industry Adjustment**: Disagreement varies by industry (e.g., higher in consumer durables, lower in manufacturing). Adjusting for industry-specific disagreement improves signal quality.\n    4. **Robustness**: The effect persists across multiple ESG data providers (e.g., Sustainalytics, MSCI, Bloomberg, Asset4) and remains significant after transaction costs (~18 bps/month net alpha).\n\n    The strategy exploits the idea that **high disagreement reflects uncertainty about a firm's ESG profile**, which investors price as a risk premium. Alternatively, it may indicate temporary mispricing due to divergent analyst views, creating a mean-reversion opportunity.\n\n    The paper provides clear empirical support for a **long-short factor portfolio** or a **long-only high-disagreement strategy**, with implementation details for sorting, weighting, and rebalancing.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **monthly ESG ratings** for S&P 500 constituents (or another large-cap universe) from **at least 3\u20134 providers** (e.g., Sustainalytics, MSCI ESG, Bloomberg ESG, Refinitiv ESG, or Asset4). If fewer providers are available, prioritize the environmental pillar.\n    - Ensure the data covers the same time period (e.g., 2010\u2013present) and includes raw scores for **total ESG**, **environmental (E)**, **social (S)**, and **governance (G)** dimensions.\n    - Collect **monthly stock returns**, **market capitalization**, and **industry classifications** (e.g., Fama-French 12 industries) for the same universe.\n    - Optional: Gather control variables like momentum, size, value, and profitability for risk adjustment.\n    ",
+    "\n    **Step 2: Normalize ESG Scores**\n    - For each provider, convert raw ESG scores into **percentile ranks (0\u20131)** within each month to standardize scales across providers. For example:\n      - If Provider A rates Firm X as 75/100 in January 2023, and the 75th percentile of all firms that month is 70/100, Firm X\u2019s normalized score = 0.75.\n    - Repeat for **total ESG**, **E**, **S**, and **G** scores separately.\n    ",
+    "\n    **Step 3: Calculate Disagreement Metrics**\n    - For each firm-month, compute the **disagreement score (Disp)** as the **standard deviation** of the normalized scores across providers. For example:\n      - If Firm X has normalized ESG scores of [0.6, 0.8, 0.4] from 3 providers, Disp = standard deviation of [0.6, 0.8, 0.4] \u2248 0.2.\n    - Alternatively, use the **range** (max \u2013 min) of normalized scores.\n    - Calculate **industry-adjusted disagreement (Disp_adj)** by subtracting the monthly median Disp of the firm\u2019s Fama-French 12 industry.\n    - Focus on the **environmental disagreement (Disp_E)** for the primary strategy, as it has the strongest predictive power.\n    ",
+    "\n    **Step 4: Portfolio Construction (Long-Short Strategy)**\n    - **Sorting**: At the end of each month, rank all stocks by **Disp_E_adj** (industry-adjusted environmental disagreement).\n    - **Quintile/Decile Breakpoints**: Divide stocks into **5 quintiles** (or 10 deciles) based on Disp_E_adj.\n    - **Long Portfolio**: Go long the **lowest-disagreement quintile (Q1)**. Equal-weight or value-weight the stocks.\n    - **Short Portfolio**: Go short the **highest-disagreement quintile (Q5)**. Equal-weight or value-weight the stocks.\n    - **Hedge**: Ensure the portfolio is **market-neutral** (dollar-long = dollar-short) and **sector-neutral** (match industry exposures between long/short legs).\n    - **Rebalancing**: Rebalance **monthly** to maintain disagreement exposure.\n    ",
+    "\n    **Step 5: Portfolio Construction (Long-Only Strategy)**\n    - **Sorting**: Rank stocks by **Disp_E_adj** as above.\n    - **Top Decile**: Select the **top 10% of stocks with the highest Disp_E_adj** (highest environmental disagreement).\n    - **Weighting**: Equal-weight or market-cap-weight the selected stocks.\n    - **Rebalancing**: Rebalance **quarterly** to reduce turnover.\n    - **Risk Management**: Apply a **volatility target** (e.g., 10% annualized) or **maximum drawdown limit** (e.g., 15%) to control risk.\n    ",
+    "\n    **Step 6: Risk Adjustment and Controls**\n    - **Factor Neutralization**: Regress portfolio returns against the Fama-French 5 factors (market, size, value, profitability, investment) and momentum to isolate the disagreement alpha.\n    - **Transaction Costs**: Assume **10 bps one-way trading cost** per rebalance. The paper shows the strategy remains profitable (~18 bps/month net) after costs.\n    - **Liquidity Filter**: Exclude stocks with **average daily dollar volume < $5M** to ensure tradability.\n    ",
+    "\n    **Step 7: Backtesting**\n    - **Lookback Period**: Test the strategy from **2010\u20132023** (or the earliest available ESG data).\n    - **Performance Metrics**: Report:\n      - **Raw returns** (monthly and annualized).\n      - **Alpha** (after controlling for FF5 + momentum).\n      - **Sharpe ratio** (annualized excess return / volatility).\n      - **Maximum drawdown** and **turnover**.\n    - **Robustness Checks**:\n      - Test using **only the environmental pillar** vs. total ESG disagreement.\n      - Compare **equal-weighted** vs. **value-weighted** portfolios.\n      - Exclude **small-cap stocks** to check liquidity effects.\n    ",
+    "\n    **Step 8: Implementation on QuantConnect**\n    - **Data**: Use the `ESG` dataset in QuantConnect (if available) or upload custom ESG data via `AddData<ESG>`. For providers, prioritize Sustainalytics or MSCI ESG.\n    - **Universe**: Start with the S&P 500 (`QC500`) or Russell 1000.\n    - **Algorithm Steps**:\n      1. **Initialize**: Set start/end dates, cash allocation, and rebalance frequency (monthly).\n      2. **Monthly Rebalance**:\n         - Fetch ESG scores for all stocks in the universe.\n         - Normalize scores to percentiles.\n         - Calculate `Disp_E_adj` for each stock.\n         - Rank stocks and form long/short portfolios.\n      3. **Portfolio Construction**: Use `PortfolioTarget` to set equal weights for long/short legs.\n      4. **Risk Management**: Add a stop-loss or volatility target using `MaximumDrawdownPercent` or `VolatilityTarget`.\n    - **Benchmark**: Compare against the S&P 500 or a factor model (e.g., FF5).\n    ",
+    "\n    **Step 9: Extensions and Refinements**\n    - **Multi-Factor Integration**: Combine ESG disagreement with **momentum** or **quality** factors. For example:\n      - Go long stocks with **high momentum + low disagreement**.\n      - Short stocks with **low momentum + high disagreement**.\n    - **Dynamic Weighting**: Use disagreement as a **risk overlay**. For example, reduce position sizes in high-disagreement stocks within a traditional portfolio.\n    - **International Expansion**: Test the strategy in **European or Asian markets** using regional ESG providers (e.g., Vigeo Eiris for Europe).\n    - **ESG Disagreement as a Valuation Adjustment**: In a DCF model, add a **disagreement premium** to the cost of equity (e.g., +0.5% for top-quintile disagreement stocks).\n    "
+  ],
+  "keywords": [
+    "ESG disagreement",
+    "environmental pillar",
+    "standard deviation of ESG scores",
+    "long-short factor",
+    "industry-adjusted ranking",
+    "percentile normalization",
+    "risk premium",
+    "Fama-French 5 factors",
+    "momentum",
+    "market-neutral",
+    "equal-weighted portfolio",
+    "transaction costs",
+    "S&P 500",
+    "ESG data providers",
+    "volatility targeting",
+    "alpha generation",
+    "mean reversion",
+    "mispricing signal",
+    "cost of capital adjustment"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly ESG ratings from multiple providers (minimum 3, ideally 4+)",
+    "total ESG scores",
+    "environmental (E) pillar scores",
+    "social (S) and governance (G) pillar scores (optional)",
+    "stock price and return data (daily/monthly)",
+    "market capitalization data",
+    "industry classification (Fama-French 12)",
+    "momentum data (optional, for controls)",
+    "liquidity filters (e.g., average daily volume)"
+  ],
+  "limitations": "\n    - **Data Availability**: ESG ratings from multiple providers may require paid subscriptions (e.g., Sustainalytics, MSCI). Free alternatives (e.g., Bloomberg ESG) may have limited history or coverage.\n    - **Look-Ahead Bias**: Ensure ESG scores are **lagged by 1 month** to avoid using future data.\n    - **Survivorship Bias**: Use a **point-in-time universe** (e.g., S&P 500 constituents as of each rebalance date).\n    - **Transaction Costs**: The strategy\u2019s profitability declines with higher trading costs; optimize rebalance frequency (monthly vs. quarterly).\n    - **ESG Provider Changes**: Providers may update methodologies over time, introducing breaks in the data. Backtest with consistent definitions.\n    - **Macro Risks**: ESG disagreement effects may vary with market regimes (e.g., weaker during bull markets).\n    - **Short-Selling Constraints**: The short leg may face borrowing costs or restrictions; consider a long-only version if shorting is infeasible.\n  ",
+  "confidence_score": "85%"
+}

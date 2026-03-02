@@ -1,0 +1,50 @@
+{
+  "title": "Lethargic Asset Allocation (LAA) with Growth-Trend (GT) Timing for Robust Portfolio Management",
+  "relevant": true,
+  "summary": "\n    This paper introduces a **Lethargic Asset Allocation (LAA)** strategy that combines a **near-static portfolio** with a **Growth-Trend (GT) timing mechanism** to reduce drawdowns while maintaining competitive returns. The core idea is to switch between two portfolios\u2014\n    (1) a **risky portfolio** (QQQ, IWD, GLD, IEF) and\n    (2) a **cash portfolio** (SHY, IWD, GLD, IEF)\u2014\n    based on a **GT crash signal** derived from trends in **unemployment (UE) and SPY (S&P500)**.\n\n    The GT signal triggers when:\n    - The **12-month SMA of UE** is rising (recession signal), **and**\n    - The **10-month SMA of SPY** is bearish (momentum signal).\n    This signal occurs ~once every 3 years, reducing turnover and transaction costs.\n\n    The **near-static portfolio** (25% QQQ, 25% IWD, 25% GLD, 25% IEF) is replaced with the **cash portfolio** (25% SHY instead of QQQ) during GT signals, effectively reducing equity exposure in favor of short-term bonds. This approach achieves **half the drawdown of a 60-40 SPY-IEF benchmark** while improving risk-adjusted returns (UPI).\n\n    The strategy is **low-turnover**, **rule-based**, and relies on **publicly available data** (UE rates, SPY prices, and ETF returns), making it implementable in QuantConnect without proprietary datasets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain monthly **unemployment rate (UE)** data (e.g., from FRED or BLS).\n    - Obtain monthly **SPY (S&P500 ETF) adjusted closing prices**.\n    - Obtain monthly adjusted prices for the following ETFs:\n      - **QQQ** (Nasdaq-100, growth proxy),\n      - **IWD** (Russell 1000 Value),\n      - **GLD** (Gold),\n      - **IEF** (7-10y Treasury bonds),\n      - **SHY** (1-3y Treasury bonds, cash proxy).\n    - Ensure all data spans the same time period (e.g., 2000\u2013present for backtesting).\n    ",
+    "\n    **Step 2: Compute GT Crash Signal**\n    - **Unemployment Trend (UE):**\n      - Calculate the **12-month Simple Moving Average (SMA12)** of the UE rate.\n      - The UE trend is **bearish** if the current UE > SMA12 of UE (rising unemployment).\n      - *Alternative:* Use **SMA5** for a faster signal (tested as robust in the paper).\n    - **SPY Trend:**\n      - Calculate the **10-month Simple Moving Average (SMA10)** of SPY\u2019s adjusted closing prices.\n      - The SPY trend is **bearish** if the current SPY price < SMA10 of SPY.\n      - *Alternative:* Use **SMA5** for SPY (faster but may increase turnover).\n    - **GT Signal:**\n      - If **both UE and SPY trends are bearish**, the GT signal is **ON (cash portfolio)**.\n      - Otherwise, the GT signal is **OFF (risky portfolio)**.\n      - *Note:* The paper suggests adding a **1-month publication lag** for UE data to avoid lookahead bias.\n    ",
+    "\n    **Step 3: Define Portfolios**\n    - **Risky Portfolio (GT OFF):**\n      - 25% **QQQ** (growth),\n      - 25% **IWD** (value),\n      - 25% **GLD** (gold),\n      - 25% **IEF** (long bonds).\n    - **Cash Portfolio (GT ON):**\n      - 25% **SHY** (replaces QQQ for safety),\n      - 25% **IWD**,\n      - 25% **GLD**,\n      - 25% **IEF**.\n    - *Rationale:* SHY reduces equity exposure during recessions while IEF/GLD provide diversification.\n    ",
+    "\n    **Step 4: Backtest the Strategy**\n    - **Rebalancing:** Monthly (end-of-month).\n    - **Transaction Costs:** Assume 0.1% per trade (adjustable).\n    - **Benchmark:** Compare against a **60% SPY / 40% IEF** static portfolio.\n    - **Metrics to Track:**\n      - Annualized return,\n      - Max drawdown,\n      - Ulcer Performance Index (UPI),\n      - Turnover (number of GT switches per year).\n    - **Portfolio Construction:**\n      1. At the end of each month, check the GT signal.\n      2. If GT is **ON**, allocate to the **cash portfolio**.\n      3. If GT is **OFF**, allocate to the **risky portfolio**.\n      4. Rebalance all assets to equal weights (25% each) within the selected portfolio.\n    ",
+    "\n    **Step 5: Optimizations (Optional)**\n    - **Alternative Cash Assets:** Test replacing IEF/SHY with **BIL (T-Bills)** or **TLT (long bonds)** for cash universes.\n    - **Faster Signals:** Use **SMA5** for UE/SPY instead of SMA12/SMA10 (increases turnover but may improve timing).\n    - **Asset Substitutions:**\n      - Replace **QQQ** with **SPY** (less growth tilt).\n      - Replace **IWD** with **IWN** (small-cap value).\n    - **Dynamic Weighting:** Instead of equal weights, use **risk parity** or **volatility targeting**.\n    ",
+    "\n    **Step 6: Implement in QuantConnect**\n    - **Data:** Use QuantConnect\u2019s built-in **ETF data** (QQQ, IWD, GLD, IEF, SHY) and **FRED data** for UE rates.\n    - **Signal Calculation:**\n      - Use `SMA` indicator for UE and SPY trends.\n      - Add a **1-month lag** to UE data to simulate real-world delays.\n    - **Portfolio Switching:**\n      - Use `PortfolioTarget` to set equal weights (25%) for the selected portfolio.\n      - Log trades only when GT signal changes (low turnover).\n    - **Backtest Period:** 2004\u2013present (post-GLD launch).\n    "
+  ],
+  "keywords": [
+    "lethargic asset allocation (LAA)",
+    "growth-trend timing (GT)",
+    "unemployment rate trend",
+    "SPY momentum",
+    "SMA crossover",
+    "equal-weight portfolio",
+    "risk parity",
+    "cash switching",
+    "drawdown reduction",
+    "Ulcer Performance Index (UPI)",
+    "ETF rotation",
+    "recession signal",
+    "low-turnover strategy",
+    "publication lag",
+    "static benchmark",
+    "60-40 portfolio",
+    "gold allocation",
+    "bond allocation",
+    "QQQ vs SPY",
+    "IWD value tilt"
+  ],
+  "asset_classes": [
+    "equities (ETFs)",
+    "government bonds (ETFs)",
+    "commodities (gold ETF)",
+    "cash equivalents (SHY, BIL)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly unemployment rate (FRED/BLS)",
+    "monthly adjusted ETF prices (QQQ, IWD, GLD, IEF, SHY, SPY)",
+    "SMA calculations (10-month and 12-month)",
+    "publication lag adjustment for UE data"
+  ],
+  "limitations": "\n    - **Lookahead Bias Risk:** UE data has a publication lag; the paper accounts for this with a 1-month delay, but real-world lags may vary.\n    - **ETF Liquidity:** Assumes all ETFs (e.g., GLD, SHY) are liquid enough for monthly rebalancing.\n    - **Transaction Costs:** Ignores bid-ask spreads, which may affect short-term bonds (SHY) more than equities.\n    - **Survivorship Bias:** Backtest assumes all ETFs existed over the entire period (e.g., QQQ launched in 1999, GLD in 2004).\n    - **Macro Regime Dependence:** Performance may degrade in prolonged low-volatility or stagflationary environments.\n    - **Gold Volatility:** GLD\u2019s allocation may underperform in strong equity bull markets.\n  ",
+  "confidence_score": "92%"
+}

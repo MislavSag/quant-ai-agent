@@ -1,0 +1,32 @@
+{
+  "title": "Improving Time-Series Momentum Strategies with Turnover Reduction and Correlation Adjustment",
+  "relevant": true,
+  "summary": "The paper discusses various improvements to the Time-Series Momentum (TSMOM) strategy, including the use of alternative volatility estimators, trading rules, and correlation adjustments to reduce turnover and improve performance. The authors propose a correlation-adjusted weighting scheme that adjusts leverage based on pairwise signed correlations, which can improve risk-adjusted performance. They also introduce a new transaction costs model for futures-based strategies, separating costs into roll-over and rebalancing costs. The paper demonstrates that combining these amendments can lead to significant reductions in trading costs and improved strategy performance.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 2: Volatility Estimation",
+    "Step 3: Trading Rule Implementation",
+    "Step 4: Correlation Adjustment",
+    "Step 5: Portfolio Construction",
+    "Step 6: Transaction Costs Model",
+    "Step 7: Backtesting and Optimization"
+  ],
+  "keywords": [
+    "time-series momentum",
+    "volatility estimation",
+    "trading rules",
+    "correlation adjustment",
+    "transaction costs"
+  ],
+  "asset_classes": [
+    "futures"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily futures prices",
+    "volatility data",
+    "correlation data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and does not account for all market conditions or liquidity constraints.",
+  "confidence_score": "85%"
+}

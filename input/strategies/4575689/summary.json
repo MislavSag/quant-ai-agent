@@ -1,0 +1,50 @@
+{
+  "title": "Enhanced Short-Term Reversal (STR) Trading Strategies: Industry-Relative, Residual, and Composite Approaches",
+  "relevant": true,
+  "summary": "\n    This paper revives the classic Short-Term Reversal (STR) strategy, which has weakened in its generic form, by introducing two enhanced versions:\n    1. **Industry-Relative STR**: Adjusts a stock's prior-month return by subtracting its industry's return, neutralizing adverse exposure to short-term industry momentum.\n    2. **Residual STR**: Adjusts stock returns for exposures to market, size, and value factors, then scales residuals by volatility to avoid betting against short-term factor momentum.\n\n    Both variants outperform the generic STR, delivering higher Sharpe ratios (0.4\u20130.7) across regions, including emerging markets. The paper also proposes a **composite short-term strategy** combining STR with other signals (e.g., short-term momentum, analyst revisions, risk, and seasonality), which further improves risk-adjusted returns. Key refinements include:\n    - **Excluding earnings announcement windows** (3 days pre/post) to avoid noise.\n    - **Shortening lookback periods** (e.g., 5\u201315 days instead of 1 month) to strengthen signals.\n    - **Conditioning on stock characteristics** (e.g., low volatility/liquidity stocks show stronger STR).\n    - **Cost mitigation**: Limiting universes to liquid stocks and using staggered execution rules.\n\n    The strategies exploit temporary supply-demand imbalances, acting as liquidity providers while avoiding pitfalls of generic STR (e.g., adverse momentum exposure). The composite approach remains profitable net of costs and is robust to common factor explanations.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Universe Selection**: Filter for the most liquid stocks (e.g., top 30% by average dollar volume over the past 3 months) in the target region (e.g., US, Pacific, or emerging markets).\n    - **Data Requirements**:\n      - Daily **price and return data** (adjusted for splits/dividends).\n      - **Industry classification** (e.g., GICS or Fama-French 49 industries).\n      - **Market, size (ME), and value (B/M) factor returns** (for residual STR).\n      - **Earnings announcement dates** (to exclude 3-day windows).\n      - **Volatility estimates** (e.g., 20-day rolling standard deviation of returns).\n      - **Liquidity metrics** (e.g., Amihud illiquidity or bid-ask spreads).\n      - **Short-term momentum signal** (e.g., 5-day past return).\n      - **Analyst revision data** (optional, for composite strategy).\n    - **Time Periods**: Define:\n      - **Signal lookback**: 5, 10, 15, or 20 business days (optimize based on region).\n      - **Skip day**: 1-day lag between signal calculation and portfolio formation.\n      - **Holding period**: 1\u20135 days (typical for STR).\n    ",
+    "\n    **Step 2: Calculate Core STR Signals**\n    - **Generic STR**:\n      - For each stock, compute the cumulative return over the lookback period (e.g., past 15 days).\n      - Rank stocks by this return and assign quintile/decile ranks (short the top 10% losers, long the top 10% winners).\n    - **Industry-Relative STR**:\n      1. Compute the stock's cumulative return over the lookback period.\n      2. Subtract the **equal-weighted average return of its industry** over the same period.\n      3. Rank stocks by this industry-adjusted return.\n    - **Residual STR**:\n      1. Regress each stock's daily returns over the lookback period against:\n         - Market return (Mkt).\n         - Size factor (SMB: Small Minus Big).\n         - Value factor (HML: High Minus Low).\n      2. Save the **residual returns** (\u03b5) from the regression.\n      3. Scale residuals by the stock's volatility: \u03b5 / \u03c3 (where \u03c3 is the 20-day vol).\n      4. Rank stocks by the scaled residuals.\n    - **Exclude Earnings Windows**: For all signals, set returns to 0 for any day in the [-3, +3] window around earnings announcements.\n    ",
+    "\n    **Step 3: Construct Enhanced STR Portfolios**\n    - **Portfolio Formation**:\n      1. At the end of each day (or weekly, if preferred), rank stocks by the chosen STR signal (industry-relative or residual).\n      2. **Long/Short Bets**:\n         - Go long the bottom decile (losers) and short the top decile (winners), or vice versa (depending on region; STR direction may vary).\n         - Ensure dollar-neutrality (equal capital allocated to long/short legs).\n      3. **Industry Neutrality (Optional)**: Within each industry, rank stocks by STR signal and take long/short positions to avoid sector bets.\n    - **Weighting**:\n      - Equal-weight stocks within each leg, or weight by inverse volatility for risk parity.\n      - Apply a **liquidity filter**: Cap position sizes at 5% of the stock's average daily volume.\n    ",
+    "\n    **Step 4: Composite Short-Term Strategy (Optional)**\n    - Combine STR with 3\u20134 additional short-term signals (equal-weighted):\n      1. **Short-Term Momentum**: Past 5-day return (excluding today).\n      2. **Analyst Revisions**: Standardized 30-day change in consensus EPS forecasts.\n      3. **Short-Term Risk**: Negative of the 5-day return volatility (betting on low-vol stocks).\n      4. **Seasonality**: Historical same-calendar-day return (e.g., average return on the 15th of the month).\n    - **Composite Signal**: Average the z-scores of all signals (including STR) for each stock.\n    - **Portfolio Construction**: Rank stocks by the composite signal and form long/short deciles as above.\n    ",
+    "\n    **Step 5: Execution and Cost Mitigation**\n    - **Trade Timing**:\n      - Execute trades **intraday** (e.g., last 30 minutes of the day) to avoid overnight risk.\n      - For weekly rebalancing, trade on Fridays.\n    - **Slippage Control**:\n      - Use **volume-weighted execution**: Spread orders over the day proportional to intraday volume patterns.\n      - **Price Limits**: Only trade if the execution price is within 1% of the signal-day close.\n    - **Turnover Constraints**:\n      - Cap daily turnover at 20% of the portfolio.\n      - Skip trading stocks with bid-ask spreads > 2%.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Volatility Targeting**: Scale portfolio leverage to target a 10% annualized volatility.\n    - **Stop-Loss**: Close positions if the strategy draws down >5% in a single day.\n    - **Factor Neutrality (Optional)**: Regress portfolio returns against Fama-French factors and hedge significant exposures.\n    - **Region-Specific Adjustments**:\n      - In the **Pacific region**, increase position sizes (higher STR premium).\n      - In **emerging markets**, reduce leverage (higher volatility).\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - **Performance Metrics**: Track Sharpe ratio, max drawdown, and turnover.\n    - **Robustness Checks**:\n      - Test across sub-periods (pre/post-2010).\n      - Compare to generic STR and market benchmarks.\n      - Check factor exposures (regress returns on Fama-French factors).\n    - **Transaction Costs**: Deduct 50 bps round-trip costs (or estimate using bid-ask spreads).\n    "
+  ],
+  "keywords": [
+    "short-term reversal (STR)",
+    "industry-relative STR",
+    "residual STR",
+    "composite short-term strategy",
+    "liquidity provision",
+    "earnings announcement exclusion",
+    "lookback period optimization",
+    "volatility scaling",
+    "factor neutrality",
+    "short-term momentum",
+    "analyst revisions",
+    "seasonality",
+    "turnover constraints",
+    "emerging markets",
+    "cost mitigation",
+    "risk parity",
+    "volume-weighted execution"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price and return data (adjusted for corporate actions)",
+    "industry classification (e.g., GICS or Fama-French 49)",
+    "market, size (SMB), and value (HML) factor returns",
+    "earnings announcement dates",
+    "rolling volatility estimates (e.g., 20-day standard deviation)",
+    "liquidity metrics (e.g., Amihud illiquidity or bid-ask spreads)",
+    "short-term momentum data (5-day returns)",
+    "analyst revision data (optional, for composite strategy)",
+    "intraday volume data (for execution timing)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean, survivorship-bias-free data, especially for earnings dates and analyst revisions.\n    - **Region-Specific Performance**: STR premium varies by region (strongest in Pacific, weak in US); may not work in all markets.\n    - **Transaction Costs**: High turnover can erode profits if not managed (liquidity filters are critical).\n    - **Factor Exposure Risk**: Residual STR may still have hidden exposures to unreported factors.\n    - **Lookback Sensitivity**: Optimal lookback periods may change over time (requires periodic re-optimization).\n    - **Overnight Risk**: Intraday execution avoids overnight gaps but may miss overnight reversals.\n    - **Machine Learning Limitation**: While ML models rely on STR, this strategy does not incorporate ML (would require additional data/work).\n  ",
+  "confidence_score": "88%"
+}

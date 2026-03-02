@@ -1,0 +1,49 @@
+{
+  "relevant": true,
+  "title": "Intraday Mean-Reversion Statistical Arbitrage (StatArb) Strategy with Dollar-Neutrality and Industry-Neutrality Constraints",
+  "summary": "\n    This strategy is a **dollar-neutral, industry-neutral intraday mean-reversion statistical arbitrage (StatArb)** approach.\n    It focuses on **2,000 most liquid U.S. stocks** (by average daily dollar volume, ADDV) and trades **intraday**\u2014establishing positions at the open and liquidating at the close\u2014avoiding overnight risk.\n    The core idea is to exploit **short-term mean-reversion** in stock returns while controlling for industry exposure and liquidity constraints.\n\n    The strategy uses **close-to-close (C2C) returns** (1-day, 5-day, 10-day, 20-day) as signals for mean-reversion trades.\n    Portfolios are constructed using **weighted cross-sectional regression** or **mean-variance optimization** with constraints:\n    - **Dollar-neutrality**: Long and short positions offset each other in dollar terms.\n    - **Industry-neutrality**: Net exposure to each industry is zero.\n    - **Position sizing limits**: No single stock exceeds **1% of its ADDV** to ensure liquidity.\n    - **Cost-adjusted execution**: Trading costs are estimated based on ADDV and historical volatility.\n\n    The strategy is designed to **avoid extreme market events** (e.g., COVID-19 selloffs) by focusing on intraday horizons and avoiding overnight exposure.\n    It also incorporates **statistical industry classification** (via unsupervised ML clustering) to refine sector neutrality.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Select the **2,000 most liquid U.S. stocks** based on **average daily dollar volume (ADDV)** over the past 3 months.\n    - Exclude stocks with ADDV below a threshold (e.g., $5M/day) to ensure liquidity.\n    - Update the universe **monthly** to avoid survivorship bias.\n    ",
+    "\n    **Step 2: Industry Classification (Optional Refinement)**\n    - Use **unsupervised machine learning (clustering)** to group stocks into statistical industries based on return correlations.\n      - Compute pairwise return correlations over a 6-month lookback window.\n      - Apply hierarchical clustering (e.g., Ward\u2019s method) to form **~50-100 statistical industries**.\n      - Alternatively, use a predefined industry classification (e.g., GICS sectors) if clustering is not feasible.\n    - Assign each stock to its respective industry for neutrality constraints.\n    ",
+    "\n    **Step 3: Signal Calculation (Mean-Reversion)**\n    - For each stock, compute **close-to-close (C2C) returns** over multiple horizons:\n      - **C2C1**: 1-day return (yesterday\u2019s close to today\u2019s close).\n      - **C2C5**: 5-day cumulative return.\n      - **C2C10**: 10-day cumulative return.\n      - **C2C20**: 20-day cumulative return.\n    - Standardize each return series to **z-scores** (subtract mean, divide by standard deviation) over a 3-month rolling window.\n    - The **trading signal** for each stock is the **negative of its z-score** (e.g., if C2C10 z-score is +2, the signal is -2, indicating a short position).\n    ",
+    "\n    **Step 4: Portfolio Construction (Dollar-Neutral & Industry-Neutral)**\n    - **Method 1: Weighted Cross-Sectional Regression**\n      - Run a cross-sectional regression of stock returns against industry dummy variables (to neutralize industry exposure).\n      - Weights are inversely proportional to each stock\u2019s **historical return variance** (more stable stocks get higher weights).\n      - Constrain weights so that:\n        - **Dollar-neutrality**: Sum of long weights = sum of short weights.\n        - **Industry-neutrality**: Net exposure to each industry is zero.\n        - **Position limits**: Absolute position size \u2264 1% of the stock\u2019s ADDV.\n\n    - **Method 2: Mean-Variance Optimization (MVO)**\n      - Use a **heterotic risk model** (combining statistical and fundamental factors) to estimate covariance matrices.\n      - Optimize for maximum Sharpe ratio subject to:\n        - Dollar-neutrality.\n        - Industry-neutrality.\n        - Position size constraints (1% of ADDV).\n      - Use a bounded optimizer (e.g., quadratic programming) to respect constraints.\n    ",
+    "\n    **Step 5: Trade Execution (Intraday Only)**\n    - **Entry**: At the **market open**, execute trades based on the previous day\u2019s signals.\n      - For example, if Stock A has a C2C10 z-score of +1.5, short it proportionally to its signal strength.\n    - **Exit**: **Liquidate all positions at the market close** to avoid overnight risk.\n    - **Cost Adjustment**:\n      - Estimate slippage using **ADDV and historical volatility**:\n        - Slippage = (Order Size / ADDV) * (Stock Volatility) * (Cost Multiplier, e.g., 0.1).\n      - Adjust position sizes to ensure round-trip costs do not exceed 10 bps per trade.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Volatility Scaling**: Reduce position sizes if realized portfolio volatility exceeds a threshold (e.g., 20% annualized).\n    - **Drawdown Limits**: Stop trading if the strategy drawdown exceeds 10% of capital.\n    - **Liquidity Filters**: Skip stocks with ADDV < $5M or bid-ask spread > 2%.\n    - **Correlation Monitoring**: Pause trading if cross-stock return correlations deviate significantly from historical norms (indicating regime change).\n    ",
+    "\n    **Step 7: Backtesting & Validation**\n    - **Walk-forward backtest**: Use a 3-year rolling window for signal calibration and test on out-of-sample data.\n    - **Cost-adjusted returns**: Subtract estimated slippage and commissions (assume 5 bps per trade).\n    - **Performance metrics**:\n      - Sharpe ratio (target > 1.5).\n      - Max drawdown (target < 15%).\n      - Win rate (target > 55%).\n    - **Robustness checks**:\n      - Test across different market regimes (bull/bear/sideways).\n      - Compare weighted regression vs. MVO portfolio construction.\n      - Test sensitivity to industry classification (statistical vs. fundamental).\n    "
+  ],
+  "keywords": [
+    "statistical arbitrage",
+    "mean-reversion",
+    "dollar-neutral",
+    "industry-neutral",
+    "intraday trading",
+    "close-to-close returns",
+    "cross-sectional regression",
+    "mean-variance optimization",
+    "heterotic risk model",
+    "ADDV (average daily dollar volume)",
+    "unsupervised clustering",
+    "cost-adjusted backtesting",
+    "volatility scaling",
+    "liquidity constraints",
+    "z-score normalization",
+    "position sizing",
+    "Sharpe ratio",
+    "regime change",
+    "statistical industries"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "daily open/high/low/close prices",
+    "average daily dollar volume (ADDV)",
+    "industry classification (e.g., GICS or statistical)",
+    "historical return correlations (for clustering)",
+    "bid-ask spreads (for cost estimation)",
+    "historical volatility (for risk models)"
+  ],
+  "limitations": "\n    - **Regime Dependency**: Mean-reversion strategies underperform during **high-volatility regimes** (e.g., market crashes or rallies).\n    - **Liquidity Risk**: Concentrated positions in low-ADDV stocks may face slippage.\n    - **Industry Classification**: Statistical industries may not align with fundamental sectors, leading to unintended exposures.\n    - **Short-Selling Constraints**: Hard-to-borrow stocks may limit short positions.\n    - **Transaction Costs**: High turnover (daily rebalancing) erodes alpha if not managed carefully.\n    - **Data Mining Risk**: Overfitting to historical return patterns may lead to poor out-of-sample performance.\n    - **Black Swan Events**: Strategy is not designed for extreme market moves (e.g., COVID-19 selloff).\n  ",
+  "confidence_score": "85%"
+}

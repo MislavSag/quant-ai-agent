@@ -1,0 +1,45 @@
+{
+  "title": "Volume-Prediction-Based Trading Strategy with Asymmetric Cost Optimization",
+  "relevant": true,
+  "summary": "\n    This strategy leverages **predicted stock-level trading volume** to optimize portfolio execution by minimizing asymmetric trading costs. The core idea is that:\n    1. **Volume prediction** (using technical signals, firm characteristics, and machine learning like RNNs) forecasts daily dollar volume shocks (log volume minus 5-day moving average).\n    2. **Asymmetric cost structure**: Low actual volume leads to exponentially higher impact costs (overestimation is costly), while high volume implies negligible costs (underestimation is less penalized).\n    3. **Portfolio optimization** frames trading as a **tracking error problem**, balancing:\n       - **Tracking error penalty** (deviation from target portfolio, e.g., factor exposures like momentum/value).\n       - **Trading costs** (predicted via volume forecasts, adjusted for AUM size).\n    4. **Economic loss function**: Directly optimizes after-cost P&L (not statistical accuracy), penalizing volume forecast errors asymmetrically based on their economic impact.\n    5. **Dynamic execution**: Adjusts participation rate (trading aggressiveness) based on predicted volume, with higher turnover strategies (e.g., momentum) benefiting most.\n\n    The strategy is implemented via a **mean-variance optimization** with volume-forecasted costs, rebalanced monthly, and fine-tuned for AUM size (small AUM prioritizes tracking error; large AUM prioritizes cost minimization). Backtests show **0.2\u20131.0% annual after-cost return improvements** over benchmarks, with Sharpe ratios increasing by up to 100% for high-turnover portfolios.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Universe**: Top 3000 U.S. equities by market cap (filter for liquidity: avg daily volume > $5M, price > $5).\n    - **Data Requirements**:\n      - **Daily data (5+ years)**: Open/high/low/close prices, volume (shares and dollar), bid-ask spreads.\n      - **Firm characteristics**: Market cap, P/E ratio, book-to-market, momentum (12m returns), volatility (30d realized), earnings dates, index rebalancing dates (Russell, S&P).\n      - **Technical signals**: 14-day RSI, 50/200-day moving averages, Bollinger Bands, on-balance volume.\n      - **Microstructure**: Order flow imbalance, VWAP deviation, intraday volume profiles.\n      - **Macro indicators**: VIX, market-wide volume shocks, Fed meeting dates.\n    - **Preprocessing**:\n      - Calculate **log dollar volume shock**: log(daily dollar volume) \u2212 5-day moving avg(log dollar volume).\n      - Normalize predictors (z-score) and winsorize outliers at 1%/99%.\n      - Create lagged features (e.g., volume shocks at t-1, t-2, t-5).\n    ",
+    "\n    **Step 2: Volume Prediction Model**\n    - **Model Architecture**: Recurrent Neural Network (RNN) with:\n      - Input layer: 175 predictors (technical, fundamental, event-based).\n      - Hidden layers: 2 LSTM layers (64 units each) with ReLU activation.\n      - Output layer: Single node predicting log volume shock.\n      - **Loss Function**: Custom asymmetric economic loss:\n        - Penalty = (predicted_volume \u2212 actual_volume)\u00b2 \u00d7 **cost_weight**, where:\n          - cost_weight = exp(\u2212actual_volume) if actual_volume < predicted_volume (overestimation penalty).\n          - cost_weight = 1 if actual_volume \u2265 predicted_volume (underestimation penalty).\n    - **Training**:\n      - **Transfer Learning**: Pre-train on MSE loss (statistical accuracy), then fine-tune on economic loss.\n      - **Rolling window**: Train on 252-day (1-year) lookback, update monthly.\n      - **Validation**: Time-series cross-validation (expand forward).\n    - **Output**: Daily predicted log volume shock for each stock.\n    ",
+    "\n    **Step 3: Trading Cost Model**\n    - **Participation Rate (PR)**: PR = (dollar_traded) / (predicted_dollar_volume).\n    - **Price Impact Cost**: Cost = \u03b1 \u00d7 PR^\u03b2, where:\n      - \u03b1 = stock-specific constant (estimated via historical regression of returns on PR).\n      - \u03b2 = 0.5 (square-root law).\n    - **Total Cost**: Sum of price impact and fixed costs (0.1% per trade).\n    - **Volume-Adjusted Cost**: Scale cost by predicted volume shock (higher shock \u2192 lower cost).\n    ",
+    "\n    **Step 4: Portfolio Optimization**\n    - **Target Portfolio**: Combine momentum (top/bottom 30% 12m returns) and value (low/high P/E) factors:\n      - Long: Top 30% momentum **AND** low P/E.\n      - Short: Bottom 30% momentum **AND** high P/E.\n      - Equal-weight within long/short buckets.\n    - **Optimization Problem**:\n      - Objective: Maximize after-cost Sharpe ratio = (portfolio_return \u2212 rf) / volatility.\n      - Constraints:\n        1. **Tracking error**: \u2211(w_i \u2212 w_target_i)\u00b2 \u2264 \u00b5 (hyperparameter, tuned by AUM).\n           - \u00b5 = 0.1 for AUM < $1B (prioritize tracking).\n           - \u00b5 = 0.5 for AUM > $10B (prioritize cost).\n        2. **Trading cost**: \u2211|\u0394w_i| \u00d7 cost_i \u2264 0.5% of AUM (max cost budget).\n        3. **Leverage**: Net exposure = 0, gross exposure \u2264 1.5\u00d7.\n    - **Rebalancing**: Monthly, with volume forecasts updated daily.\n    ",
+    "\n    **Step 5: Execution Algorithm**\n    - **Daily Trading Rate**:\n      - For each stock, compute optimal \u0394w_i (change in weight) from optimization.\n      - Spread \u0394w_i evenly over 5 days (to reduce market impact).\n      - Scale trades by predicted volume: trade 20% more (less) if predicted volume is 20% above (below) 5-day avg.\n    - **Risk Management**:\n      - Stop-loss: Exit positions if drawdown > 10% from entry.\n      - Volatility scaling: Reduce position sizes if realized volatility > 2\u00d7 30-day avg.\n    ",
+    "\n    **Step 6: Backtesting & Evaluation**\n    - **Metrics**:\n      - After-cost return: Portfolio return \u2212 trading costs \u2212 0.1% slippage.\n      - Sharpe ratio: Annualized (after-cost return) / annualized volatility.\n      - Information ratio: (after-cost return \u2212 benchmark) / tracking error.\n      - Cost efficiency: Trading costs / gross exposure.\n    - **Benchmarks**:\n      - Naive implementation (ignore volume forecasts).\n      - S&P 500 total return.\n      - Long-only momentum/value factors.\n    - **Robustness Checks**:\n      - Subperiod analysis (bull/bear markets).\n      - Sensitivity to \u00b5 (0.05 to 1.0).\n      - Alternative volume models (linear regression, random forest).\n    "
+  ],
+  "keywords": [
+    "volume prediction",
+    "asymmetric trading costs",
+    "RNN/LSTM",
+    "tracking error optimization",
+    "participation rate",
+    "momentum",
+    "value investing",
+    "transfer learning",
+    "economic loss function",
+    "price impact",
+    "mean-variance optimization",
+    "factor investing",
+    "microstructure",
+    "turnover optimization",
+    "neural networks in trading"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily (execution) / monthly (rebalance)",
+  "data_requirements": [
+    "daily OHLCV data (5+ years)",
+    "firm fundamentals (P/E, market cap)",
+    "technical indicators (RSI, moving averages)",
+    "earnings/macro event dates",
+    "bid-ask spreads",
+    "intraday volume profiles (optional)",
+    "VIX and market-wide volume data"
+  ],
+  "limitations": "\n    - **Model Risk**: RNN predictions may degrade in regime shifts (e.g., flash crashes).\n    - **Data Dependency**: Requires high-quality microstructure data (e.g., TAQ for spreads).\n    - **AUM Sensitivity**: Optimal \u00b5 varies non-linearly with AUM; requires calibration.\n    - **Short-Selling Constraints**: Assumes unlimited short-selling (may not hold in practice).\n    - **Transaction Cost Assumptions**: Fixed 0.1% fee may underestimate costs for illiquid stocks.\n    - **Lookahead Bias**: Avoid using future data in rolling windows (strict walk-forward validation needed).\n  ",
+  "confidence_score": "88%"
+}

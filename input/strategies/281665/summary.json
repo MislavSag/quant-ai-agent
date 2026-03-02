@@ -1,0 +1,38 @@
+{
+  "title": "Lunar Cycle Effect on Stock Returns",
+  "relevant": true,
+  "summary": "The paper identifies a significant pattern where stock returns are higher around new moon dates compared to full moon dates. This effect is observed across major U.S. stock indexes and internationally. The strategy involves buying stocks around new moon dates and selling or avoiding stocks around full moon dates to capitalize on this observed pattern.",
+  "implementation_steps": [
+    "Step 1: Identify the new moon and full moon dates for the period of analysis. This can be done using astronomical data or APIs that provide lunar phase information.",
+    "Step 2: Define the trading windows. For each new moon and full moon date, create a 15-day window that includes the 7 days before and after the lunar event.",
+    "Step 3: Collect historical price data for the major U.S. stock indexes (e.g., Dow Jones, Nasdaq) and any other relevant international indexes.",
+    "Step 4: Calculate the daily returns for each stock index within the defined trading windows.",
+    "Step 5: Compare the average daily returns during new moon windows to those during full moon windows. Verify that new moon returns are significantly higher.",
+    "Step 6: Develop a trading signal based on the lunar cycle. For example, buy stocks at the start of the new moon window and sell them at the end of the new moon window. Conversely, avoid buying or short sell stocks during the full moon window.",
+    "Step 7: Implement the strategy in a backtesting environment using QuantConnect. Ensure that the strategy can be executed with the available data and tools.",
+    "Step 8: Evaluate the performance of the strategy by analyzing the backtest results. Check for consistency and profitability over different market conditions and time periods.",
+    "Step 9: Optimize the strategy by adjusting the trading windows, selecting different stock indexes, or incorporating additional filters based on volume or volatility.",
+    "Step 10: Deploy the strategy in a live trading environment if the backtest results are promising and the strategy meets the required risk and performance criteria."
+  ],
+  "keywords": [
+    "lunar cycle",
+    "new moon",
+    "full moon",
+    "stock returns",
+    "trading strategy",
+    "mean reversion",
+    "volatility trading"
+  ],
+  "asset_classes": [
+    "equities",
+    "international equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data",
+    "lunar phase data",
+    "historical returns"
+  ],
+  "limitations": "The strategy relies on historical patterns and may not be consistent in all market conditions. Transaction costs and slippage should be considered in the backtesting and live trading phases.",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,46 @@
+{
+  "title": "Nonlinear Weighting of Earnings and Book Value for Valuation and Forecasting-Based Trading Strategy",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the paper's core insight: the market applies **nonlinear weights** to earnings (E) and book value (B) when valuing stocks, where the weights vary systematically with the ratio of capitalized earnings to book value (E/B). The weights are:\n    - **Higher for book value** when earnings are extremely low (losses) or extremely high relative to book value (potential over-earning).\n    - **Higher for earnings** when they are moderately above book value, reflecting a 'multiplier effect.'\n\n    The strategy involves:\n    1. **Calculating firm-specific weights** for E and B based on the firm's E/B ratio, using the nonlinear relationship documented in the paper.\n    2. **Estimating an intrinsic price** as a weighted average of (a) price-to-earnings (P/E) implied by earnings and (b) price-to-book (P/B) implied by book value.\n    3. **Generating signals** by comparing the intrinsic price to the market price, or by comparing the implied P/E and P/B to their historical/industry norms.\n    4. **Trading long/short** based on mispricing signals, with optional filters for forecasted earnings growth (using the same weights to predict future earnings).\n\n    The paper provides empirical support for the weights' robustness across time and industries, and their ability to outperform simple benchmarks (e.g., random walk forecasts). The strategy exploits market inefficiencies in incorporating E and B information, particularly for firms in extreme E/B groups.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain annual financial data for a universe of stocks (e.g., S&P 500 or Russell 3000), including:\n      - **Earnings per share (EPS)**: Net income divided by shares outstanding (trailing 12-month or fiscal year).\n      - **Book value per share (BVPS)**: Total equity divided by shares outstanding.\n      - **Stock price (P)**: Adjusted closing price at the end of the fiscal year.\n      - **Return on Equity (ROE)**: Net income divided by book value (for optional filters).\n    - Calculate **capitalized earnings (CE)** as EPS divided by a discount rate (e.g., 10%: CE = EPS / 0.10).\n    - Compute the **E/B ratio** for each firm: (Capitalized Earnings) / (Book Value per Share) = (EPS / 0.10) / BVPS.\n    ",
+    "\n    **Step 2: Group Firms by E/B Ratio**\n    - Sort firms into **15 groups** based on their E/B ratio (as in the paper), where:\n      - **Group 1**: E/B \u2264 -10 (extreme losses).\n      - **Group 2\u20137**: -10 < E/B \u2264 0 (losses to breakeven).\n      - **Group 8**: 0 < E/B \u2264 1 (moderate earnings).\n      - **Group 9\u201314**: 1 < E/B \u2264 10 (high earnings).\n      - **Group 15**: E/B > 10 (extreme earnings).\n    - Assign each firm to its corresponding group annually.\n    ",
+    "\n    **Step 3: Estimate Nonlinear Weights for E and B**\n    - For each group, apply the **median weights** from the paper (or estimate them via regression if not provided):\n      - **Weight on Earnings (w_E)**: Higher in Groups 8\u201312 (peaking around E/B ~ 2\u20135), lower in Groups 1\u20137 and 13\u201315.\n      - **Weight on Book Value (w_B)**: 1 - w_E (since weights sum to 1).\n      - Example weights (approximate, based on paper's figures):\n        - Group 1 (E/B \u2264 -10): w_E = 0.1, w_B = 0.9.\n        - Group 8 (E/B ~ 0.5): w_E = 0.6, w_B = 0.4.\n        - Group 12 (E/B ~ 5): w_E = 0.8, w_B = 0.2.\n        - Group 15 (E/B > 10): w_E = 0.3, w_B = 0.7.\n    - For implementation, interpolate weights for firms between groups or use group medians.\n    ",
+    "\n    **Step 4: Calculate Intrinsic Price and Implied Multiples**\n    - For each firm, compute the **intrinsic price (P*)** as:\n      P* = w_E * (P/E_ratio_group_median * EPS) + w_B * (P/B_ratio_group_median * BVPS)\n      Where:\n      - P/E_ratio_group_median = Median P/E for the firm's E/B group.\n      - P/B_ratio_group_median = Median P/B for the firm's E/B group.\n    - Alternatively, compute **implied P/E and P/B** for the firm:\n      - Implied P/E = P* / EPS.\n      - Implied P/B = P* / BVPS.\n    ",
+    "\n    **Step 5: Generate Trading Signals**\n    - **Signal 1: Price vs. Intrinsic Value**\n      - Long: P < P* (undervalued).\n      - Short: P > P* (overvalued).\n      - Rank firms by (P* - P)/P and go long the top decile, short the bottom decile.\n    - **Signal 2: Implied Multiples vs. Historical/Industry Norms**\n      - Long: Implied P/E < Industry median P/E **and** Implied P/B < Industry median P/B.\n      - Short: Implied P/E > Industry median P/E **and** Implied P/B > Industry median P/B.\n    - **Signal 3: Earnings Forecast Revision (Optional)**\n      - Use the same weights to forecast future EPS:\n        Forecasted EPS = w_E * Current EPS + w_B * (BVPS * ROE_industry_median).\n      - Long firms where forecasted EPS growth > industry median.\n    ",
+    "\n    **Step 6: Portfolio Construction**\n    - **Universe**: All firms with valid E, B, and price data (exclude financials if desired).\n    - **Rebalancing**: Annually, after fiscal year-end reports.\n    - **Position Sizing**: Equal-weight or volatility-targeted (e.g., 1% per position).\n    - **Risk Management**:\n      - Industry neutrality: Ensure long/short exposure is balanced across industries.\n      - Limit exposure to extreme E/B groups (e.g., Groups 1 or 15) to 10% of portfolio.\n    ",
+    "\n    **Step 7: Backtesting and Execution**\n    - **Backtest Period**: 1990\u2013present (or as far back as data allows).\n    - **Transaction Costs**: Assume 10 bps per trade (adjust for slippage in micro-cap stocks).\n    - **Benchmark**: S&P 500 or Fama-French 3-factor model.\n    - **Execution**: Trade at the open on the first trading day after earnings announcements.\n    "
+  ],
+  "keywords": [
+    "earnings-to-book ratio",
+    "nonlinear weights",
+    "intrinsic value",
+    "P/E ratio",
+    "P/B ratio",
+    "fundamental analysis",
+    "valuation multiples",
+    "mean reversion",
+    "earnings forecasting",
+    "book value adjustment",
+    "cross-sectional strategy",
+    "long-short equity",
+    "accounting-based valuation",
+    "ROE filtering",
+    "group-specific weights"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "annual earnings per share (EPS)",
+    "annual book value per share (BVPS)",
+    "adjusted stock prices",
+    "shares outstanding",
+    "industry classification (e.g., GICS)",
+    "return on equity (ROE)",
+    "historical P/E and P/B ratios (for benchmarking)"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires clean fundamental data (e.g., Compustat) with no survivorship bias.\n    - **Weight Estimation**: If median weights by group are not provided, they must be estimated via regression, introducing noise.\n    - **Extreme Groups**: Firms in Groups 1 or 15 may have higher idiosyncratic risk or data errors (e.g., negative book values).\n    - **Market Impact**: Small-cap stocks may have higher transaction costs.\n    - **Macro Sensitivity**: Performance may vary with interest rates (since capitalized earnings depend on discount rates).\n    - **Look-Ahead Bias**: Avoid using future data (e.g., revised earnings) in backtests.\n  ",
+  "confidence_score": "88%"
+}

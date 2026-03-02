@@ -1,0 +1,46 @@
+{
+  "title": "Mean-Reversion Pairs Trading Strategy for Energy Stocks Using Cointegration and Ornstein-Uhlenbeck Process",
+  "relevant": true,
+  "summary": "\n    This strategy is a **statistical arbitrage pairs trading** approach applied to energy stocks (XOM, COP, CVX) and ETFs (XLE, SPY).\n    The core idea is to exploit mean-reverting behavior between cointegrated pairs (specifically **COP-XOM**) using the following steps:\n\n    1. **Pair Selection**:\n       - Use **VAR(2) model** on daily returns to analyze interdependencies between securities.\n       - Apply **Granger Causality tests** (10% significance) to shortlist candidate pairs with predictive relationships.\n       - Confirm cointegration using the **Engle-Granger two-step method** (ADF test at 5% significance) to ensure the spread is stationary.\n\n    2. **Spread Modeling**:\n       - Model the spread between the selected pair (COP-XOM) as an **Ornstein-Uhlenbeck (OU) process**, which explicitly captures mean-reversion.\n       - Normalize the spread into a **z-spread** (standard deviations from the mean) to generate trading signals.\n\n    3. **Trading Rules**:\n       - **Entry**: Go long the spread (short COP, long XOM) when the z-spread falls below **-1 standard deviation** from the mean.\n                 Go short the spread (long COP, short XOM) when the z-spread rises above **+1 standard deviation** from the mean.\n       - **Exit**: Close the position when the spread reverts to the mean (z-spread = 0).\n       - **Position Sizing**: Equal dollar amounts for each leg of the pair to maintain market neutrality.\n\n    4. **Backtesting**:\n       - Tested on daily data from **2000\u20132018**, split into in-sample (2000\u20132012) and out-of-sample (2013\u20132018) periods.\n       - Assumes **1-day slippage**, **17 bps transaction costs**, and a **2% risk-free rate** for Sharpe ratio calculations.\n       - Optimized parameters: **spread multiplier (sd) = 2** and **slippage = 1 day** yield the best risk-adjusted returns.\n\n    5. **Performance**:\n       - Outperforms 'buy & hold' in **volatility, Sharpe ratio, and max drawdown**.\n       - Beats the benchmark (XLE ETF) in **risk metrics** but lags in raw returns.\n       - Robust to extreme events due to market-neutral construction.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Data Required**: Daily adjusted close prices for XOM, COP, CVX, XLE, and SPY from 2000\u20132018.\n    - **Preprocessing**:\n      1. Calculate **log returns** for each security: `return_t = log(price_t / price_{t-1})`.\n      2. Drop rows with missing values to ensure synchronized time series.\n      3. Split data into **training (2000\u20132012)** and **testing (2013\u20132018)** sets.\n    ",
+    "\n    **Step 2: VAR(2) Model Estimation**\n    - **Purpose**: Identify lagged relationships between securities to shortlist candidate pairs.\n    - **Implementation**:\n      1. Use **StatsModels\u2019 VAR class** to fit a VAR model on the log returns.\n      2. Select **2 lags** (based on AIC/BIC/HQ criteria ranking).\n      3. Extract the **residuals** from the VAR(2) model to check for cointegration hints (high correlation suggests potential pairs).\n    ",
+    "\n    **Step 3: Granger Causality Testing**\n    - **Purpose**: Determine if one security\u2019s returns can predict another\u2019s (directional relationship).\n    - **Implementation**:\n      1. For each pair (e.g., XOM-COP), run Granger Causality tests in **both directions** (XOM \u2192 COP and COP \u2192 XOM).\n      2. Retain pairs where **p-value \u2264 0.1** in at least one direction.\n      3. Shortlist: COP-XOM, XOM-CVX, etc. (prioritize pairs with bidirectional causality).\n    ",
+    "\n    **Step 4: Engle-Granger Cointegration Test**\n    - **Purpose**: Confirm that the spread between two securities is stationary (mean-reverting).\n    - **Implementation**:\n      1. For each shortlisted pair (e.g., COP-XOM):\n         - Regress `COP_price = \u03b2 * XOM_price + \u03b5` (OLS) to get residuals (\u03b5).\n         - Run an **ADF test** on the residuals (\u03b5).\n      2. If **ADF p-value \u2264 0.05**, the pair is cointegrated. Select COP-XOM as the trading pair.\n    ",
+    "\n    **Step 5: Ornstein-Uhlenbeck (OU) Process Calibration**\n    - **Purpose**: Model the spread\u2019s mean-reversion explicitly.\n    - **Implementation**:\n      1. Compute the **spread**: `spread_t = log(COP_t) - \u03b2 * log(XOM_t)`, where \u03b2 is the hedge ratio from Step 4.\n      2. Fit the OU process: `d(spread_t) = \u03b8 * (\u03bc - spread_t) * dt + \u03c3 * dW_t`, where:\n         - `\u03b8`: Speed of mean reversion (estimate via OLS: regress `\u0394spread_t` on `spread_{t-1}`).\n         - `\u03bc`: Long-term mean of the spread (sample mean).\n         - `\u03c3`: Volatility of the spread (sample standard deviation).\n      3. Calculate the **z-spread**: `z_t = (spread_t - \u03bc) / \u03c3`.\n    ",
+    "\n    **Step 6: Trading Signal Generation**\n    - **Entry Rules**:\n      - **Long the spread (short COP, long XOM)**: When `z_t \u2264 -2` (2 standard deviations below mean).\n      - **Short the spread (long COP, short XOM)**: When `z_t \u2265 +2`.\n    - **Exit Rule**: Close positions when `z_t` crosses 0 (spread reverts to mean).\n    - **Position Sizing**: Allocate equal dollar amounts to each leg (e.g., $10,000 long XOM, $10,000 short COP).\n    ",
+    "\n    **Step 7: Backtesting**\n    - **Assumptions**:\n      - **Slippage**: 1 day (entry/exit prices are next day\u2019s open).\n      - **Transaction Costs**: 17 bps per trade (0.17% of notional).\n      - **Risk-Free Rate**: 2% (for Sharpe ratio).\n    - **Implementation**:\n      1. Simulate trades using the signals from Step 6.\n      2. Calculate **PnL** for each trade: `(exit_spread - entry_spread) * position_size`.\n      3. Compute metrics:\n         - **Total Return**: Cumulative PnL / initial capital.\n         - **Sharpe Ratio**: (Annualized return - risk-free rate) / annualized volatility.\n         - **Max Drawdown**: Peak-to-trough decline in equity curve.\n         - **Win Rate**: % of profitable trades.\n    ",
+    "\n    **Step 8: Parameter Optimization**\n    - **Grid Search**: Test `sd` (spread multiplier) from 1 to 5 in 0.5 steps and slippage from 1 to 3 days.\n    - **Objective**: Maximize Sharpe ratio on the out-of-sample period (2013\u20132018).\n    - **Optimal Parameters**: `sd = 2`, `slippage = 1 day` (as per the paper\u2019s results).\n    ",
+    "\n    **Step 9: Performance Comparison**\n    - Compare strategy metrics against:\n      1. **Buy & Hold**: Long XLE ETF over the same period.\n      2. **Benchmark**: XLE ETF\u2019s risk-adjusted returns.\n    - Expect: Lower volatility, higher Sharpe, and smaller drawdowns than buy & hold.\n    "
+  ],
+  "keywords": [
+    "pairs trading",
+    "statistical arbitrage",
+    "cointegration",
+    "Engle-Granger test",
+    "Ornstein-Uhlenbeck process",
+    "mean reversion",
+    "VAR model",
+    "Granger Causality",
+    "z-spread",
+    "market neutrality",
+    "ADF test",
+    "energy stocks",
+    "XOM",
+    "COP"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily adjusted close prices (XOM, COP, CVX, XLE, SPY)",
+    "log returns",
+    "VAR model residuals",
+    "ADF test p-values",
+    "Ornstein-Uhlenbeck parameters (\u03b8, \u03bc, \u03c3)"
+  ],
+  "limitations": "\n    - **Lookahead Bias Risk**: Parameter optimization on the same dataset may overfit; use walk-forward validation in production.\n    - **Liquidity Assumption**: Assumes sufficient liquidity to execute trades at desired prices (1-day slippage may understate real-world costs).\n    - **Regime Dependence**: Performance may vary in different market regimes (e.g., oil crises).\n    - **Transaction Costs**: 17 bps is an estimate; actual costs may differ.\n    - **Survivorship Bias**: Only includes stocks/ETFs that survived the entire period (1999\u20132018).\n  ",
+  "confidence_score": "90%"
+}

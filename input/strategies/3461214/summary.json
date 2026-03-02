@@ -1,0 +1,34 @@
+{
+  "title": "Forecasting GDP Growth at Risk using GARCH and Quantile Regression Models",
+  "relevant": true,
+  "summary": "The paper evaluates the performance of different models for forecasting GDP growth at risk (GaR) for a panel of 24 OECD countries. The models considered are quantile regression and GARCH models. The results show that GARCH(1,1) models outperform quantile regression models in terms of tick loss and provide better backtesting performance. The paper suggests using GARCH(1,1) models to forecast GDP growth at risk and construct trading strategies based on these forecasts.",
+  "implementation_steps": [
+    "Step 1: Collect GDP growth rate data for the 24 OECD countries from 1961Q1 to 2019Q1.",
+    "Step 2: Implement the GARCH(1,1) model to forecast GDP growth rates. The GARCH(1,1) model is defined as: \u03c3\u00b2_{t+1} = \u03c9 + \u03b1\u03b5\u00b2_t + \u03b2\u03c3\u00b2_t, where \u03c3\u00b2_t is the conditional variance, \u03b5_t is the error term, and \u03c9, \u03b1, \u03b2 are parameters to be estimated.",
+    "Step 3: Use the GARCH(1,1) model to estimate the conditional variance and construct marginal and joint GaR prediction regions. The marginal GaR is the probability of a single country\u2019s GDP growth falling below a certain threshold, while the joint GaR focuses on the probability of all countries\u2019 GDP growth falling below their respective thresholds simultaneously.",
+    "Step 4: Implement the Bootstrap Joint Prediction Regions (BJPR) method to construct joint GaR prediction regions. The BJPR method allows for the construction of joint prediction regions under general assumptions and has an asymptotic coverage of (1-p)%.",
+    "Step 5: Use the marginal GaR to generate trading signals. For example, go long on a country if its current GDP growth rate is above its (1-p)% marginal GaR, and go short if it is below.",
+    "Step 6: Use the joint GaR to construct a diversified portfolio that is robust to different economic scenarios. For example, go long on countries with GDP growth rates expected to be above the (1-p)% joint GaR threshold and short on countries with GDP growth rates expected to be below this threshold.",
+    "Step 7: Evaluate the performance of the trading strategy using backtesting tests, such as the Diebold-Mariano test, to compare the predictive ability of different models.",
+    "Step 8: Optimize the trading strategy by incorporating additional information, such as the National Financial Conditions Index (NFCI), into the GARCH(1,1) model to improve forecasting performance."
+  ],
+  "keywords": [
+    "GARCH(1,1)",
+    "Quantile Regression",
+    "Growth-at-Risk",
+    "Bootstrap Joint Prediction Regions",
+    "National Financial Conditions Index",
+    "Diebold-Mariano test"
+  ],
+  "asset_classes": [
+    "Macroeconomic Indicators",
+    "GDP Growth Rates"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "GDP growth rate data",
+    "National Financial Conditions Index (NFCI) data"
+  ],
+  "limitations": "The strategy assumes that historical GDP growth data is available and that the GARCH(1,1) model accurately forecasts GDP growth at risk. The strategy also assumes that the BJPR method correctly constructs joint GaR prediction regions.",
+  "confidence_score": "75%"
+}

@@ -1,0 +1,55 @@
+{
+  "relevant": true,
+  "title": "Market-Implied Carbon Risk and Credit Default Swap (CDS) Spread Trading Strategies",
+  "summary": "\n    This paper introduces a **market-implied carbon risk (CR) factor** that quantifies how lenders price firms' exposure to carbon regulation. The CR factor is derived from the differential in CDS spread returns between high-carbon-intensity ('polluting') and low-carbon-intensity ('clean') firms. The strategy exploits the empirical finding that:\n    - **CDS spreads widen for high-carbon firms** when carbon risk perceptions increase (e.g., due to regulatory events like the Paris Agreement or stricter carbon pricing policies).\n    - **CDS spreads narrow for low-carbon firms** under the same conditions.\n    - The effect is **more pronounced in Europe** (due to stricter regulations like the EU ETS) and **short-term tenors** (signaling immediate financial implications).\n    - **Sector-specific sensitivity** exists, with Utilities, Energy, and Basic Materials showing the highest exposure to carbon risk.\n\n    The core strategy involves **constructing a long/short portfolio** where:\n    - **Long positions** are taken in CDS contracts of high-carbon firms (expecting spreads to widen).\n    - **Short positions** are taken in CDS contracts of low-carbon firms (expecting spreads to narrow).\n    The CR factor can also be used for **event-driven trading** (e.g., ahead of climate policy announcements) or **sector/region-specific strategies** (e.g., focusing on European Utilities during regulatory tightening).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **CDS Spread Data**: Obtain daily or weekly CDS spread data for a universe of firms, including:\n      - Firm identifiers (e.g., ISIN, Bloomberg ticker).\n      - Spread levels for multiple tenors (e.g., 1Y, 5Y, 10Y).\n      - Liquidity filters (exclude illiquid contracts; paper suggests 119\u2013277 firms per region).\n    - **Carbon Emission Data**: Source firm-level carbon intensity metrics (e.g., CO\u2082 emissions per unit of revenue) from providers like:\n      - CDP (Carbon Disclosure Project) questionnaires.\n      - Trucost, MSCI ESG, or Sustainalytics.\n    - **Firm Fundamentals**: Collect balance sheet data (e.g., leverage, size, book-to-market ratio) and sector classifications (GICS/ICB).\n    - **Policy Event Data**: Track climate policy events (e.g., Paris Agreement, EU ETS announcements) using news APIs (e.g., RavenPack, Bloomberg Terminal) or manual curation.\n    - **Market Data**: Include control variables like:\n      - Stock returns and volatility (e.g., from CRSP/Compustat).\n      - Risk-free interest rates (e.g., Treasury yields).\n      - Market-wide credit conditions (e.g., CDX/iTraxx indices).\n    ",
+    "\n    **Step 2: Construct the Carbon Risk (CR) Factor**\n    - **Sort Firms by Carbon Intensity**:\n      1. Calculate each firm\u2019s **emission intensity** = (Total CO\u2082 emissions) / (Total revenue).\n      2. Rank firms into **quintiles** (or deciles for granularity) based on emission intensity.\n      3. Label the **lowest quintile** as 'clean' and the **highest quintile** as 'polluting'.\n    - **Calculate CRSpread (Carbon Risk Spread)**:\n      1. For each day/week, compute the **average CDS spread** for 'polluting' firms (P) and 'clean' firms (C).\n      2. CRSpread = (Avg. CDS Spread of P) - (Avg. CDS Spread of C).\n      3. Normalize CRSpread by its historical standard deviation to create the **CR factor** (z-score).\n    - **Alternative: Sector-Adjusted CR Factor**:\n      1. Within each sector (e.g., Energy, Utilities), sort firms by emission intensity.\n      2. Compute CRSpread as the spread between the **top and bottom 20%** of firms *within the sector*.\n      3. This controls for sector-wide shocks (e.g., oil price changes).\n    ",
+    "\n    **Step 3: Signal Generation**\n    - **Long/Short CR Factor Strategy**:\n      1. **Entry**: Go long the CR factor when:\n         - CRSpread is **rising** (indicating increasing carbon risk perception).\n         - A **policy event** (e.g., new carbon tax announcement) occurs.\n         - **Short-term tenors** (1Y\u20135Y) show stronger widening than long-term (10Y).\n      2. **Exit**: Close positions when:\n         - CRSpread mean-reverts (e.g., returns to 1 standard deviation below its mean).\n         - A **counter-event** (e.g., deregulation) occurs.\n      3. **Position Sizing**: Allocate capital proportionally to the CR factor\u2019s z-score (higher z-score = larger position).\n    - **Event-Driven Strategy**:\n      1. **Pre-Event**: 1\u20135 days before a major climate policy event (e.g., COP summit), go long CRSpread.\n      2. **Post-Event**: Hold for 5\u201310 days or until CRSpread peaks, then close.\n    - **Sector/Region-Specific Strategy**:\n      1. Focus on **European Utilities/Energy** or **North American Basic Materials** (highest carbon risk sensitivity).\n      2. Use the **sector-adjusted CR factor** to avoid sector-wide noise.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **CDS Contract Selection**:\n      1. For **long positions**: Select CDS contracts of firms in the **highest emission-intensity decile** with liquid spreads.\n      2. For **short positions**: Select CDS contracts of firms in the **lowest emission-intensity decile**.\n      3. **Matching**: Ensure long/short legs are matched by:\n         - Sector (to isolate carbon risk).\n         - Region (Europe vs. North America).\n         - Tenor (e.g., 5Y for both legs).\n    - **Hedging**:\n      1. Hedge interest rate risk using Treasury futures or swaps.\n      2. Hedge market-wide credit risk using CDX/iTraxx index futures.\n    - **Rebalancing**: Rebalance weekly or monthly to maintain target CR factor exposure.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Liquidity Filters**: Exclude contracts with bid-ask spreads > 20 bps or notional < $10M.\n    - **Stop-Loss**: Exit if CRSpread moves against the position by >2 standard deviations.\n    - **Concentration Limits**: Cap exposure to any single firm/sector at 5% of portfolio.\n    - **Stress Testing**: Simulate scenarios like:\n      - A **carbon tax hike** (CRSpread widens sharply).\n      - **Deregulation** (CRSpread collapses).\n    ",
+    "\n    **Step 6: Backtesting**\n    - **Performance Metrics**: Calculate:\n      - Annualized return, Sharpe ratio, Sortino ratio.\n      - Max drawdown, win rate, and average trade P&L.\n    - **Benchmarking**: Compare against:\n      - A naive long/short CDS spread strategy (no carbon filter).\n      - CDX/iTraxx indices.\n    - **Robustness Checks**:\n      1. Test across **different quantiles** (e.g., 1st vs. 9th decile).\n      2. Exclude **financial firms** (their credit risk may not be carbon-driven).\n      3. Vary the **liquidity threshold** for CDS contracts.\n    ",
+    "\n    **Step 7: Execution**\n    - **Broker Selection**: Use a prime broker with CDS clearing capabilities (e.g., Goldman Sachs, JPMorgan).\n    - **Trade Timing**: Execute trades during **liquid hours** (London/NY overlap for CDS).\n    - **Rolling Contracts**: Roll CDS positions 1\u20132 weeks before maturity to avoid delivery risk.\n    - **Transaction Costs**: Account for:\n      - Bid-ask spreads (typically 5\u201315 bps for liquid CDS).\n      - Clearing fees (e.g., ICE Clear Credit).\n    "
+  ],
+  "keywords": [
+    "carbon risk factor (CR)",
+    "CDS spreads",
+    "emission intensity",
+    "quintile sorting",
+    "long/short portfolio",
+    "climate policy events",
+    "sector-adjusted CR",
+    "EU ETS",
+    "Paris Agreement",
+    "term structure",
+    "credit default swaps",
+    "event-driven trading",
+    "ESG",
+    "decile analysis",
+    "quantile regression",
+    "liquidity filtering",
+    "carbon pricing",
+    "transition risk",
+    "Utilities sector",
+    "Energy sector",
+    "Basic Materials sector"
+  ],
+  "asset_classes": [
+    "credit default swaps (CDS)",
+    "corporate bonds (implied)",
+    "futures (for hedging)"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "firm-level CDS spread data (multiple tenors)",
+    "carbon emission intensity (CO\u2082/revenue)",
+    "firm fundamentals (size, leverage, sector)",
+    "climate policy event dates (manual or API-sourced)",
+    "stock returns and volatility (for controls)",
+    "risk-free rates (Treasury yields)",
+    "credit indices (CDX/iTraxx for hedging)",
+    "liquidity metrics (bid-ask spreads, notional amounts)"
+  ],
+  "limitations": "\n    - **Data Availability**: Carbon emission data may be incomplete or lagged (e.g., CDP responses are annual).\n    - **Liquidity Risk**: CDS contracts for smaller or non-European firms may be illiquid.\n    - **Regulatory Risk**: Changes in carbon pricing (e.g., EU ETS reforms) can disrupt the CR factor.\n    - **Model Risk**: The CR factor assumes a linear relationship between emission intensity and credit risk, which may not hold in crises.\n    - **Event Timing**: Policy events are often anticipated, leading to pre-announcement price moves.\n    - **Transaction Costs**: CDS trading involves clearing fees and wide bid-ask spreads for less liquid names.\n    - **Short-Selling Constraints**: Selling CDS protection (shorting) may require posting collateral.\n  ",
+  "confidence_score": "75%"
+}

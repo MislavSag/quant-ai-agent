@@ -1,0 +1,53 @@
+{
+  "title": "Patient and Active Investment Strategies: Exploiting Long-Term Mispricing with High Active Share and Low Turnover",
+  "relevant": true,
+  "summary": "\n    This strategy is derived from empirical findings that **patient, high-Active Share mutual funds and institutional portfolios** outperform benchmarks by ~2-3.5% annually. The core idea is that:\n    1. **Active Share** (proportion of holdings differing from the benchmark) identifies skilled stock-pickers.\n    2. **Fund Duration** (weighted average holding period) captures patience\u2014longer durations (2+ years) exploit slow-reversing mispricings.\n    3. **Low Turnover** (infrequent trading) reduces costs and aligns with long-term bets.\n    4. **Quality/Junk and Betting Against Beta (BaB) factors** explain much of the outperformance, suggesting a focus on:\n       - **Safe stocks** (low beta)\n       - **Value stocks** (high book-to-market)\n       - **High-quality stocks** (profitable, growing margins, low uncertainty, high payouts).\n\n    The strategy combines these insights into a **long-short portfolio**:\n    - **Long**: High Active Share + Long Fund Duration (top quintiles)\n    - **Short**: Low Active Share + Short Fund Duration (bottom quintiles)\n    - **Avoid**: High Active Share but high turnover (underperforms due to costs/overconfidence).\n\n    Empirical alphas range from **2.23% to 3.58% annually** (five-factor adjusted), with robustness across equity markets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Fund Holdings Data**: Obtain quarterly holdings (13F filings for institutions or CRSP/Morningstar for mutual funds) for a universe of U.S. equity funds. Required fields:\n      - Fund identifier (e.g., CRSP fund ID)\n      - Quarter-end date\n      - Stock identifiers (e.g., PERMNO, CUSIP)\n      - Number of shares held\n      - Market value of holdings\n    - **Stock Data**: Daily/Monthly prices, returns, and fundamentals (from CRSP/Compustat) for:\n      - Market capitalization (size)\n      - Book-to-market ratio (value)\n      - Beta (for BaB factor)\n      - Profitability (e.g., gross profits-to-assets)\n      - Earnings growth\n      - Payout ratio (dividends + buybacks)\n      - Valuation uncertainty (e.g., analyst forecast dispersion)\n    - **Benchmark Data**: Constituents and weights of common benchmarks (e.g., S&P 500, Russell 2000) to calculate Active Share.\n    ",
+    "\n    **Step 2: Calculate Active Share**\n    For each fund-quarter:\n    1. **Identify Benchmark**: Match the fund\u2019s declared benchmark (e.g., S&P 500) or use a composite benchmark if none is declared.\n    2. **Compute Overlap**:\n       - For each stock in the fund\u2019s portfolio, determine its weight in the fund (w_i,fund) and in the benchmark (w_i,bench).\n       - Active Share = 0.5 * \u03a3 |w_i,fund - w_i,bench| (sum over all stocks in the fund and benchmark).\n    3. **Quintile Assignment**: Rank funds by Active Share each quarter and assign to quintiles (Q1 = lowest, Q5 = highest).\n    ",
+    "\n    **Step 3: Calculate Fund Duration**\n    For each stock in a fund\u2019s current portfolio:\n    1. **Track Historical Holdings**: For each stock, find all past quarters it appeared in the fund\u2019s portfolio.\n    2. **Compute Weighted Duration**:\n       - For each past holding, calculate the duration (current quarter - first appearance quarter).\n       - Weight each duration by the stock\u2019s average historical weight in the fund.\n       - Fund Duration = \u03a3 (duration_ij * weight_ij) / \u03a3 weight_ij (averaged across all stocks in the current portfolio).\n    3. **Quintile Assignment**: Rank funds by Fund Duration each quarter and assign to quintiles (Q1 = shortest, Q5 = longest).\n    ",
+    "\n    **Step 4: Calculate Turnover Metrics**\n    For each fund-quarter:\n    1. **Fund Turnover Ratio**:\n       - Turnover = min(\u03a3 |\u0394shares_i| / 2, 1), where \u0394shares_i is the change in shares of stock i from prior quarter.\n       - Annualize by multiplying by 4 (for quarterly data).\n    2. **Fund Holdings Turnover**:\n       - Count the number of stocks added/dropped between quarters, divided by the average number of holdings.\n    3. **Quintile Assignment**: Rank funds by turnover metrics and assign to quintiles.\n    ",
+    "\n    **Step 5: Construct Factor Mimicking Portfolios**\n    Replicate the **Quality minus Junk (QmJ)** and **Betting Against Beta (BaB)** factors:\n    1. **QmJ Factor**:\n       - **Quality Stocks**: Top 30% of stocks ranked by:\n         - Profitability (gross profits-to-assets)\n         - Earnings growth (\u0394NI/\u0394assets)\n         - Low valuation uncertainty (analyst forecast dispersion)\n         - High payout (dividends + buybacks)\n       - **Junk Stocks**: Bottom 30% of stocks on the same metrics.\n       - QmJ = Average return of Quality stocks - Average return of Junk stocks.\n    2. **BaB Factor**:\n       - Sort stocks into beta quintiles using past 36-month beta.\n       - BaB = Average return of low-beta quintile - Average return of high-beta quintile.\n    ",
+    "\n    **Step 6: Form Portfolios**\n    At the end of each quarter:\n    1. **Double-Sort Funds**:\n       - First by Active Share (Q1\u2013Q5), then by Fund Duration (Q1\u2013Q5) within each Active Share quintile.\n       - Result: 25 portfolios (5x5 grid).\n    2. **Target Portfolios**:\n       - **Long Portfolio**: Funds in **Active Share Q5 + Fund Duration Q5** (highest conviction, most patient).\n       - **Short Portfolio**: Funds in **Active Share Q1 + Fund Duration Q1** (closest to benchmark, shortest holdings).\n       - **Avoid**: Funds in **Active Share Q5 + Fund Duration Q1** (high Active Share but short-term\u2014underperforms).\n    3. **Value-Weighting**: Weight funds by their total assets under management (AUM) within each portfolio.\n    ",
+    "\n    **Step 7: Rebalance and Trade Execution**\n    1. **Rebalance Frequency**: Quarterly (aligned with 13F filings).\n    2. **Trade Execution**:\n       - For the **long portfolio**, buy stocks held by the target funds, weighted by the funds\u2019 AUM-adjusted holdings.\n       - For the **short portfolio**, short stocks held by the target funds (or use inverse ETFs if shorting is constrained).\n       - **Avoid Churn**: Only trade stocks where the fund\u2019s position has changed significantly (e.g., >20% weight change) to minimize turnover costs.\n    3. **Liquidity Filters**: Exclude stocks with:\n       - Average daily volume < $1M\n       - Price < $5\n       - Missing fundamentals data.\n    ",
+    "\n    **Step 8: Risk Management**\n    1. **Neutralize Exposures**: Regress portfolio returns on the Fama-French 5 factors (MKT, SMB, HML, RMW, CMA) + BaB + QmJ. Neutralize significant exposures.\n    2. **Volatility Targeting**: Scale portfolio leverage to target 10\u201315% annualized volatility.\n    3. **Drawdown Limits**: Reduce risk if portfolio drawdown exceeds 10% from peak.\n    ",
+    "\n    **Step 9: Performance Attribution**\n    Each quarter:\n    1. **Gross Alpha**: Compute raw return spread between long and short portfolios.\n    2. **Factor-Adjusted Alpha**: Regress portfolio returns on the 7 factors (5 Fama-French + BaB + QmJ).\n    3. **Cost Adjustment**: Subtract estimated trading costs (0.5% for long/short legs) and management fees (0.5% annual).\n    "
+  ],
+  "keywords": [
+    "Active Share",
+    "Fund Duration",
+    "Patient Investing",
+    "Long-Term Mispricing",
+    "Quality Minus Junk (QmJ)",
+    "Betting Against Beta (BaB)",
+    "Turnover Ratio",
+    "Holdings Turnover",
+    "Value Investing",
+    "Low Beta",
+    "High Conviction",
+    "Institutional Holdings",
+    "13F Filings",
+    "Factor Investing",
+    "Double Sorting",
+    "Fundamentals-Based",
+    "Liquidity Filter",
+    "Benchmark Deviation",
+    "Stock-Picking Skill"
+  ],
+  "asset_classes": [
+    "equities",
+    "mutual funds",
+    "ETFs"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "quarterly fund holdings (13F filings or CRSP)",
+    "stock price/return data (CRSP)",
+    "fundamental data (Compustat: profitability, payout, beta, etc.)",
+    "benchmark constituent data (S&P, Russell, etc.)",
+    "analyst forecast data (IBES, for uncertainty metrics)",
+    "fund AUM and turnover data (CRSP/Morningstar)"
+  ],
+  "limitations": "\n    - **Data Latency**: 13F filings are released with a 45-day lag, introducing look-ahead bias if not handled properly (use lagged holdings).\n    - **Survivorship Bias**: Excludes delisted funds/stocks; ensure data includes dead issues.\n    - **Transaction Costs**: High-turnover funds may underperform net of costs; the strategy assumes low-cost execution.\n    - **Scalability**: Limited by the capacity of illiquid stocks often held by patient funds.\n    - **Benchmark Risk**: Active Share calculation depends on correct benchmark assignment; errors may misclassify funds.\n    - **Factor Crowding**: QmJ and BaB factors may become less effective if widely adopted.\n    - **Regulatory Changes**: SEC rules on 13F reporting (e.g., threshold changes) could impact data availability.\n  ",
+  "confidence_score": "88%"
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Dynamic Momentum Strategy with Market State-Based Hedging",
+  "relevant": true,
+  "summary": "\n    This strategy combines **traditional price-return momentum** with **dynamic hedging** based on market states (up/down trends) to improve risk-adjusted returns.\n    The core idea is that momentum's beta (market exposure) varies predictably with the duration of bull/bear markets.\n    By hedging out beta exposure during early phases of new market states (e.g., first 10 months of an up-market or 7 months of a down-market),\n    the strategy isolates the 'pure' momentum alpha, reducing drawdowns during market transitions.\n\n    **Key Mechanisms**:\n    1. **Momentum Portfolio Construction**:\n       - Rank stocks by 10-month past returns (skipping the most recent month to avoid short-term reversals).\n       - Go long the top 30% (winners) and short the bottom 30% (losers), equally weighted within each leg.\n       - Rebalance monthly.\n\n    2. **Market State Identification**:\n       - Define market states using the **value-weighted 2-year return of all CRSP stocks** (or a broad market index like the S&P 500).\n       - A new 'up-market' state begins when the 2-year return turns positive after being negative, and vice versa for 'down-markets'.\n       - Track the **duration** of the current state (e.g., 'Month 1 of up-market', 'Month 12 of down-market').\n\n    3. **Dynamic Hedging Rules**:\n       - **Hedge beta exposure** for the first 10 months of a new up-market or the first 7 months of a new down-market.\n         - Hedge ratio = -1 * (momentum portfolio's beta to the market).\n         - Implement via futures, ETFs, or a market-neutral overlay (e.g., short S&P 500 futures against the momentum portfolio).\n       - After the hedging period, remove the hedge and let the momentum portfolio run with full market exposure.\n\n    4. **Risk Management**:\n       - Target a **12% annualized volatility** by scaling the momentum portfolio's allocation inversely to its realized volatility (e.g., reduce allocation when momentum volatility spikes).\n\n    **Empirical Findings**:\n    - The hedged strategy improves Sharpe ratios by ~0.3\u20130.5 annually compared to raw momentum.\n    - Alpha is concentrated in the early months of new market states, while beta dominates in later months.\n    - The strategy avoids the 'momentum crashes' often seen during market reversals.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Price Data**: Obtain daily/adjust closing prices for a broad universe of stocks (e.g., NYSE/AMEX/NASDAQ) from 1926\u2013present (or a subset like 1960\u2013present).\n      - Adjust for splits, dividends, and survivorship bias (use CRSP or Compustat data if available; otherwise, use QuantConnect's built-in US Equity data).\n    - **Market Index**: Use a value-weighted market index (e.g., S&P 500 or CRSP value-weighted index) to define market states.\n    - **Universe Filtering**: Exclude stocks with:\n      - Price < $5 (to avoid microcaps).\n      - Missing returns in the past 11 months (for momentum calculation).\n      - Delisted stocks (handle by assuming a 0% return after delisting or using CRSP delisting returns).\n    ",
+    "\n    **Step 2: Market State Classification**\n    - Calculate the **2-year (24-month) trailing return** of the market index at the end of each month.\n    - Define market states:\n      - **Up-Market**: 2-year return > 0% (after being \u2264 0% in the prior month).\n      - **Down-Market**: 2-year return \u2264 0% (after being > 0% in the prior month).\n    - Track the **duration** of the current state (e.g., 'Month 1 of Up-Market', 'Month 12 of Down-Market').\n      - Reset the counter when the state flips.\n    ",
+    "\n    **Step 3: Momentum Portfolio Construction (Monthly)**\n    - For each stock, calculate its **10-month past return**, skipping the most recent month (i.e., months [t-11:t-2]).\n    - Rank stocks by this return and divide into tertiles:\n      - **Winners (Top 30%)**: Long portfolio.\n      - **Losers (Bottom 30%)**: Short portfolio.\n      - Middle 40%: Excluded.\n    - Equally weight stocks within the long and short portfolios.\n    - Combine into a **1-1 long-short momentum portfolio** (dollar-neutral).\n    ",
+    "\n    **Step 4: Dynamic Hedging Logic**\n    - Estimate the momentum portfolio's **beta** to the market over the past 24 months (rolling window).\n    - Apply hedging rules:\n      - **If in first 10 months of an Up-Market OR first 7 months of a Down-Market**:\n        - Hedge the portfolio's beta exposure by shorting the market index (e.g., S&P 500 futures or ETF like SPY).\n        - Hedge ratio = -1 * beta (e.g., if beta = 0.5, short 50% of the portfolio's notional value in the market index).\n      - **Otherwise**: No hedge (let the momentum portfolio run with full market exposure).\n    ",
+    "\n    **Step 5: Volatility Targeting (Optional but Recommended)**\n    - Calculate the **20-day realized volatility** of the momentum portfolio's returns.\n    - Target a **12% annualized volatility**:\n      - Scaling factor = (12% annualized) / (realized volatility * sqrt(252)).\n      - Cap leverage at 2x to avoid excessive risk.\n    - Allocate the scaled position to the (hedged or unhedged) momentum portfolio, with the remainder in cash.\n    ",
+    "\n    **Step 6: Execution and Rebalancing**\n    - **Rebalance**: Monthly on the last trading day.\n      - Update market state classification.\n      - Reconstruct momentum portfolios.\n      - Adjust hedges if the state duration threshold is crossed (e.g., Month 10 of Up-Market \u2192 remove hedge).\n    - **Transaction Costs**: Assume 10 bps per trade (adjust for slippage in backtests).\n    - **Short-Selling**: Assume no short-selling constraints (or filter out hard-to-borrow stocks if implementing live).\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - Decompose returns into:\n      - **Alpha**: Return from the hedged momentum portfolio (market-neutral).\n      - **Beta**: Return from market exposure (when unhedged).\n    - Track Sharpe ratio, max drawdown, and correlation to the market over time.\n    "
+  ],
+  "keywords": [
+    "momentum",
+    "cross-sectional momentum",
+    "market state",
+    "beta hedging",
+    "dynamic hedging",
+    "up-market/down-market",
+    "volatility targeting",
+    "long-short",
+    "tertiles",
+    "market-neutral",
+    "Sharpe ratio",
+    "momentum crashes",
+    "state duration",
+    "equity momentum",
+    "factor investing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily/adjusted closing prices (stocks)",
+    "market index returns (e.g., S&P 500 or CRSP value-weighted index)",
+    "delisting returns (if available)",
+    "volume data (for liquidity filters)",
+    "dividend data (for total return calculations)"
+  ],
+  "limitations": "\n    - **Market State Definition**: The 2-year lookback for market states may lag in fast-moving markets. Alternative definitions (e.g., 1-year lookback or moving averages) could be tested.\n    - **Hedging Costs**: Shorting futures/ETFs incurs borrowing costs and may face liquidity constraints during crises.\n    - **Survivorship Bias**: Backtests using only current stocks may overstate returns; use delisted stock data if possible.\n    - **Transaction Costs**: High turnover in momentum strategies can erode profits; test with realistic cost assumptions.\n    - **International Applicability**: The strategy is tested on US equities; performance in other markets may vary.\n    - **Parameter Sensitivity**: The 10/7-month hedging thresholds are empirically derived and may not be optimal in all regimes.\n  ",
+  "confidence_score": "90%"
+}

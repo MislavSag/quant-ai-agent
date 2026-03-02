@@ -1,0 +1,51 @@
+{
+  "title": "Flexible Asset Allocation (FAA) Strategy Using Generalized Momentum with Four Factors (R, A, V, C)",
+  "relevant": true,
+  "summary": "\n    The Flexible Asset Allocation (FAA) strategy is a generalized momentum-based approach that extends traditional timeseries momentum by incorporating four factors: **Relative momentum (R)**, **Absolute momentum (A)**, **Volatility momentum (V)**, and **Correlation momentum (C)**. The strategy ranks assets based on a linear combination of these factors and constructs an equal-weighted (or optionally unequal-weighted) portfolio of the top N assets from a universe of U assets.\n\n    **Key Mechanics:**\n    1. **Relative Momentum (R):** Ranks assets based on their past 4-6 month returns relative to other assets in the universe.\n    2. **Absolute Momentum (A):** Filters out assets with negative past returns (e.g., below a threshold like 0%) and replaces them with cash (or a risk-free proxy).\n    3. **Volatility Momentum (V):** Ranks assets based on their past volatility (e.g., lower volatility is preferred).\n    4. **Correlation Momentum (C):** Ranks assets based on their correlation with the portfolio (e.g., lower correlation is preferred for diversification).\n\n    The strategy rebalances **monthly**, selects the top **N=3 assets** (or another predefined N) from a universe of **U=7 assets** (e.g., global index funds for stocks, bonds, commodities, and REITs), and allocates equally among them. If an asset\u2019s absolute momentum is negative, it is replaced with cash. The paper demonstrates that this approach outperforms traditional momentum strategies and buy-and-hold benchmarks in terms of return, volatility, and risk-adjusted metrics (e.g., Sharpe ratio, max drawdown).\n\n    **Optimizations Tested:**\n    - Lookback periods (4 months found optimal).\n    - Weights for factors (e.g., wR=1, wV=0.5, wC=0.5 for RAVC).\n    - Equal vs. unequal weighting (e.g., higher weight for top-ranked assets).\n    - Leverage (e.g., 2x) and transaction costs (e.g., 0.1% per trade).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define the Asset Universe**\n    - Select a universe of **U assets** (e.g., 7 global index funds covering equities, bonds, commodities, and REITs).\n    - Example assets: SPY (US stocks), EFA (international stocks), BND (bonds), GSG (commodities), VNQ (REITs), etc.\n    - Include a **cash proxy** (e.g., VFIUX for 2-3 year US government bonds) for absolute momentum filtering.\n    ",
+    "\n    **Step 2: Calculate the Four Momentum Factors**\n    For each asset in the universe, compute the following over a **4-month lookback period** (or another chosen period like 6 months):\n    - **Relative Momentum (R):**\n      - Calculate the total return of each asset over the lookback period.\n      - Rank assets from highest to lowest return (1 = best, U = worst).\n    - **Absolute Momentum (A):**\n      - Calculate the total return of each asset over the lookback period.\n      - If the return is **negative**, flag the asset for replacement with cash.\n    - **Volatility Momentum (V):**\n      - Calculate the **standard deviation of daily returns** over the lookback period (annualized if needed).\n      - Rank assets from lowest to highest volatility (1 = lowest volatility, U = highest).\n    - **Correlation Momentum (C):**\n      - Calculate the **rolling correlation** of each asset\u2019s returns with the equally weighted portfolio\u2019s returns over the lookback period.\n      - Rank assets from lowest to highest correlation (1 = lowest correlation, U = highest).\n    ",
+    "\n    **Step 3: Combine Factors into a Generalized Momentum Score**\n    - Assign weights to each factor (e.g., wR=1, wV=0.5, wC=0.5 for the RAVC model).\n    - For each asset, compute a **linear score** as:\n      **Score_i = wR * Rank_R_i + wV * Rank_V_i + wC * Rank_C_i**\n      (Lower scores are better due to ranking conventions.)\n    - Sort assets by their combined score and select the **top N assets** (e.g., N=3).\n    ",
+    "\n    **Step 4: Apply Absolute Momentum Filter**\n    - For the top N assets selected, check their **absolute momentum**:\n      - If any asset has a **negative return** over the lookback period, replace it with **cash** (or the cash proxy).\n    - Ensure the final portfolio has exactly N assets (some may be cash if multiple assets fail the absolute momentum filter).\n    ",
+    "\n    **Step 5: Allocate Capital**\n    - **Equal Weighting:** Allocate 1/N of the portfolio to each of the top N assets (or cash).\n    - **Optional: Unequal Weighting:**\n      - Assign weights proportional to the inverse of their combined score ranks (e.g., best asset gets highest weight).\n      - Example: Weights = [0.5, 0.3, 0.2] for N=3.\n    ",
+    "\n    **Step 6: Rebalance Monthly**\n    - Repeat Steps 2\u20135 at the end of each month (or another chosen frequency).\n    - Adjust the portfolio to reflect the new top N assets and their weights.\n    ",
+    "\n    **Step 7: Optional Enhancements**\n    - **Leverage:** Apply 2x leverage to the portfolio (adjust position sizes accordingly).\n    - **Transaction Costs:** Account for trading costs (e.g., 0.1% per trade) by adjusting returns.\n    - **Alternative Loss Functions:** Replace the linear scoring with a non-linear function (e.g., logarithmic loss based on Sharpe ratio).\n    ",
+    "\n    **Step 8: Backtest and Validate**\n    - Test the strategy on historical data (e.g., 1998\u20132012) using the selected universe.\n    - Compare performance metrics (return, volatility, Sharpe ratio, max drawdown) against:\n      - Buy-and-hold benchmark (equal-weighted universe).\n      - Traditional momentum strategies (e.g., relative momentum only).\n    - Validate robustness by:\n      - Varying lookback periods (e.g., 3\u20136 months).\n      - Testing different N (e.g., N=2 to N=5).\n      - Dropping individual assets to test data sensitivity.\n    "
+  ],
+  "keywords": [
+    "flexible asset allocation (FAA)",
+    "generalized momentum",
+    "relative momentum",
+    "absolute momentum",
+    "volatility momentum",
+    "correlation momentum",
+    "multi-factor ranking",
+    "equal weighting",
+    "unequal weighting",
+    "monthly rebalancing",
+    "lookback period optimization",
+    "cash filter",
+    "Sharpe ratio",
+    "risk parity",
+    "leverage",
+    "transaction costs",
+    "backtesting",
+    "robustness testing"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "commodities",
+    "REITs",
+    "cash/proxy"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly total return data for all assets",
+    "daily price data (for volatility and correlation calculations)",
+    "risk-free rate or cash proxy returns (e.g., VFIUX)",
+    "historical correlation matrices (or compute from price data)"
+  ],
+  "limitations": "\n    - **Assumptions:**\n      - Ignores transaction costs in initial tests (though later accounts for them).\n      - Assumes liquidity for all assets (may not hold for niche ETFs).\n      - Optimal parameters (e.g., N=3, 4-month lookback) may not generalize to all universes.\n    - **Risks:**\n      - Concentration risk if N is small (e.g., N=2\u20133).\n      - Correlation estimates may be noisy with short lookback periods.\n      - Leverage amplifies both gains and losses.\n    - **Constraints:**\n      - Requires at least 4\u20136 months of data for initial calculations.\n      - Performance depends on the choice of universe (e.g., 7 diversified assets work well).\n  ",
+  "confidence_score": "90%"
+}

@@ -1,0 +1,45 @@
+{
+  "title": "Exploiting Structural Decay in Leveraged ETFs via Issuance-Redemption Arbitrage",
+  "relevant": true,
+  "summary": "\n    The paper identifies a systematic wealth transfer from investors to LETF issuers and swap counterparties due to the mechanics of issuance and redemption during market stress and rallies. The core idea is that issuers profit by:\n    1) **Issuing new shares during market downturns** (capturing elevated NAVs and subsequent hedging profits when prices fall further),\n    2) **Redeeming shares during rallies** (reducing liability while continuing to accrue fees).\n    The **Day Late Dollar Richer (DLDR)** strategy replicates this behavior by trading a fixed fraction of prior-day net issuance (creations/redemptions) at the next day\u2019s NAV, exploiting the lag between flow and price impact. The strategy is rules-based, requires no forecasting, and monetizes the embedded structural decay in LETFs.\n\n    Key empirical findings:\n    - A 1/100,000th-scale DLDR implementation generated ~$288K profit, implying billions at market scale.\n    - Net creations during drawdowns and redemptions during rallies are persistent patterns.\n    - Inverse products (e.g., SQQQ) exhibit extreme decay (>99%), creating opportunities for shorting or proxy trades.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain daily LETF data for target funds (e.g., SQQQ, TQQQ, UPRO, SPXU) including:\n      - Net Asset Value (NAV) per share.\n      - Shares outstanding (to compute \u0394Shares for creations/redemptions).\n      - Price and volume data.\n      - Underlying index levels (e.g., QQQ for TQQQ/SQQQ).\n    - Calculate daily net issuance: \u0394Shares = Shares_outstanding_t - Shares_outstanding_{t-1}.\n      - Positive \u0394Shares = net creations; negative \u0394Shares = net redemptions.\n    - Compute daily returns for the LETF and its underlying index.\n    ",
+    "\n    **Step 2: Define DLDR Strategy Parameters**\n    - Set scaling factor **k = 1/100,000** (or adjust based on risk tolerance).\n    - For each day **t**:\n      - If \u0394Shares_{t-1} > 0 (net creations), **short k\u00b7\u0394Shares_{t-1} shares at NAV_t**.\n      - If \u0394Shares_{t-1} < 0 (net redemptions), **buy/cover k\u00b7|\u0394Shares_{t-1}| shares at NAV_t**.\n    - Use FIFO (First-In-First-Out) for covering short positions.\n    - Mark-to-market daily; cap exposure at a fixed % of portfolio (e.g., 10%).\n    ",
+    "\n    **Step 3: Implement Creation-Spike Fade (CSF) Overlay (Optional)**\n    - Calculate a 63-day rolling window of net issuance (\u0394Shares).\n    - For each day **t**:\n      - If \u0394Shares_{t-1} > 90th percentile **and** underlying index is in a drawdown (e.g., 10% below 52-week high), **initiate a short position** in the LETF for **H = 5 days**.\n      - If \u0394Shares_{t-1} < -90th percentile **and** underlying index is rallying (e.g., 5% above 20-day MA), **initiate a long position** for **H = 3 days**.\n    - Close positions after H days or if the underlying index reverses direction.\n    ",
+    "\n    **Step 4: Proxy Trades for Constrained Environments**\n    - If shorting LETFs is restricted:\n      - **Short SQQQ + Long QQQ puts**: Isolate decay by shorting the inverse LETF and hedging with index puts.\n      - **Put spreads on QQQ**: Buy ATM puts, sell OTM puts to capitalize on volatility during drawdowns.\n      - **Pair trade**: Short LETF (e.g., TQQQ) vs. long unlevered index (e.g., QQQ) with a 3:1 ratio to neutralize beta.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Exposure limits**: Cap DLDR positions at 10% of portfolio value.\n    - **Stop-loss**: Exit DLDR trades if the LETF moves >5% against the position intraday.\n    - **Leverage constraints**: Avoid exceeding 2x leverage in aggregate positions.\n    - **Liquidity filters**: Only trade LETFs with >$100M AUM and >1M daily volume.\n    ",
+    "\n    **Step 6: Backtesting**\n    - Simulate DLDR strategy from 2010\u2013present:\n      - For each day, compute k\u00b7\u0394Shares_{t-1} and execute trades at NAV_t.\n      - Track P&L daily, including borrowing costs for shorts (assume 50 bps/year).\n      - Compare against buy-and-hold of the underlying index.\n    - Test CSF overlay separately and in combination with DLDR.\n    - Evaluate proxy trades (e.g., SQQQ short + QQQ puts) for correlation with DLDR returns.\n    ",
+    "\n    **Step 7: Execution Rules**\n    - Trade at **NAV** (not market price) to replicate issuer behavior. In practice, use end-of-day prices as a proxy.\n    - For intraday strategies (CSF), execute trades at the **opening auction** to avoid slippage.\n    - Rebalance daily at market close.\n    "
+  ],
+  "keywords": [
+    "leveraged ETFs (LETFs)",
+    "issuance-redemption arbitrage",
+    "structural decay",
+    "Day Late Dollar Richer (DLDR)",
+    "Creation-Spike Fade (CSF)",
+    "net asset value (NAV)",
+    "shorting inverse ETFs",
+    "put spreads",
+    "pair trading",
+    "market stress exploitation",
+    "flow-price lag",
+    "FIFO marking",
+    "volatility harvesting"
+  ],
+  "asset_classes": [
+    "ETFs (leveraged/inverse)",
+    "equities (underlying indices)",
+    "options (puts/put spreads)"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily LETF shares outstanding",
+    "daily NAV and market price",
+    "underlying index levels (e.g., QQQ, SPX)",
+    "volume and AUM data",
+    "historical net issuance (creations/redemptions)",
+    "options chain data (for proxy trades)"
+  ],
+  "limitations": "\n    - **Market impact**: Scaling to full issuance volumes may move prices adversarially.\n    - **Borrowing costs**: Shorting LETFs incurs stock loan fees (assumed 50 bps/year).\n    - **Regulatory risks**: Issuers may change creation/redemption mechanics.\n    - **Liquidity constraints**: Some LETFs may have wide bid-ask spreads.\n    - **Path dependency**: Performance relies on persistent investor behavior (e.g., buying dips).\n    - **Proxy trade slippage**: Options and pair trades may not perfectly replicate DLDR.\n  ",
+  "confidence_score": "88%"
+}

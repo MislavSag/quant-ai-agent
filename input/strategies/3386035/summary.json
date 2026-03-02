@@ -1,0 +1,57 @@
+{
+  "title": "Cross-Asset Class Time Series Momentum (TSMOM) Strategy with Diversification and Volatility Targeting",
+  "relevant": true,
+  "summary": "\n    This strategy implements a **cross-asset class time series momentum (TSMOM) approach**, where positions are taken based on an asset's or factor's past 12-month excess return (trend signal). The core idea is to:\n    1. **Go long (short) assets/factors with positive (negative) past 12-month returns**, scaled to target a **40% annualized volatility** per instrument.\n    2. **Diversify across 7+ asset classes** (equities, fixed income, commodities, currencies, credit, volatility, and equity factors) to reduce portfolio volatility to ~10-15%.\n    3. **Rebalance monthly** for equity factors and at varying frequencies for other assets (aligned with their trend horizons).\n    4. **Volatility-scale positions** to ensure consistent risk contribution across instruments.\n\n    The strategy exploits **return continuation (momentum) over 12-month horizons**, with empirical support for its robustness across:\n    - Traditional assets (e.g., S&P 500 futures, 10-year Treasury futures).\n    - Alternative assets (e.g., emerging market equity futures, commodity futures, credit default swaps).\n    - Equity factors (e.g., value, size, profitability, investment, market beta).\n    - Different market regimes (bull, bear, flat).\n\n    **Key advantages**:\n    - High gross Sharpe ratio (~1.60 for diversified portfolio).\n    - Low correlation to passive long-only exposures (equities, bonds, commodities).\n    - Strong diversification benefits from combining unrelated asset classes/factors.\n    - Alpha persists after controlling for volatility scaling and static factor exposures.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    Select instruments across the following asset classes (minimum 5-10 per class for diversification):\n    - **Equities**: S&P 500 futures, MSCI Emerging Markets futures.\n    - **Fixed Income**: 10-year Treasury futures, fixed income swap rates.\n    - **Commodities**: Gold, oil, agricultural futures (e.g., corn, wheat).\n    - **Currencies**: G10 FX forwards, emerging market currency futures.\n    - **Credit**: CDX/iTraxx credit default swap indices.\n    - **Volatility**: VIX futures or variance swaps.\n    - **Equity Factors**: Construct long-short portfolios for:\n      - Value (cheap vs. expensive stocks),\n      - Size (small vs. large caps),\n      - Profitability (high vs. low profitability),\n      - Investment (conservative vs. aggressive investment),\n      - Market Beta (high vs. low beta).\n      *Method*: Rank stocks in the top 4000 US equities by factor exposure, go long top decile, short bottom decile, rebalance monthly.\n    ",
+    "\n    **Step 2: Data Collection**\n    For each instrument/factor, gather **daily or monthly** (depending on asset class) time series of:\n    - **Price/return data**: Total return series (including dividends/coupons for futures/swaps).\n    - **Risk-free rate**: Use 3-month Treasury bill rate for excess return calculations.\n    - **Volatility data**: Rolling 12-month standard deviation of excess returns (for scaling).\n    *Note*: For equity factors, use factor returns from a pre-built dataset (e.g., Ken French library) or construct them as described in Step 1.\n    ",
+    "\n    **Step 3: Trend Signal Calculation**\n    For each instrument/factor at time *t*:\n    1. Compute **excess return** over the past 12 months:\n       *Excess Return (ER) = (Price_t / Price_{t-12}) - 1 - Risk-Free Rate*.\n    2. Generate **trend signal (S)**:\n       - If *ER > 0*, set *S = +1* (long).\n       - If *ER < 0*, set *S = -1* (short).\n       - If *ER \u2248 0* (e.g., |ER| < 0.01), set *S = 0* (no position).\n    3. For equity factors, apply the same logic to the factor's long-short portfolio return.\n    ",
+    "\n    **Step 4: Volatility Targeting (40% Annualized)**\n    Scale positions to target a **40% annualized volatility** per instrument:\n    1. Calculate the **rolling 12-month volatility (\u03c3)** of excess returns.\n    2. Compute the **position size (W)** as:\n       *W = (Target Volatility) / (\u03c3 * \u221a12) * S*,\n       where *Target Volatility = 0.40* (40%).\n    3. Cap leverage at 2x (i.e., |W| \u2264 2) to avoid extreme positions.\n    *Example*: If \u03c3 = 20%, then *W = 0.40 / (0.20 * \u221a12) \u2248 1.15* for a long signal (*S = +1*).\n    ",
+    "\n    **Step 5: Portfolio Construction**\n    1. **Individual Asset/Factor Allocation**: Allocate capital to each instrument proportional to its volatility-scaled weight (*W*).\n    2. **Diversification**: Combine all instruments into a single portfolio. Due to low cross-asset correlations, the portfolio volatility will drop to ~10-15%.\n    3. **Rebalancing**:\n       - **Equity factors**: Monthly (aligned with factor construction).\n       - **Futures/Swaps/Currencies**: Monthly or quarterly (depending on liquidity).\n       - **Volatility targeting**: Update \u03c3 and *W* monthly.\n    4. **Cash Handling**: Invest residual cash in the risk-free asset.\n    ",
+    "\n    **Step 6: Risk Management**\n    1. **Leverage Constraints**: Limit portfolio leverage to 1.5x-2x.\n    2. **Drawdown Controls**: Reduce position sizes by 50% if portfolio drawdown exceeds 10% from peak.\n    3. **Liquidity Filters**: Exclude instruments with average daily volume < $10M.\n    4. **Correlation Checks**: Avoid overconcentration in highly correlated assets (e.g., multiple oil futures).\n    ",
+    "\n    **Step 7: Execution**\n    1. **Trade Timing**: Execute trades at the **close** of the last trading day of the month (for monthly rebalancing).\n    2. **Slippage Control**: Use limit orders within 1% of the closing price for illiquid instruments.\n    3. **Transaction Costs**: Assume 5 bps for equities, 2 bps for futures, and 10 bps for swaps/CDS.\n    ",
+    "\n    **Step 8: Performance Evaluation**\n    Track the following metrics monthly:\n    - **Gross Sharpe Ratio**: (Portfolio Return - Risk-Free Rate) / Portfolio Volatility.\n    - **Alpha**: Regress portfolio returns on passive benchmarks (e.g., S&P 500, Bloomberg Agg) to isolate skill.\n    - **Max Drawdown**: Peak-to-trough decline.\n    - **Turnover**: Annualized portfolio turnover (target < 200%).\n    - **Correlation to Markets**: Rolling 36-month correlation to S&P 500, 10-year Treasury, and commodity indices.\n    "
+  ],
+  "keywords": [
+    "time series momentum (TSMOM)",
+    "trend following",
+    "volatility targeting",
+    "cross-asset diversification",
+    "equity factors",
+    "long-short portfolios",
+    "excess returns",
+    "Sharpe ratio",
+    "autocovariance",
+    "momentum smile",
+    "alternative assets",
+    "futures trading",
+    "swaps",
+    "credit default swaps (CDS)",
+    "VIX futures",
+    "emerging markets",
+    "factor investing",
+    "risk parity",
+    "return continuation",
+    "low correlation"
+  ],
+  "asset_classes": [
+    "equities",
+    "fixed income",
+    "commodities",
+    "currencies",
+    "credit",
+    "volatility",
+    "equity factors"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily/monthly total return data for futures/swaps",
+    "risk-free rate (3-month Treasury bill)",
+    "rolling 12-month volatility for each instrument",
+    "equity factor returns (e.g., from Ken French library or custom construction)",
+    "volume data for liquidity filters",
+    "correlation matrices for diversification analysis"
+  ],
+  "limitations": "\n    - **Transaction Costs**: High turnover in some asset classes (e.g., commodities) may erode returns.\n    - **Liquidity Risk**: Exotic instruments (e.g., emerging market CDS) may have wide bid-ask spreads.\n    - **Leverage Constraints**: Volatility targeting may require leverage, which can amplify losses in crises.\n    - **Data Availability**: Some alternative assets (e.g., volatility futures) have short histories.\n    - **Regime Dependence**: Performance may suffer in flat/range-bound markets ('momentum smile').\n    - **Short-Selling Costs**: Equity factor short legs may incur borrow fees.\n    - **Implementation Lag**: Monthly rebalancing may miss intra-month trend reversals.\n  ",
+  "confidence_score": "92%"
+}

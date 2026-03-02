@@ -1,0 +1,43 @@
+{
+  "title": "Trading Strategies Based on Bubble Detection in Sector Indices",
+  "relevant": true,
+  "summary": "The paper discusses several trading strategies based on bubble detection indicators, particularly the Modified Bubble Indicator (MBI) which combines the PSY bubble signal with a directional return indicator. The MBI strategy involves investing in sector indices during bubble periods and in the market index during non-bubble periods. The strategy is found to outperform other strategies, including the buy-and-hold strategy, with higher average returns and Sharpe ratios.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Obtain weekly price data for sector indices and the market index.",
+    "Step 1.2: Calculate the price-earnings (P/E) ratios for the sector indices.",
+    "Step 2: Bubble Detection",
+    "Step 2.1: Implement the PSY test for bubble detection using a wild bootstrapping procedure to produce heteroskedasticity-consistent critical values.",
+    "Step 2.2: Identify bubble periods based on the PSY test results.",
+    "Step 3: Directional Signal Calculation",
+    "Step 3.1: Calculate the directional signal (ID) for each sector index, where ID = 1 if the most recent return is positive, and ID = 0 otherwise.",
+    "Step 4: Strategy Implementation",
+    "Step 4.1: For the MBI strategy, buy sector indices where the bubble indicator switches from 0 to 1 and the directional signal is positive. Allocate funds equally across these sectors.",
+    "Step 4.2: Close positions when the bubble indicator resets to 0 or the directional signal becomes negative.",
+    "Step 4.3: If no bubble is identified, invest in the market index.",
+    "Step 5: Performance Evaluation",
+    "Step 5.1: Calculate the returns for the MBI strategy and compare them with other strategies (PSY-BI, DS, BH).",
+    "Step 5.2: Evaluate the performance using metrics such as average annual returns, final wealth, and Sharpe ratios.",
+    "Step 5.3: Conduct stochastic dominance tests to compare the strategies."
+  ],
+  "keywords": [
+    "bubble detection",
+    "PSY test",
+    "modified bubble indicator",
+    "directional signal",
+    "sector indices",
+    "market index",
+    "stochastic dominance"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "P/E ratios",
+    "weekly returns"
+  ],
+  "limitations": "The strategy assumes the availability of historical price and P/E ratio data. Transaction costs are considered but may vary. The performance is sensitive to the confidence level used in the PSY tests.",
+  "confidence_score": "85%"
+}

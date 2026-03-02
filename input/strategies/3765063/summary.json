@@ -1,0 +1,53 @@
+{
+  "relevant": true,
+  "title": "Quantitative Trading Strategy Based on ETF Market Segmentation and Investor Behavior Patterns",
+  "summary": "\n    This strategy exploits the empirical findings from the paper regarding the dual-equilibrium structure of the ETF market (price-salient vs. quality-salient) and the predictable underperformance of specialized ETFs post-launch. The core idea is to:\n    1) **Short newly launched specialized ETFs** (sector/industry/thematic/smart-beta) that exhibit high pre-launch momentum, media hype, or positive analyst sentiment, as these systematically underperform by ~6% annualized alpha over 5 years.\n    2) **Go long on broad-based ETFs** (e.g., S&P 500, total market) as a hedge, given their low-fee diversification benefits and price sensitivity.\n    3) **Implement a stock-level replication short strategy** by shorting the top 5 holdings of newly launched specialized ETFs, which the paper shows underperform similarly to the ETFs themselves.\n    4) **Exploit mean-reversion in analyst forecasts** for specialized ETF holdings, where overoptimistic long-term growth (LTG) forecasts predict underperformance.\n\n    The strategy capitalizes on:\n    - **Investor extrapolative bias**: Specialized ETFs are launched at peak hype (high pre-launch returns, media sentiment), attracting unsophisticated investors who chase trends.\n    - **Flow-performance sensitivity**: Capital outflows from underperforming specialized ETFs amplify their negative returns (~2.7% additional underperformance over 5 years).\n    - **Segmentation**: Broad-based ETFs (price-salient) and specialized ETFs (quality-salient) cater to distinct investor clienteles, creating predictable return patterns.\n    - **Attention-driven overvaluation**: Stocks in specialized ETFs exhibit higher skewness, media exposure, and earnings surprises pre-launch, followed by reversion.\n\n    Risk management includes:\n    - Diversifying shorts across multiple specialized ETFs to mitigate idiosyncratic risk.\n    - Using broad ETF longs as a market-neutral hedge.\n    - Avoiding ETFs with low pre-launch momentum or media sentiment (these underperform less).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **ETF Universe**: Obtain a list of all U.S. ETFs from 2010\u2013present, including:\n      - Launch dates (from CRSP or Bloomberg).\n      - Classification: Broad-based (e.g., SPY, VTI) vs. specialized (sector/industry/thematic/smart-beta/ESG).\n      - Fees (expense ratios), assets under management (AUM), and holdings (top 5\u201310 stocks by weight).\n      - Morningstar/Lipper classifications to identify 'specialized' ETFs.\n    - **Stock-Level Data**: For each ETF\u2019s top holdings, collect:\n      - Daily prices and volumes (from QuantConnect\u2019s default data).\n      - Media sentiment scores (e.g., RavenPack or news headline counts from QuantConnect\u2019s alternative data).\n      - Analyst long-term growth (LTG) forecasts (from IBES or Zacks, proxied by earnings forecast revisions if unavailable).\n      - Pre-launch returns: 12-month returns of top holdings prior to ETF launch.\n      - Skewness, market-to-book ratios, and earnings surprise data (from Compustat, or calculated from price data).\n    - **Flow Data (Optional)**: ETF monthly flows (from Bloomberg or CRSP) to confirm capital outflow patterns.\n    ",
+    "\n    **Step 2: ETF Screening and Signal Generation**\n    - **Filter for Specialized ETFs**:\n      1. Exclude broad-market ETFs (e.g., SPY, QQQ, VTI) using Morningstar categories or keyword filters (e.g., 'S&P 500', 'total market').\n      2. Include only sector/industry (e.g., XLE, SMH), thematic (e.g., ARKK, ICLN), smart-beta (e.g., USMV, MTUM), or ESG ETFs.\n      3. Focus on ETFs launched in the past 12 months with AUM > $50M (to ensure liquidity).\n    - **Calculate Pre-Launch Hype Metrics for Each ETF**:\n      1. **Pre-launch return of top holdings**: Average 12-month return of the top 5 holdings prior to ETF launch.\n      2. **Media sentiment**: Average media sentiment score of top holdings over the 6 months pre-launch (standardize to z-scores).\n      3. **Analyst optimism**: Average LTG forecast revision for top holdings over the 3 months pre-launch.\n      4. **Composite hype score**: Equal-weighted average of the above 3 metrics (normalized 0\u20131).\n    - **Rank ETFs by Hype Score**:\n      - Short candidates: Top decile of specialized ETFs by hype score (highest pre-launch momentum, media sentiment, and analyst optimism).\n      - Avoid: Bottom decile (low hype) specialized ETFs, as these underperform less.\n    ",
+    "\n    **Step 3: Portfolio Construction (Monthly Rebalance)**\n    - **Short Leg (Specialized ETFs)**:\n      1. Short the top 10% highest-hype specialized ETFs (equal-weighted).\n      2. Alternatively, short the top 5 holdings of each high-hype ETF (stock-level replication) to avoid ETF premium/discount risks.\n      3. Size positions inversely to ETF AUM (smaller ETFs get larger short weights, as they are more prone to closure).\n    - **Long Leg (Broad ETFs)**:\n      1. Go long an equal-weighted basket of 3 broad ETFs (e.g., SPY, VTI, IWV) as a hedge.\n      2. Size the long leg to achieve ~50% market neutrality (beta-adjusted).\n    - **Optional Overlay**:\n      - Add a momentum filter: Only short ETFs whose top holdings have negative 3-month post-launch returns (confirms underperformance onset).\n      - Exclude ETFs with >50% institutional ownership (less retail-driven).\n    ",
+    "\n    **Step 4: Risk Management**\n    - **Position Sizing**:\n      - Limit individual ETF short exposure to 5% of portfolio.\n      - Use volatility targeting: Scale notional exposure inversely to the 30-day realized volatility of the short basket.\n    - **Stop-Loss Rules**:\n      - Cover short positions if an ETF\u2019s 3-month return > +20% (trend reversal).\n      - Reduce position size if ETF AUM grows >20% in a month (inflows may delay underperformance).\n    - **Liquidity Filters**:\n      - Exclude ETFs with average daily volume < 100K shares.\n      - Roll positions if short interest > 30% of float (high short interest = squeeze risk).\n    - **Hedging**:\n      - Dynamically adjust broad ETF long weights to maintain beta neutrality (target beta = 0 vs. SPY).\n    ",
+    "\n    **Step 5: Trade Execution**\n    - **Entry**:\n      - Initiate shorts on the 5th trading day after an ETF\u2019s launch (avoids IPO pop).\n      - Stagger entry over 3 days to mitigate slippage.\n    - **Exit**:\n      - Hold shorts for 12 months or until ETF delisting (whichever comes first).\n      - For stock-level shorts, exit if the stock is removed from the ETF\u2019s top 5 holdings.\n    - **Rebalancing**:\n      - Monthly: Re-run hype scores and adjust portfolio.\n      - Remove ETFs that are no longer in the top decile by hype.\n    ",
+    "\n    **Step 6: Performance Attribution**\n    - **Benchmark**: Compare to a long-only broad ETF portfolio (e.g., 60% SPY/40% AGG).\n    - **Key Metrics**:\n      - Alpha vs. Fama-French 5-factor model (FFC-5).\n      - Sharpe ratio (annualized, using 10-year Treasury as risk-free rate).\n      - Max drawdown and recovery time.\n      - % of short positions that underperform by >10% over 12 months.\n    - **Decomposition**:\n      - Isolate contributions from:\n        1. Specialized ETF underperformance (short leg).\n        2. Broad ETF returns (long leg).\n        3. Stock-level vs. ETF-level shorting.\n    "
+  ],
+  "keywords": [
+    "ETF segmentation",
+    "specialized ETFs underperformance",
+    "quality-salient equilibrium",
+    "price-salient equilibrium",
+    "pre-launch momentum",
+    "media sentiment",
+    "analyst forecasts",
+    "extrapolative beliefs",
+    "flow-performance sensitivity",
+    "mean-reversion in LTG",
+    "stock-level replication",
+    "retail investor attention",
+    "ETF closure risk",
+    "beta-neutral hedging",
+    "volatility targeting",
+    "event-driven shorting",
+    "thematic ETFs",
+    "smart-beta ETFs",
+    "ESG ETFs",
+    "capital outflows",
+    "overvaluation correction"
+  ],
+  "asset_classes": [
+    "ETFs",
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "ETF launch dates and classifications (CRSP/Morningstar)",
+    "ETF holdings data (monthly)",
+    "daily price/volume for ETFs and top holdings",
+    "media sentiment scores (RavenPack or news counts)",
+    "analyst LTG forecasts (IBES/Zacks)",
+    "institutional ownership data (13F filings)",
+    "ETF flows (optional, from Bloomberg/CRSP)",
+    "fundamental data (market-to-book, earnings surprises)"
+  ],
+  "limitations": "\n    - **Data Availability**: Media sentiment and analyst forecast data may require paid sources (e.g., RavenPack, IBES). Alternatives: Use free news APIs (e.g., NewsAPI) or proxy sentiment with Google Trends data.\n    - **Survivorship Bias**: Delisted ETFs may be excluded from some datasets; ensure survivorship-bias-free data.\n    - **Short Selling Costs**: Borrowing fees for ETFs or their holdings may erode returns. Test with conservative borrow cost assumptions (e.g., 50 bps/year).\n    - **Liquidity Risk**: Specialized ETFs may have wide bid-ask spreads; limit to ETFs with >$50M AUM.\n    - **Regulatory Risk**: Short selling ETFs may face restrictions (e.g., uptick rule, hard-to-borrow lists).\n    - **Model Risk**: The 'hype score' is a heuristic; backtest alternative weighting schemes (e.g., PCA-based composites).\n    - **Crowding**: If widely adopted, the strategy may become less effective as underperformance is arbitraged away.\n    - **Black Swan Events**: Market crises may disrupt segmentation (e.g., all ETFs correlate to 1 in March 2020).\n  ",
+  "confidence_score": "88%"
+}

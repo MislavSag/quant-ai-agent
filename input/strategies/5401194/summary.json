@@ -1,0 +1,55 @@
+{
+  "title": "Volatility-Regime Adaptive Portfolio Allocation Strategy Based on Smooth-Transition HAR (STHAR) and Machine Learning Forecasts",
+  "relevant": true,
+  "summary": "\nThis strategy leverages the **Smooth-Transition HAR (STHAR) model**\u2014identified in the paper as the most robust one-day-ahead volatility forecaster (2006\u20132023)\u2014to dynamically adjust portfolio risk exposure. The core idea is to use STHAR\u2019s regime-dependent volatility forecasts to:\n1. **Allocate capital** between risky assets (e.g., equities) and cash/hedges (e.g., VIX futures, put options) based on the forecasted volatility regime.\n2. **Size positions** inversely to predicted volatility (volatility targeting).\n3. **Set dynamic stop-loss levels** or VaR-based risk limits using the model\u2019s conditional volatility estimates.\n\nFallback models (HAR, THAR, GRU) are used if STHAR is unavailable or underperforms in specific regimes (e.g., high-stress periods). Machine learning models (GRU, DNN) are deployed for short-term volatility updates when rapid adaptation is needed (e.g., intraday). The strategy rebalances **daily** and re-trains models **annually** to balance accuracy and computational efficiency.\n\nRisk management is enhanced by:\n- **Utility-based optimization**: Adjusting portfolio weights to maximize realized utility (Sharpe ratio = 0.40, risk aversion \u03b3 = 2).\n- **VaR-driven constraints**: Using STHAR\u2019s VaR forecasts (which showed the lowest loss in backtests) to cap position sizes or trigger hedges during high-volatility regimes.\n- **Regime-aware model selection**: Switching to ML models (e.g., GRU) during market stress (2020/2022) when they outperform econometric models in conditional coverage.\n\nThe strategy avoids overfitting by limiting predictors to the standard HAR lags (daily, weekly, monthly realized volatility) and excludes poorly performing models (e.g., ARFIMA).\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Assets**: Select a universe of liquid assets (e.g., SPY ETF for equities, VIX futures for hedging, or a cross-section of stocks/futures).\n    - **Volatility Data**:\n      1. Compute **realized volatility (RV)** for each asset using 5-minute intraday returns, aggregated to daily RV (sum of squared intraday returns).\n      2. Calculate **HAR components**:\n         - *Daily RV*: RV_t (current day).\n         - *Weekly RV*: Average of RV_t-1 to RV_t-5.\n         - *Monthly RV*: Average of RV_t-6 to RV_t-22.\n      3. Compute **relative volatility change (\u0394RV/RV)**: (RV_t - RV_t-1) / RV_t-1, used as the transition variable for STHAR/THAR.\n    - **Macro Predictors (Optional)**: For ML models, include VIX, TED spread, and sentiment indices (e.g., investor fear gauge) as additional features.\n    - **Time Period**: Use a rolling window of 5 years for training (updated annually), with daily forecasts generated for the subsequent year.\n    ",
+    "\n    **Step 2: Model Training (Annual)**\n    - **STHAR Model**:\n      1. Specify the smooth-transition function: RV_t = (\u03b1_0 + \u03b1_1*RV_t-1_d + \u03b1_2*RV_t-1_w + \u03b1_3*RV_t-1_m) * G(\u0394RV/RV_t-1; \u03b3, \u03b8) + (\u03b2_0 + \u03b2_1*RV_t-1_d + \u03b2_2*RV_t-1_w + \u03b2_3*RV_t-1_m) * (1 - G(\u0394RV/RV_t-1; \u03b3, \u03b8)).\n         - *G(\u00b7)* is the logistic transition function: G(x; \u03b3, \u03b8) = 1 / (1 + exp(-\u03b3*(x - \u03b8))).\n         - Estimate parameters (\u03b1, \u03b2, \u03b3, \u03b8) via **nonlinear least squares** (NLS) or maximum likelihood.\n      2. Validate using **MSPE (Mean Squared Prediction Error)** and **QLIKE loss** on a holdout set (e.g., 20% of training data).\n    - **Fallback Models**:\n      1. **HAR**: Linear regression of RV_t on daily/weekly/monthly RV lags.\n      2. **THAR**: HAR with thresholded coefficients (split by \u0394RV/RV_t-1 > \u03b8).\n      3. **GRU**: Single-layer GRU with 32 units, trained on RV_t and macro predictors (if used), with MSPE loss.\n    - **Model Selection**: Choose the model with the highest **realized utility** (see Step 5) on the validation set. STHAR is the default if no model dominates.\n    ",
+    "\n    **Step 3: Daily Volatility Forecasting**\n    - For each asset, generate a **one-day-ahead volatility forecast (\u03c3_t+1|t)** using the selected model.\n    - **Regime Identification (STHAR/THAR only)**:\n      1. Compute \u0394RV/RV_t = (RV_t - RV_t-1) / RV_t-1.\n      2. If \u0394RV/RV_t > \u03b8 (STHAR) or crosses threshold (THAR), flag as 'high-volatility regime'; else, 'low-volatility regime'.\n    - **Fallback Logic**: If STHAR\u2019s forecast is >20% higher than HAR\u2019s, use HAR to avoid overreaction to noise.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Asset Allocation**:\n      1. **Risky Asset Weight (w_t)**: w_t = (\u03c3_target / \u03c3_t+1|t) * w_max, where:\n         - *\u03c3_target* = long-term volatility target (e.g., 15% annualized).\n         - *\u03c3_t+1|t* = forecasted volatility (annualized).\n         - *w_max* = maximum weight (e.g., 100% for equities, 50% for leveraged ETFs).\n      2. **Hedge Allocation (h_t)**: h_t = (1 - w_t) * hedge_ratio, where *hedge_ratio* = 1 if \u03c3_t+1|t > \u03c3_high (e.g., 25%), else 0.\n         - *Hedge instruments*: VIX futures, put options, or inverse ETFs (e.g., SH for SPY).\n    - **Position Sizing**:\n      1. For each asset, size positions to achieve w_t * \u03c3_target portfolio volatility.\n      2. Scale notional exposure by 1/\u03c3_t+1|t (volatility targeting).\n    - **Stop-Loss Rules**:\n      - Set daily stop-loss at -2 * \u03c3_t+1|t (forecasted 2\u03c3 move).\n      - If VaR_95% (from STHAR) > 5% of portfolio value, reduce leverage by 50%.\n    ",
+    "\n    **Step 5: Risk Management & Utility Optimization**\n    - **VaR Calculation**:\n      1. Compute 95% VaR_t+1 = -1.645 * \u03c3_t+1|t * portfolio_value (assuming normal returns).\n      2. If VaR_t+1 > VaR_max (e.g., 5% of capital), reduce risky asset weight by (VaR_t+1 - VaR_max)/VaR_max.\n    - **Realized Utility**:\n      1. Track daily portfolio returns (r_t) and compute realized utility:\n         U_t = (1 - \u03b3) * r_t - \u03b3 * (\u03c3_t+1|t)^2, where \u03b3 = 2 (risk aversion).\n      2. If rolling 30-day utility < 0, switch to the fallback model (HAR \u2192 THAR \u2192 GRU).\n    - **Regime-Specific Rules**:\n      - **High-Volatility Regime (STHAR flag)**: Reduce w_t by 20%, increase hedge_ratio to 1.5.\n      - **Low-Volatility Regime**: Increase w_t by 10%, set hedge_ratio to 0.\n    ",
+    "\n    **Step 6: Execution & Rebalancing**\n    - **Trade Timing**: Execute rebalancing trades at **market open** (9:30 AM ET) to avoid overnight gaps.\n    - **Transaction Cost Control**:\n      - Limit turnover to 20% of portfolio value per day.\n      - Use **implementation shortfall** to minimize market impact (e.g., VWAP orders for large positions).\n    - **Model Retraining**: Re-estimate all models **annually** (e.g., every January) using the past 5 years of data.\n    - **Performance Monitoring**:\n      - Log daily PnL, volatility forecasts, and regime flags.\n      - If STHAR\u2019s MSPE > HAR\u2019s for 5 consecutive days, switch to HAR until next retraining.\n    ",
+    "\n    **Step 7: Backtesting & Validation**\n    - **Walk-Forward Analysis**:\n      1. Simulate strategy from 2006\u20132023 using rolling 5-year training windows.\n      2. Compare against benchmarks:\n         - *Buy-and-hold* (100% SPY).\n         - *Volatility-targeted 60/40* (using historical volatility).\n         - *HAR-only* strategy (no regime switching).\n    - **Metrics to Track**:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Realized utility (vs. benchmark).\n      - VaR exceedances (should be <5%).\n      - Regime-switching frequency and accuracy (vs. actual volatility spikes).\n    - **Robustness Checks**:\n      - Test with \u00b110% transaction costs.\n      - Replace STHAR with GRU during 2020\u20132022 to validate ML adaptation.\n    "
+  ],
+  "keywords": [
+    "volatility forecasting",
+    "STHAR (Smooth-Transition HAR)",
+    "regime-switching",
+    "HAR model",
+    "THAR (Threshold HAR)",
+    "GRU (Gated Recurrent Unit)",
+    "VaR (Value at Risk)",
+    "volatility targeting",
+    "realized utility",
+    "dynamic hedging",
+    "MSPE (Mean Squared Prediction Error)",
+    "QLIKE loss",
+    "machine learning in trading",
+    "risk parity",
+    "portfolio rebalancing",
+    "stop-loss rules",
+    "VIX futures",
+    "investor sentiment",
+    "markov-switching models",
+    "nonlinear volatility models"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "volatility futures (VIX)",
+    "options (for hedging)",
+    "leveraged/inverse ETFs"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "high-frequency (5-minute) price data for realized volatility calculation",
+    "daily open/high/low/close prices for assets",
+    "VIX index data (for macro predictors)",
+    "TED spread (optional macro predictor)",
+    "investor sentiment indices (e.g., CNN Fear & Greed, optional)",
+    "options chain data (if using options for hedging)",
+    "futures data (if using VIX futures)"
+  ],
+  "limitations": "\n  - **Data Dependency**: Requires clean, high-frequency data for realized volatility calculation; missing data may bias forecasts.\n  - **Regime Identification Risk**: STHAR/THAR rely on \u0394RV/RV thresholds, which may misclassify regimes during gradual volatility shifts.\n  - **Model Risk**: STHAR\u2019s superiority is based on historical performance (2006\u20132023); may underperform in unseen regimes (e.g., prolonged low volatility).\n  - **Transaction Costs**: Frequent rebalancing (daily) and hedging can erode returns, especially for illiquid assets.\n  - **Leverage Constraints**: Volatility targeting may require leverage in low-volatility periods, which could amplify losses during regime shifts.\n  - **ML Overfitting**: GRU/DNN models risk overfitting if not properly regularized or validated.\n  - **Annual Retraining**: Infrequent updates may lag structural breaks (e.g., COVID-19); more frequent retraining could improve adaptability but increases computational cost.\n  - **Assumption of Normality**: VaR calculations assume normal returns; fat tails may lead to underestimating risk.\n  ",
+  "confidence_score": "88%"
+}

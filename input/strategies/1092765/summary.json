@@ -1,0 +1,34 @@
+{
+  "title": "Day of the Week Effect in the Indian Equity Market",
+  "relevant": true,
+  "summary": "The study identifies significant day-of-the-week effects in the Indian equity market, particularly before and after the introduction of rolling settlement in January 2002. It suggests potential trading strategies based on these effects, such as buying on specific days and selling on others to exploit market inefficiencies.",
+  "implementation_steps": [
+    "Step 1: Collect historical price data for the Indian equity market, focusing on the period before and after January 2002.",
+    "Step 2: Calculate daily returns for each day of the week (Monday to Friday).",
+    "Step 3: Analyze the significance of returns for each day of the week using statistical methods (e.g., t-tests).",
+    "Step 4: Identify days with significantly positive or negative returns and lower or higher standard deviations.",
+    "Step 5: For the pre-rolling settlement period (before January 2002), implement a strategy to buy on Mondays and sell on Fridays.",
+    "Step 6: For the post-rolling settlement period (after January 2002), implement a strategy to buy on Thursdays and sell on Fridays.",
+    "Step 7: Consider avoiding trading on Mondays due to higher standard deviations.",
+    "Step 8: Develop a mean-reversion strategy that accounts for the day-of-the-week effect, buying on days with lower risk and selling on days with higher risk.",
+    "Step 9: Backtest the strategy using historical data to evaluate its performance.",
+    "Step 10: Optimize the strategy parameters based on backtest results and adjust for transaction costs and other market conditions."
+  ],
+  "keywords": [
+    "day-of-the-week effect",
+    "rolling settlement",
+    "mean reversion",
+    "market inefficiency",
+    "arbitrage"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data",
+    "daily returns data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and that market conditions remain similar to those observed in the study. Transaction costs and market impact are not considered.",
+  "confidence_score": "80%"
+}

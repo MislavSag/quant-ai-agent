@@ -1,0 +1,46 @@
+{
+  "title": "Replicating Private Equity Buyout Fund Performance with Public Equities and Leverage",
+  "relevant": true,
+  "summary": "\n    This strategy replicates the performance of private equity (PE) buyout funds by constructing a portfolio of publicly traded firms that share characteristics with PE buyout targets (small-cap, value-oriented, low EBITDA multiples, low recent equity issuance, and modest profitability).\n    The strategy applies **2x initial leverage** to each new position, mimicking the leverage used in LBOs, and dynamically adjusts the portfolio to match the cash flow patterns of PE funds (e.g., quarterly distributions).\n    The replicating portfolio historically outperforms direct PE buyout investments by ~3% annualized IRR, primarily due to superior asset selection and the liquidity premium of public equities.\n    The strategy is implemented with equal-weighted positions, excludes financials and low-priced stocks, and accounts for borrowing costs (1-month T-bill + 1% spread).\n  ",
+  "implementation_steps": [
+    "\n    Step 1: Universe Selection\n    - Start with all publicly traded U.S. equities (exclude financial firms and stocks priced < $5).\n    - Filter for firms with market capitalization in the smallest 30% of the NYSE (small-cap focus).\n    - Require firms to have positive EBITDA (> $1M) and available fundamental data (e.g., book-to-market ratio, net equity issuance).\n    ",
+    "\n    Step 2: PE-Selection Score Calculation (Monthly)\n    - For each firm, compute the following characteristics (standardized to z-scores):\n      a) **Value**: Book-to-market equity ratio (BE/ME) \u2013 higher is better.\n      b) **Profitability**: EBITDA margin (EBITDA / Sales) \u2013 target modestly profitable firms (avoid extreme outliers).\n      c) **Leverage**: Total debt / (total debt + market equity) \u2013 higher leverage increases buyout likelihood (post-2000).\n      d) **Equity Issuance**: Net equity issuance over the past 12 months (scaled by market cap) \u2013 lower issuance (or buybacks) is preferred.\n      e) **EBITDA Multiple**: Market cap / EBITDA (MEBITDA) \u2013 lower multiples (cheaper firms) are favored.\n    - Combine the z-scores into a composite 'PE-Selection Score' using equal weights.\n    - Rank all firms by this score and select the top quintile (20%) for the portfolio.\n    ",
+    "\n    Step 3: Portfolio Construction (Monthly Rebalance)\n    - Allocate equal weights to all selected firms at the time of purchase.\n    - Apply **2x initial leverage** to each position using brokerage loans:\n      - Borrow 50% of the position\u2019s value at the 1-month T-bill rate + 1% annual spread.\n      - Assume 25% of the leverage amortizes over 4 years (simulate debt repayment).\n    - Hold positions until they are sold to match quarterly distributions (see Step 5).\n    ",
+    "\n    Step 4: Leverage Management\n    - Maintain the initial 2x leverage for new positions.\n    - For existing positions, adjust leverage dynamically based on:\n      a) **Market movements**: Rebalance leverage monthly to avoid excessive concentration (e.g., cap individual position leverage at 3x).\n      b) **Cash flows**: Use inflows to add new positions; use outflows (distributions) to reduce leverage (sell highest-return positions first, per FIFO).\n    - Track total portfolio leverage as: (Total Assets - Equity) / Equity.\n    ",
+    "\n    Step 5: Quarterly Distributions (Cash Flow Matching)\n    - Every quarter, sell positions to generate distributions equal to 5% of the portfolio\u2019s net asset value (NAV), mimicking PE fund payouts.\n    - Use a **FIFO + performance-based sale rule**:\n      1. Identify the oldest positions (FIFO).\n      2. Among these, sell the highest-return positions first to lock in gains.\n      3. Reinvest proceeds into new top-quintile firms to maintain target leverage.\n    ",
+    "\n    Step 6: Fees and Costs\n    - Charge a **1% annual management fee** (paid monthly, based on total portfolio assets).\n    - Assume **50 bps annual borrowing cost** (1-month T-bill + 1% spread).\n    - Ignore transaction costs for simplicity (or assume 10 bps per trade in live implementation).\n    ",
+    "\n    Step 7: Performance Tracking\n    - Calculate **time-weighted returns** (daily mark-to-market) and **money-weighted returns** (IRR, accounting for cash flows).\n    - Benchmark against:\n      a) **PE Buyout Index**: Use the ACGP PE Buyout Index (17% mean return, 27% vol) as a proxy.\n      b) **Public Market Equivalent (PME)**: Compare the replicating portfolio\u2019s IRR to the S&P 500\u2019s IRR over the same period.\n    - Report **TVPI (Total Value to Paid-In Capital)** and **DPI (Distributions to Paid-In Capital)** quarterly.\n    ",
+    "\n    Step 8: Risk Management\n    - **Leverage Limits**: Cap total portfolio leverage at 2.5x to avoid excessive risk.\n    - **Concentration**: Limit any single position to <5% of portfolio NAV.\n    - **Liquidity Buffer**: Hold 5% of NAV in cash to cover distributions and margin calls.\n    - **Stop-Loss**: If a position falls >30% from its purchase price, reduce leverage to 1x or exit.\n    ",
+    "\n    Step 9: Backtesting Considerations\n    - Use **CRSP/Compustat merged data** for fundamentals and returns (1994\u20132023).\n    - Simulate leverage using historical 1-month T-bill rates + 1% spread.\n    - Assume **hold-to-maturity (HTM) accounting** for a conservative risk estimate:\n      - Value positions at purchase price until sale (ignore interim mark-to-market volatility).\n    - Compare HTM results to mark-to-market (MTM) to assess illiquidity risk.\n    "
+  ],
+  "keywords": [
+    "private equity replication",
+    "LBO characteristics",
+    "small-cap value",
+    "EBITDA multiple",
+    "book-to-market",
+    "incremental leverage",
+    "PE-Selection Score",
+    "quarterly distributions",
+    "FIFO liquidation",
+    "public market equivalent (PME)",
+    "IRR",
+    "TVPI",
+    "hold-to-maturity accounting",
+    "amortizing leverage",
+    "factor exposures (SMB, HML)"
+  ],
+  "asset_classes": [
+    "equities",
+    "small-cap stocks"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily price and volume data (CRSP or equivalent)",
+    "quarterly fundamentals (Compustat: market cap, BE/ME, EBITDA, debt, net equity issuance)",
+    "1-month T-bill rates (for borrowing cost)",
+    "PE buyout transaction data (for backtesting PE-Selection Score calibration, optional)"
+  ],
+  "limitations": "\n    - **Leverage Risk**: High leverage (2x) amplifies drawdowns during crises (e.g., 2008).\n    - **Liquidity Mismatch**: Public equities may not fully replicate PE illiquidity premiums.\n    - **Survivorship Bias**: Backtests assume all firms remain public; delistings may affect returns.\n    - **Factor Exposure**: The strategy has high beta (1.6) and SMB/HML loadings, making it sensitive to factor crashes.\n    - **Implementation Costs**: Borrowing costs and fees reduce net returns (~1.5% annual drag).\n    - **PE-Selection Score Stability**: Characteristics may drift over time (e.g., leverage\u2019s predictive power changed post-2000).\n  ",
+  "confidence_score": "88%"
+}

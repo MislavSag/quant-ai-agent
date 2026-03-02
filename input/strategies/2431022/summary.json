@@ -1,0 +1,33 @@
+{
+  "title": "Tactical Risk Rotation Strategy",
+  "relevant": true,
+  "summary": "The Tactical Risk Rotation Strategy (TRRS) is a trading strategy that rotates between stocks and Treasury bonds based on the relative performance of the 10-year and 30-year Treasury bonds. The strategy aims to invest in stocks when the 10-year Treasury outperforms the 30-year Treasury and to invest in bonds when the 30-year Treasury outperforms the 10-year Treasury. This approach is designed to manage risk by rotating into bonds during higher risk periods and into stocks during lower risk periods, resulting in higher risk-adjusted returns and lower volatility.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 2: Signal Generation",
+    "Step 3: Portfolio Allocation",
+    "Step 4: Rebalancing",
+    "Step 5: Execution"
+  ],
+  "keywords": [
+    "Tactical Risk Rotation",
+    "10-year Treasury",
+    "30-year Treasury",
+    "stocks",
+    "bonds",
+    "relative performance",
+    "risk management"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "total return data for 10-year and 30-year Treasury bonds",
+    "ETF data for stocks and bonds"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that transaction costs and taxes are negligible. The strategy may not perform well in all market conditions and requires regular monitoring and rebalancing.",
+  "confidence_score": "85%"
+}

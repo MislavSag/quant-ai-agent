@@ -1,0 +1,54 @@
+{
+  "title": "The Conservative Formula: A Multi-Factor Quantitative Trading Strategy for Low-Volatility, High-Yield, and Momentum Stocks",
+  "relevant": true,
+  "summary": "\n    The 'Conservative Formula' is a quantitative trading strategy that selects 100 stocks from the largest 1,000 US stocks (or equivalent in other regions) based on three criteria:\n    1. **Low return volatility** (low-risk stocks),\n    2. **High net payout yield (NPY)** (dividends + net buybacks relative to market cap),\n    3. **Strong price momentum** (12-month trailing returns, skipping the most recent month to avoid short-term reversals).\n\n    The strategy is rebalanced **quarterly** to limit turnover and transaction costs. Stocks are equally weighted within the portfolio, and the universe is filtered for liquidity (top 1,000 by market cap). The strategy outperforms the market (15.1% CAGR since 1929) by combining exposure to **low-volatility, value, momentum, and quality factors** simultaneously, while avoiding the pitfalls of overfitting ('p-hacking') by using only three simple, economically intuitive criteria.\n\n    The paper also introduces a **'Speculative Portfolio'** as the inverse: high-volatility stocks with low NPY and negative momentum, which underperforms and can be used for pairs trading (long Conservative, short Speculative).\n\n    The strategy is robust across **US, European, Japanese, and emerging markets**, and its factor exposures (value, momentum, profitability, investment) remain consistent even after accounting for transaction costs (estimated at 50 bps per trade). The quarterly rebalancing frequency ensures practical implementability for institutional and retail investors alike.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - **Asset Class**: Equities (stocks).\n    - **Region**: Start with US markets (can be extended to Europe, Japan, or emerging markets).\n    - **Universe Filter**: Select the **top 1,000 stocks by market capitalization** to ensure liquidity and avoid micro-cap noise.\n    - **Data Requirements**:\n      - Historical **daily adjusted closing prices** (for volatility and momentum calculations).\n      - **Dividend and buyback data** (to compute net payout yield, NPY).\n      - **Market capitalization data** (for universe filtering).\n    ",
+    "\n    **Step 2: Compute Net Payout Yield (NPY)**\n    - **Formula**: NPY = (Dividends + Net Buybacks) / Market Capitalization.\n      - *Dividends*: Trailing 12-month cash dividends per share.\n      - *Net Buybacks*: Total share repurchases minus issuances over the past 12 months.\n      - *Market Cap*: Use the most recent month-end market capitalization.\n    - **Ranking**: Rank all 1,000 stocks by NPY (highest to lowest). Assign a **percentile rank** (1 = highest NPY, 1000 = lowest).\n    ",
+    "\n    **Step 3: Compute Return Volatility**\n    - **Lookback Period**: Use **36 months of daily returns** to calculate annualized volatility.\n    - **Formula**: Annualized Volatility = Standard Deviation(daily returns) * sqrt(252).\n    - **Ranking**: Rank stocks by volatility (lowest to highest). Assign a **percentile rank** (1 = lowest volatility, 1000 = highest).\n    ",
+    "\n    **Step 4: Compute Price Momentum**\n    - **Lookback Period**: **12-month trailing return**, skipping the most recent month (to avoid short-term reversals).\n    - **Formula**: Momentum = (Price_t / Price_{t-12}) - 1, where Price_{t-12} is the price 12 months ago (excluding the last month).\n    - **Ranking**: Rank stocks by momentum (highest to lowest). Assign a **percentile rank** (1 = highest momentum, 1000 = lowest).\n    ",
+    "\n    **Step 5: Composite Score and Stock Selection**\n    - **Composite Rank**: For each stock, average its **percentile ranks** for NPY, volatility, and momentum.\n      - *Example*: If a stock is ranked 50th in NPY, 200th in volatility, and 100th in momentum, its composite rank = (50 + 200 + 100) / 3 = 116.67.\n    - **Selection**: Pick the **top 100 stocks with the lowest composite ranks** (i.e., lowest volatility, highest NPY, highest momentum).\n    - **Equal Weighting**: Allocate capital equally across the 100 selected stocks (1% per stock).\n    ",
+    "\n    **Step 6: Portfolio Construction and Rebalancing**\n    - **Rebalancing Frequency**: **Quarterly** (e.g., every January, April, July, October).\n    - **Turnover Control**: Only replace stocks that no longer meet the top-100 composite rank or have exited the top-1,000 universe.\n    - **Transaction Cost Assumption**: Assume **50 basis points (0.5%)** per trade (round-trip) for slippage and fees.\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Sector/Country Neutrality**: Optionally, cap sector/country exposure to avoid concentration (e.g., no more than 20% in any single sector).\n    - **Leverage Constraint**: The strategy is fully invested (no leverage), but a **de-risked version** can allocate 88% to stocks and 12% to cash to match the volatility of the Conservative Formula.\n    - **Shorting (Optional)**: For a market-neutral approach, short the **Speculative Portfolio** (bottom 100 stocks by composite rank: high volatility, low NPY, negative momentum).\n    ",
+    "\n    **Step 8: Backtesting and Validation**\n    - **Backtest Period**: Test from 1929\u2013present (if data permits) or a minimum of 20 years.\n    - **Benchmarks**: Compare against:\n      - S&P 500 (market benchmark).\n      - Fama-French 5-factor model (market, size, value, profitability, investment).\n      - Low-volatility indices (e.g., S&P 500 Low Volatility Index).\n      - Momentum strategies (e.g., top decile 12-month momentum).\n    - **Performance Metrics**: Track:\n      - Compound Annual Growth Rate (CAGR).\n      - Sharpe ratio (excess return / volatility).\n      - Maximum drawdown.\n      - Turnover and transaction cost impact.\n    ",
+    "\n    **Step 9: Extensions and Variants**\n    - **International Markets**: Apply the same methodology to European, Japanese, or emerging market stocks (adjust universe size as needed).\n    - **Small-Cap Focus**: Test on smaller universes (e.g., top 2,000 stocks) for higher factor exposure (but higher turnover).\n    - **Dynamic Weighting**: Instead of equal weighting, tilt weights toward stocks with stronger factor scores (e.g., higher NPY or momentum).\n    - **Tax Efficiency**: For taxable accounts, incorporate tax-loss harvesting by selling losers before winners.\n    ",
+    "\n    **Step 10: Implementation on QuantConnect**\n    - **Data**: Use QuantConnect\u2019s US Equity dataset (or equivalent for other regions) with dividend/buyback data.\n    - **Universe Selection**: Use a `CoarseFundamentalUniverse` filter to select the top 1,000 stocks by market cap.\n    - **Custom Factors**: Create custom factors for:\n      - NPY (using `DividendYield` and buyback data from fundamentals).\n      - Volatility (rolling standard deviation of returns).\n      - Momentum (12-month return skipping the last month).\n    - **Portfolio Construction**: Use `EqualWeightingPortfolioConstructionModel` or a custom model for composite ranking.\n    - **Rebalancing**: Schedule quarterly rebalancing with a `QuarterlyRebalanceExecutionModel`.\n    - **Transaction Costs**: Model 50 bps slippage via `ConstantFeeModel`.\n    "
+  ],
+  "keywords": [
+    "conservative formula",
+    "net payout yield (NPY)",
+    "low volatility",
+    "momentum",
+    "multi-factor",
+    "value investing",
+    "quality investing",
+    "dividend yield",
+    "share buybacks",
+    "quarterly rebalancing",
+    "equal weighting",
+    "Fama-French factors",
+    "speculative portfolio",
+    "turnover control",
+    "transaction costs",
+    "international diversification",
+    "factor exposure",
+    "Sharpe ratio",
+    "compound annual growth rate (CAGR)",
+    "market-neutral",
+    "pairs trading"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "quarterly",
+  "data_requirements": [
+    "daily adjusted price data (for volatility and momentum)",
+    "dividend payment data (for NPY)",
+    "share buyback/issuance data (for NPY)",
+    "market capitalization data (for universe filtering)",
+    "sector/classification data (optional, for neutrality)",
+    "risk-free rate data (optional, for Sharpe ratio)"
+  ],
+  "limitations": "\n    - **Data Availability**: Net payout yield (NPY) requires accurate dividend and buyback data, which may not be available for all stocks or historical periods.\n    - **Survivorship Bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **Transaction Costs**: The 50 bps assumption may underestimate costs for smaller stocks or in less liquid markets.\n    - **Factor Crowding**: If widely adopted, the strategy\u2019s edge may erode due to competition for the same stocks.\n    - **Macro Risks**: The strategy may underperform in regimes where low-volatility or high-momentum stocks are out of favor (e.g., during market crashes or reversals).\n    - **International Differences**: Legal/tax treatments of dividends and buybacks vary by country, affecting NPY calculations.\n    - **Lookahead Bias**: Ensure momentum/volatility calculations use only data available at the time of rebalancing.\n  ",
+  "confidence_score": "92%"
+}

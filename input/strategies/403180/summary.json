@@ -1,0 +1,51 @@
+{
+  "title": "A Fundamental Analysis Approach to Identifying Mispriced Growth Stocks Using G_SCORE",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the mispricing of growth stocks (low book-to-market firms) by constructing a composite 'G_SCORE' from eight fundamental signals. The G_SCORE identifies firms with strong growth fundamentals (high G_SCORE) and weak growth fundamentals (low G_SCORE). The strategy involves:\n    1. **Long-Short Portfolio Construction**: Going long on high G_SCORE stocks and shorting low G_SCORE stocks.\n    2. **Signal Categories**: The G_SCORE aggregates signals across three dimensions:\n       - **Profitability & Cash Flow**: Measures like ROA, cash flow ROA, and accruals (G1-G3).\n       - **Earnings Stability**: Low variability in earnings and sales growth (G4-G5).\n       - **Growth Investment Intensity**: High R&D, capital expenditure, and advertising intensity (G6-G8).\n    3. **Empirical Robustness**: The strategy generates significant excess returns (20%+ annualized) across firm sizes, exchanges (NYSE/NASDAQ), and sectors (including high-tech). It is particularly effective in avoiding 'torpedo stocks' (low G_SCORE firms with poor future performance).\n    4. **Earnings Surprise Exploitation**: High G_SCORE firms exhibit positive earnings surprises, while low G_SCORE firms show negative surprises, creating opportunities around earnings announcements.\n    5. **Risk-Adjusted Outperformance**: Returns persist after controlling for size, book-to-market, momentum, and accrual anomalies, suggesting the signal captures mispricing rather than risk exposure.\n\n    The strategy is fully implementable using public financial statement data (10-K filings) and requires no proprietary datasets or market-based indicators (e.g., analyst forecasts).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - **Filter for Growth Stocks**: Select all U.S. common stocks (NYSE/AMEX/NASDAQ) with a **book-to-market (BM) ratio in the lowest 30%** of the universe (growth stocks).\n    - **Exclude Financials/Utilities**: Remove firms in financial (SIC 6000-6999) or utility (SIC 4900-4999) sectors due to accounting differences.\n    - **Liquidity Filter**: Exclude stocks with average daily dollar volume < $1M over the past 3 months to ensure shortability.\n    - **Data Availability**: Require at least 5 years of quarterly financial statements (for signal calculation) and non-missing fiscal year-end data.\n    ",
+    "\n    **Step 2: Calculate G_SCORE Signals (Annually)**\n    For each firm, compute the following 8 binary signals (1 if condition met, 0 otherwise) using the most recent fiscal year data:\n    - **G1 (ROA Profitability)**: Return on Assets (Net Income / Total Assets) > industry median ROA.\n    - **G2 (Cash Flow ROA)**: Cash Flow from Operations / Total Assets > industry median.\n    - **G3 (Accruals Quality)**: Cash Flow from Operations > Net Income (indicates lower accruals).\n    - **G4 (Earnings Stability)**: Standard deviation of ROA over past 5 years < industry median.\n    - **G5 (Sales Growth Stability)**: Standard deviation of sales growth over past 5 years < industry median.\n    - **G6 (R&D Intensity)**: R&D Expense / Sales > industry median (if R&D data available; else set to 0).\n    - **G7 (CapEx Intensity)**: Capital Expenditures / Sales > industry median.\n    - **G8 (Advertising Intensity)**: Advertising Expense / Sales > industry median (if available; else set to 0).\n    -\n    *Industry medians are calculated using Fama-French 48 industries.*\n    ",
+    "\n    **Step 3: Compute G_SCORE**\n    - Sum the 8 binary signals for each firm to get the **G_SCORE** (range: 0 to 8).\n    - Rank firms by G_SCORE and assign to **quintiles** (Q1 = lowest, Q5 = highest).\n    ",
+    "\n    **Step 4: Portfolio Formation (Annual Rebalance)**\n    - **Long Portfolio**: Buy all stocks in the **top G_SCORE quintile (Q5)**.\n    - **Short Portfolio**: Sell/short all stocks in the **bottom G_SCORE quintile (Q1)**.\n    - **Hedge Portfolio**: Construct a dollar-neutral portfolio (100% long Q5, 100% short Q1).\n    - **Equal Weighting**: Allocate equal capital to each stock within long/short portfolios.\n    ",
+    "\n    **Step 5: Earnings Announcement Exploitation (Optional Enhancement)**\n    - **Pre-Announcement**: 2 days before quarterly earnings releases, increase exposure to high G_SCORE stocks (Q5) and reduce/cover low G_SCORE shorts (Q1).\n    - **Post-Announcement**: Hold positions for 5 days post-release to capture the drift from earnings surprises.\n    - **Signal**: Use the difference in analyst earnings surprises between Q5 and Q1 as a timing indicator.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Size Neutrality**: Ensure the long and short portfolios have similar market-cap distributions.\n    - **Sector Neutrality**: Constrain portfolio weights to match the sector exposure of the broad market (e.g., S&P 500).\n    - **Leverage Constraint**: Limit gross exposure to 200% (100% long, 100% short).\n    - **Stop-Loss**: Exit any position that declines >20% from entry (trailing stop).\n    ",
+    "\n    **Step 7: Rebalancing & Turnover Control**\n    - **Annual Rebalance**: Reconstruct portfolios every June (using fiscal year-end data from the prior December).\n    - **Turnover Limit**: Cap monthly turnover at 30% to reduce transaction costs.\n    - **Slippage Mitigation**: Use volume-weighted average price (VWAP) orders for trades.\n    ",
+    "\n    **Step 8: Performance Attribution**\n    - **Benchmark**: Compare returns to the Fama-French 3-factor model (market, size, value) + momentum factor.\n    - **Alpha Calculation**: Regress hedge portfolio returns on the 4 factors to isolate G_SCORE-specific alpha.\n    - **Subgroup Analysis**: Test performance separately for small caps, NASDAQ-listed stocks, and high-tech firms (SIC 7370-7379).\n    "
+  ],
+  "keywords": [
+    "G_SCORE",
+    "growth stocks",
+    "fundamental analysis",
+    "low book-to-market",
+    "ROA",
+    "cash flow ROA",
+    "accruals",
+    "earnings stability",
+    "sales growth variability",
+    "R&D intensity",
+    "CapEx intensity",
+    "advertising intensity",
+    "long-short equity",
+    "earnings surprise",
+    "mispricing",
+    "torpedo stocks",
+    "Fama-French factors",
+    "industry-adjusted signals",
+    "conservative accounting"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "quarterly financial statements (10-Q/K filings)",
+    "industry classification (Fama-French 48 industries)",
+    "daily price/volume data (for liquidity filters)",
+    "earnings announcement dates (for optional enhancement)",
+    "analyst earnings estimates (optional, for surprise calculation)",
+    "delisting returns (to adjust for survivorship bias)",
+    "SIC codes (for sector neutrality)"
+  ],
+  "limitations": "\n    - **Data Lag**: Fiscal year-end data is stale by 3-6 months when used for June rebalancing.\n    - **Shorting Constraints**: Low G_SCORE stocks may be hard to borrow (e.g., small caps, IPOs).\n    - **Industry Dependence**: Signals like R&D/advertising intensity are less meaningful for some sectors (e.g., utilities).\n    - **Survivorship Bias**: Delisted stocks (often low G_SCORE) must be included to avoid overstating returns.\n    - **Transaction Costs**: High turnover in low G_SCORE stocks may erode profits (mitigated by turnover limits).\n    - **Macro Risk**: Performance may suffer during periods of high growth stock volatility (e.g., tech bubbles).\n  ",
+  "confidence_score": "92%"
+}

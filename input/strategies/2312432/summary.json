@@ -1,0 +1,55 @@
+{
+  "title": "Quality Minus Junk (QMJ) and Quality at a Reasonable Price (QARP) Trading Strategies",
+  "relevant": true,
+  "summary": "\n    The paper introduces two related quantitative trading strategies based on stock 'quality' metrics:\n\n    1. **Quality Minus Junk (QMJ)**: A long-short strategy that buys high-quality stocks (profitable, safe, growing) and sells low-quality ('junk') stocks. Quality is measured as a composite score of:\n       - **Profitability**: Sustainable profits adjusted for accruals (e.g., gross profits-to-assets, operating margins, cash flows).\n       - **Growth**: 5-year growth in sustainable profitability relative to book value.\n       - **Safety**: Low market beta, low volatility of profitability, low leverage, and low credit risk.\n     The QMJ factor historically delivers significant risk-adjusted returns (60\u2013104 bps/month in the US, 66\u201394 bps globally) and performs well during market downturns due to a 'flight to quality' effect.\n\n    2. **Quality at a Reasonable Price (QARP)**: A refined version of QMJ that combines quality and valuation signals. The strategy ranks stocks by the formula `Quality - z(Price)`, where `z(Price)` is the standardized log market-to-book ratio. This avoids 'value traps' (cheap but low-quality stocks) and targets stocks that are both high-quality and reasonably priced. QARP achieves higher Sharpe ratios (0.7\u20130.9) than QMJ or value strategies alone.\n\n    **Key Insights for Implementation**:\n    - Quality scores are constructed by averaging standardized rankings of profitability, growth, and safety metrics.\n    - The price of quality (regression coefficient of quality on log market-to-book) negatively predicts future QMJ returns. When the price of quality is low, future QMJ returns tend to be higher.\n    - QARP can be implemented by tilting toward stocks with high `Quality - z(Price)` scores.\n    - Both strategies are robust across global markets and perform well after controlling for standard risk factors (market, size, value, momentum).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Universe Selection**\n    - **Universe**: Start with a broad universe of stocks (e.g., all US or global stocks with market cap > $200M to avoid illiquidity).\n    - **Data Requirements**:\n      - **Fundamental Data**: Quarterly or annual financial statements (income statement, balance sheet, cash flow statement) for the past 5+ years. Required fields:\n        - Gross profits, operating income, net income, accruals (total accruals = net income - operating cash flow).\n        - Book value of equity, total assets, leverage (debt-to-equity), interest coverage.\n        - Market capitalization, price-to-book ratio, market beta (from regression of stock returns on market returns over the past 2\u20135 years).\n      - **Price Data**: Daily or monthly stock prices and returns for calculating betas and volatility.\n      - **Risk-Free Rate**: For calculating excess returns (e.g., 10-year Treasury yield).\n    - **Exclusions**: Remove financials and utilities (due to unique accounting), stocks with missing data, and stocks in the bottom 10% of market cap.\n    ",
+    "\n    **Step 2: Calculate Profitability Score**\n    - For each stock, compute the following profitability metrics (annual, trailing 12-month, or average over past 3\u20135 years):\n      1. **Gross Profits-to-Assets (GP/A)**: `Gross Profit / Total Assets`.\n      2. **Operating Profitability (OP)**: `Operating Income / Book Value of Equity`.\n      3. **Accruals-Adjusted Profitability**: `Operating Cash Flow / Book Value of Equity` (to adjust for earnings quality).\n      4. **Return on Equity (ROE)**: `Net Income / Book Value of Equity`.\n    - Standardize each metric across all stocks at each time period (subtract mean, divide by standard deviation).\n    - Average the standardized metrics to create a **Composite Profitability Score** for each stock.\n    ",
+    "\n    **Step 3: Calculate Growth Score**\n    - Measure growth as the **5-year change in sustainable profitability** relative to book value:\n      1. For each stock, compute the slope of a regression of annual `Profitability Score` (from Step 2) on time over the past 5 years. This captures the trend in profitability.\n      2. Alternatively, compute the compound annual growth rate (CAGR) of `GP/A` or `OP` over 5 years.\n    - Standardize the growth metric across all stocks to create the **Growth Score**.\n    ",
+    "\n    **Step 4: Calculate Safety Score**\n    - Compute the following safety metrics:\n      1. **Market Beta**: Regression coefficient of stock returns on market returns over the past 2\u20135 years.\n      2. **Profitability Volatility**: Standard deviation of `Profitability Score` over the past 5 years.\n      3. **Leverage**: `Total Debt / (Total Debt + Market Equity)`.\n      4. **Credit Risk**: Interest coverage ratio (`EBIT / Interest Expense`) or distance to default (Merton model).\n    - Invert metrics so that higher values indicate safer stocks (e.g., use `-Beta`, `-Leverage`, `Interest Coverage`).\n    - Standardize each metric and average to create the **Composite Safety Score**.\n    ",
+    "\n    **Step 5: Compute Overall Quality Score**\n    - Average the standardized **Profitability**, **Growth**, and **Safety** scores for each stock to create the **Quality Score**.\n    - Rank all stocks by Quality Score and assign to deciles (D1 = lowest quality, D10 = highest quality).\n    ",
+    "\n    **Step 6: Construct QMJ Factor Portfolio**\n    - **Long Leg**: Buy the top decile (D10) of Quality Score stocks (equal-weighted or value-weighted).\n    - **Short Leg**: Sell the bottom decile (D1) of Quality Score stocks.\n    - **Rebalancing**: Rebalance monthly or quarterly to maintain exposure.\n    - **Neutralization (Optional)**: Neutralize market beta, size, or sector exposures by regressing QMJ returns on these factors and taking residuals.\n    ",
+    "\n    **Step 7: Compute Price of Quality and Conditional QMJ**\n    - **Price of Quality**: Run a cross-sectional regression of log market-to-book ratios on Quality Score (and controls like size, industry). The coefficient on Quality Score is the 'price of quality.'\n    - **Signal**: When the price of quality is in the bottom tertile (low), increase QMJ exposure; when in the top tertile (high), reduce or reverse exposure.\n    ",
+    "\n    **Step 8: Construct QARP Portfolio**\n    - For each stock, compute:\n      1. **z(Price)**: Standardized log market-to-book ratio (across all stocks).\n      2. **QARP Score**: `Quality Score - z(Price)`.\n    - Rank stocks by QARP Score and form a long-short portfolio:\n      - **Long**: Top decile of QARP Score.\n      - **Short**: Bottom decile of QARP Score.\n    - Rebalance monthly or quarterly.\n    ",
+    "\n    **Step 9: Risk Management and Execution**\n    - **Position Sizing**: Allocate equal dollar amounts to long and short legs (dollar-neutral).\n    - **Leverage**: Target 100% gross exposure (50% long, 50% short) to avoid market directionality.\n    - **Transaction Costs**: Estimate slippage and fees; avoid stocks with high bid-ask spreads.\n    - **Risk Controls**:\n      - Cap individual position weights (e.g., max 2% per stock).\n      - Monitor sector exposures to avoid unintended bets.\n      - Stop-loss rules for extreme drawdowns (e.g., -10% from peak).\n    ",
+    "\n    **Step 10: Performance Attribution**\n    - **Benchmark**: Compare returns to standard factor models (CAPM, Fama-French 3/5-factor).\n    - **Alpha Calculation**: Regress QMJ/QARP returns on market, size (SMB), value (HML), momentum (UMD), and profitability (RMW) factors.\n    - **Downside Analysis**: Measure performance during market crises (e.g., bottom 10% of market returns) to confirm 'flight to quality' effect.\n    "
+  ],
+  "keywords": [
+    "Quality Minus Junk (QMJ)",
+    "Quality at a Reasonable Price (QARP)",
+    "profitability",
+    "growth",
+    "safety",
+    "accruals-adjusted profits",
+    "market beta",
+    "leverage",
+    "credit risk",
+    "price-to-book ratio",
+    "long-short equity",
+    "factor investing",
+    "flight to quality",
+    "value trap",
+    "cross-sectional regression",
+    "risk-adjusted returns",
+    "Sharpe ratio",
+    "factor neutralization",
+    "fundamental analysis",
+    "quantitative equity"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical price data (daily/monthly)",
+    "fundamental financial data (quarterly/annual): income statement, balance sheet, cash flow statement",
+    "market capitalization data",
+    "book value of equity",
+    "debt and leverage metrics",
+    "analyst estimates (optional, for robustness checks)",
+    "risk-free rate (for excess return calculations)",
+    "sector/classification data (e.g., GICS)"
+  ],
+  "limitations": "\n    - **Data Availability**: Requires clean, point-in-time fundamental data to avoid look-ahead bias. Lagged reporting (e.g., 10-Q/10-K filings) may delay signal implementation.\n    - **Transaction Costs**: High turnover in decile-based strategies may erode returns, especially for small-cap stocks.\n    - **Survivorship Bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **Regime Dependence**: Performance may vary across market regimes (e.g., low volatility environments).\n    - **Short-Selling Constraints**: Shorting low-quality stocks may be costly or impractical in some markets.\n    - **Factor Crowding**: If widely adopted, the strategy\u2019s alpha may decay due to competition.\n    - **International Differences**: Quality metrics (e.g., accruals) may not be comparable across countries due to accounting differences.\n  ",
+  "confidence_score": "88%"
+}

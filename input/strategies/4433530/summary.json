@@ -1,0 +1,49 @@
+{
+  "title": "Statistical Arbitrage in Cryptocurrency Markets: A Comparative Analysis of Pair Trading Strategies Using Distance and Cointegration Methods",
+  "relevant": true,
+  "summary": "\n    This paper evaluates **pairs trading strategies** in cryptocurrency markets using two pair selection methods (**Distance Method** and **Cointegration Method**) and three trading execution rules (**Fixed Threshold**, **Dynamic Threshold**, and **Trailing Stop-Loss**).\n    The key findings are:\n    1. **Cointegration-based pairs** generally outperform **Distance-based pairs** in terms of risk-adjusted returns.\n    2. **Fixed Threshold** is the most robust strategy, offering higher Sharpe and Calmar Ratios, especially when combined with Cointegration.\n    3. **Intraday (hourly) trading** increases transaction costs, often reducing net profitability despite higher gross returns.\n    4. **Stop-Loss** strategies underperform due to excessive trading frequency and suboptimal exits.\n    5. **Daily rebalancing** is often more cost-efficient than hourly, particularly for Cointegration-based strategies.\n\n    The most implementable strategy is a **Cointegration-based Fixed Threshold pairs trade**, rebalanced daily, with long/short positions triggered when the z-score of the spread deviates beyond \u00b12 standard deviations. Positions are closed when the z-score reverts to 0.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - Obtain **hourly or daily OHLCV data** for a universe of cryptocurrencies (e.g., top 50 by market cap) from a source like Binance or CoinGecko via QuantConnect\u2019s `AddCrypto` method.\n    - Filter for assets with **at least 6 months of continuous data** to ensure stable statistical estimates.\n    - Normalize prices to a common starting point (e.g., divide by the first price in the series) to facilitate distance calculations.\n    ",
+    "\n    **Step 2: Pair Selection via Cointegration (Primary Method)**\n    - For each possible pair of cryptocurrencies (e.g., BTC/ETH), perform an **Engle-Granger cointegration test** using the following steps:\n      a. Regress the price of Asset A on Asset B: **A_t = \u03b2 * B_t + \u03b5_t**, where \u03b5_t is the residual spread.\n      b. Test the residuals (\u03b5_t) for stationarity using the **Augmented Dickey-Fuller (ADF) test**.\n      c. Select pairs where the **ADF p-value < 0.05** (indicating cointegration).\n    - Rank pairs by the **R-squared of the cointegration regression** (higher = stronger relationship) and select the top 10\u201320 pairs for trading.\n    - *Alternative (Distance Method):* Compute the **Euclidean distance** between normalized price series for all pairs. Select pairs with the smallest distance (e.g., top 5%).\n    ",
+    "\n    **Step 3: Spread Calculation and Z-Score Normalization**\n    - For each selected pair, compute the **spread series** (\u03b5_t from the cointegration regression or the price difference for Distance Method).\n    - Calculate the **rolling mean (\u03bc)** and **standard deviation (\u03c3)** of the spread using a **6-month lookback window**.\n    - Compute the **z-score** for the current spread: **z = (spread_t - \u03bc) / \u03c3**.\n    ",
+    "\n    **Step 4: Trading Rules (Fixed Threshold Strategy)**\n    - **Entry Conditions:**\n      - If **z < -2**: Open a **long position in Asset A** and **short position in Asset B** (bet on spread reverting upward).\n      - If **z > 2**: Open a **short position in Asset A** and **long position in Asset B** (bet on spread reverting downward).\n    - **Exit Conditions:**\n      - Close positions when the **z-score crosses 0** (spread reverts to mean).\n      - *Optional:* Implement a **maximum holding period** (e.g., 10 days) to avoid stale trades.\n    - **Position Sizing:**\n      - Allocate equal capital to each leg of the pair (e.g., $10,000 long, $10,000 short).\n      - Use **QuantConnect\u2019s `SetHoldings`** to adjust positions, ensuring dollar neutrality.\n    ",
+    "\n    **Step 5: Risk Management and Execution**\n    - **Transaction Costs:** Assume a **0.1% fee per trade** (typical for crypto exchanges). Subtract fees from gross PnL.\n    - **Slippage:** Use **volume-weighted average price (VWAP)** or limit orders to minimize slippage in illiquid pairs.\n    - **Portfolio Limits:**\n      - Cap exposure to any single pair at **5% of total capital**.\n      - Enforce a **maximum of 5 open trades simultaneously** to diversify risk.\n    - **Stop-Loss (Optional):** If using the Stop-Loss variant, close positions if the spread moves **5% against the trade** (trailing stop).\n    ",
+    "\n    **Step 6: Backtesting and Performance Evaluation**\n    - Backtest the strategy on **daily data** (preferred for lower costs) from 2018\u20132023.\n    - Key metrics to track:\n      - **Annualized Return** (target: >15%).\n      - **Sharpe Ratio** (target: >1.5).\n      - **Calmar Ratio** (target: >2.0).\n      - **Maximum Drawdown** (target: <20%).\n      - **Win Rate** (target: >55%).\n    - Compare performance against a **Buy-and-Hold Bitcoin benchmark** and the **CIX100 Crypto Index**.\n    ",
+    "\n    **Step 7: Optimization (If Needed)**\n    - Grid-search the **z-score threshold** (e.g., 1.5 to 2.5) to maximize Sharpe Ratio.\n    - Test **alternative lookback windows** for \u03bc/\u03c3 (e.g., 3 months vs. 12 months).\n    - Evaluate **dynamic threshold** (rolling \u03bc/\u03c3) vs. **fixed threshold** (full-period \u03bc/\u03c3).\n    "
+  ],
+  "keywords": [
+    "pairs trading",
+    "statistical arbitrage",
+    "cointegration",
+    "Engle-Granger test",
+    "Distance Method",
+    "z-score",
+    "mean reversion",
+    "cryptocurrency",
+    "fixed threshold",
+    "dynamic threshold",
+    "trailing stop-loss",
+    "Sharpe Ratio",
+    "Calmar Ratio",
+    "ADF test",
+    "spread trading",
+    "dollar-neutral",
+    "rolling window",
+    "transaction costs",
+    "high-frequency trading",
+    "daily rebalancing"
+  ],
+  "asset_classes": [
+    "cryptocurrencies"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical OHLCV data (hourly/daily)",
+    "price normalization",
+    "cointegration test results (ADF p-values)",
+    "rolling mean/standard deviation of spreads",
+    "transaction cost estimates (fees, slippage)"
+  ],
+  "limitations": "\n    - **Cointegration instability:** Cryptocurrency pairs may decointegrate during high-volatility periods (e.g., 2022 bear market).\n    - **Liquidity risk:** Illiquid pairs may incur higher slippage, reducing profitability.\n    - **Transaction costs:** High-frequency trading (hourly) is penalized by fees, favoring daily rebalancing.\n    - **Survivorship bias:** Backtests may exclude delisted cryptocurrencies, overestimating returns.\n    - **Regime dependence:** Performance may vary across bull/bear markets; consider walk-forward optimization.\n  ",
+  "confidence_score": "92%"
+}

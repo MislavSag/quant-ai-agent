@@ -1,0 +1,48 @@
+{
+  "title": "Exploiting Non-Core Earnings for Quantitative Trading Strategies",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the market's slow assimilation of non-core earnings information, particularly those disclosed in financial statement footnotes or MD&A sections. The core idea is that non-core earnings (e.g., restructuring costs, pension adjustments, legal/regulatory events) are often underappreciated by investors, leading to predictable mispricing. The strategy involves:\n    1. **Decile-Based Long-Short Portfolio**: Ranking firms by their 'Total Adjustments' (difference between GAAP Net Income and Core Earnings) and constructing a long-short portfolio where:\n       - **Long**: Highest decile of firms with income-increasing non-core adjustments (understated Net Income).\n       - **Short**: Lowest decile of firms with income-decreasing non-core adjustments (overstated Net Income).\n    2. **Footnotes Focus**: Prioritizing adjustments disclosed in footnotes or MD&A sections, as these are less salient and more likely to be overlooked by analysts.\n    3. **Persistence Arbitrage**: Leveraging the higher persistence of Core Earnings (AR(1) = 0.59) compared to Net Income (AR(1) = 0.45) to forecast future performance.\n\n    Empirical evidence suggests this approach yields **8.2% annualized excess returns** (0.66% monthly) with significant predictive power for analyst forecast revisions and future stock returns. The strategy assumes that non-core items (e.g., restructuring, pension, legal events) are transitory and that their gradual assimilation into prices creates exploitable inefficiencies.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Source**: Obtain 10-K filings (SEC Edgar database or QuantConnect's fundamental data) for all U.S. public firms.\n    - **Fields Required**:\n      1. GAAP Net Income (from income statement).\n      2. Core Earnings (if not directly available, compute as Net Income minus Total Adjustments; see Step 2).\n      3. **Total Adjustments**: Sum of all non-core items disclosed in:\n         - Income statement (e.g., 'special items').\n         - Footnotes (e.g., restructuring charges, pension adjustments).\n         - MD&A section (e.g., legal/regulatory events).\n      4. Market capitalization (for value-weighting).\n      5. Stock returns and analyst forecast revisions (optional, for signal validation).\n    - **Frequency**: Quarterly (aligned with 10-K filings) or annually.\n    - **Lookback Period**: Use prior calendar year's Total Adjustments to avoid look-ahead bias.\n    ",
+    "\n    **Step 2: Compute Total Adjustments and Core Earnings**\n    - For each firm, calculate:\n      1. **Total Adjustments (TA)** = GAAP Net Income \u2212 Core Earnings.\n         - If Core Earnings is unavailable, approximate TA by summing all non-recurring items (e.g., restructuring, pension, legal costs) disclosed in footnotes/MD&A.\n         - *Example*: If Net Income = $100M and Core Earnings = $120M, then TA = \u2212$20M (income-decreasing adjustment).\n      2. **Core Earnings Persistence**: Compute AR(1) coefficient for Core Earnings (optional, for validation).\n         - Formula: Core Earnings(t) = \u03b1 + \u03b2 * Core Earnings(t\u22121) + \u03b5.\n         - Target \u03b2 \u2248 0.59 (historical average).\n    ",
+    "\n    **Step 3: Rank and Decile Formation**\n    - **Ranking Metric**: TA / Lagged Market Cap (scalability adjustment).\n      - *Rationale*: Normalizes adjustments by firm size to avoid bias toward large firms.\n    - **Decile Assignment**:\n      1. Sort all firms by the ranking metric (ascending).\n      2. Assign to deciles (D1 = lowest TA, D10 = highest TA).\n      3. **Long Portfolio**: Firms in D10 (highest income-increasing adjustments).\n      4. **Short Portfolio**: Firms in D1 (highest income-decreasing adjustments).\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Weighting**: Value-weight portfolios (by market cap) to mitigate small-cap noise.\n    - **Rebalancing**: Annually (or quarterly if data frequency allows).\n    - **Hedging**: Ensure dollar-neutrality (equal long/short exposure) to neutralize market risk.\n    - **Optional Refinements**:\n      1. **Footnotes Emphasis**: Overweight firms where TA originates primarily from footnotes/MD&A (less salient to investors).\n      2. **Category Filters**: Focus on specific adjustment categories (e.g., restructuring, pension) with historically higher predictive power.\n      3. **Analyst Revision Signal**: Validate trades with analyst forecast revisions (e.g., only trade if revisions align with TA signal).\n    ",
+    "\n    **Step 5: Trade Execution**\n    - **Entry**: Enter positions at the open of the first trading day after portfolio formation (e.g., January 1st for annual rebalancing).\n    - **Exit**: Hold for 1 year (or until next rebalance).\n    - **Slippage Control**:\n      - Use limit orders to avoid price impact.\n      - Stagger orders for large positions over 1\u20133 days.\n    - **Transaction Costs**: Assume 10 bps per trade (adjust based on backtest).\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Position Sizing**: Cap individual position weights at 5% of portfolio value.\n    - **Sector Neutrality**: Ensure long/short portfolios are sector-matched to avoid sector bets.\n    - **Leverage**: Target 1x gross exposure (dollar-neutral).\n    - **Stop-Loss**: None (strategy relies on mean reversion over 1-year horizon).\n    ",
+    "\n    **Step 7: Backtesting and Validation**\n    - **Performance Metrics**:\n      1. Monthly excess returns (vs. market benchmark).\n      2. Sharpe ratio (target > 1.0).\n      3. Maximum drawdown (< 20%).\n      4. t-statistics for abnormal returns (target > 2.0).\n    - **Robustness Checks**:\n      1. Subperiod analysis (pre/post-2008 financial crisis).\n      2. Exclude microcaps (market cap < $200M).\n      3. Test alternative TA definitions (e.g., footnotes-only).\n    - **Benchmark**: Compare to Fama-French 3-factor model alphas.\n    ",
+    "\n    **Step 8: Live Implementation (QuantConnect)**\n    - **Data Pipelines**:\n      1. Use `AddEquity` for price data.\n      2. Use `AddFundamental` for 10-K filings (or custom data import for TA).\n      3. Schedule annual rebalancing with `Schedule.On`.\n    - **Algorithm Logic**:\n      1. Precompute TA and deciles in `Initialize`.\n      2. Rebalance in `OnData` (annually).\n      3. Use `Portfolio.Target` for value-weighted positions.\n    - **Example Pseudocode**:\n      - Filter universe to firms with valid TA data.\n      - Rank by TA / Market Cap \u2192 assign deciles.\n      - Long D10, short D1 (equal dollar amounts).\n      - Hold for 1 year.\n    "
+  ],
+  "keywords": [
+    "non-core earnings",
+    "core earnings persistence",
+    "Total Adjustments",
+    "footnote disclosures",
+    "MD&A analysis",
+    "decile ranking",
+    "value-weighted portfolio",
+    "long-short strategy",
+    "analyst forecast revisions",
+    "earnings mispricing",
+    "10-K filings",
+    "transitory vs. persistent earnings",
+    "income statement adjustments",
+    "restructuring charges",
+    "pension adjustments",
+    "legal/regulatory events"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "10-K filings (SEC Edgar or fundamental data)",
+    "GAAP Net Income",
+    "Core Earnings (or components to compute it)",
+    "market capitalization",
+    "stock price/return data",
+    "analyst forecast revisions (optional)",
+    "footnote/MD&A text parsing (if automating TA extraction)"
+  ],
+  "limitations": "\n    1. **Data Availability**: Core Earnings and detailed footnote data may require manual extraction or paid datasets (e.g., New Constructs). QuantConnect's fundamental data may lack granular adjustment categories.\n    2. **Look-Ahead Bias Risk**: Ensure TA is computed using only prior-year data.\n    3. **Survivorship Bias**: Exclude delisted firms in backtests.\n    4. **Implementation Lag**: 10-K filings may not be immediately machine-readable; delays in processing could reduce alpha.\n    5. **Regime Dependence**: Strategy performance may vary with market conditions (e.g., lower efficacy in efficient markets).\n    6. **Transaction Costs**: High turnover (annual) may erode returns for small-cap stocks.\n    7. **Scalability**: Footnote parsing at scale requires NLP tools (e.g., spaCy for SEC filings).\n  ",
+  "confidence_score": "75%"
+}

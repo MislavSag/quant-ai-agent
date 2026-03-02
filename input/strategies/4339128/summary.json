@@ -1,0 +1,43 @@
+{
+  "title": "Short-Term Mean-Reversion Strategies Using Modified Technical Indicators in Global Equities",
+  "relevant": true,
+  "summary": "\n    This paper investigates the performance of **short-term mean-reversion strategies** in global equities using a wide array of modified technical indicators. The core idea is to exploit intraday or multi-day price deviations from their recent trading ranges, with a focus on **1-day, 3-day, and 5-day holding periods**. The study identifies three top-performing indicator families:\n\n    1. **Modified True Strength Index (MTSI)**: A volume-weighted or time-weighted adaptation of the True Strength Index (TSI), optimized for short-term mean reversion. It dominates performance rankings across all tested configurations.\n    2. **Modified Relative Strength Index (MRSI)**: A short-lookback RSI variant (2\u20135 days) that excels in 1-day holding period strategies.\n    3. **Volume-Weighted MRSI (VWMRSI)**: Incorporates trading volume into MRSI, performing best in 3-day and 5-day holding periods.\n\n    The strategy involves:\n    - **Normalizing indicator values** (e.g., scaling to 0\u2013100) to compare across assets.\n    - **Ranking assets** based on indicator extremes (e.g., bottom 10th percentile for long entries, top 10th for short entries).\n    - **Holding positions** for 1, 3, or 5 days, then rebalancing.\n    - **Equal-weighting** assets in a portfolio to avoid concentration risk.\n\n    Key findings:\n    - Indicators measuring **price position within the trading range** (e.g., MTSI, MRSI) outperform those based on **price changes** (e.g., standard RSI, TSI).\n    - Short-term mean reversion is more profitable with **shorter holding periods** (1\u20135 days).\n    - The strategies achieve **near-double-digit annualized returns** with a **Sharpe ratio of ~1.5** (2011\u20132014).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Asset Universe**: Select a diversified set of global equities (e.g., constituents of MSCI World Index or top 1000 liquid stocks).\n    - **Data Requirements**:\n      - **Intraday or daily OHLCV data** (open, high, low, close, volume) for all assets.\n      - **Timeframe**: Minimum 5 years of historical data for backtesting.\n      - **Frequency**: Daily (for 1/3/5-day holding periods) or intraday (if testing sub-daily strategies).\n    - **Preprocessing**:\n      - Calculate **log returns** for normalization: `log(Close_t / Close_{t-1})`.\n      - Handle missing data by forward-filling or dropping illiquid assets.\n    ",
+    "\n    **Step 2: Indicator Calculation**\n    Implement the **top 3 indicator families** as follows:\n\n    **A. Modified True Strength Index (MTSI)**\n    - **Formula**:\n      1. Compute **smoothing factors** for short-term (`M=2\u20135`) and long-term (`N=1\u20135`) periods:\n         - `Short_SMA = EMA(Close, M)`\n         - `Long_SMA = EMA(Close, N)`\n      2. Calculate **double-smoothed momentum**:\n         - `Momentum = EMA(Short_SMA - Long_SMA, 2)`\n      3. Normalize to **percentage of trading range**:\n         - `Trading_Range = Highest(High, N) - Lowest(Low, N)`\n         - `MTSI = (Close - Lowest(Low, N)) / Trading_Range * 100`\n      4. **Volume-Weighted Version (VWMRSI)**:\n         - Replace `Close` with **Volume-Weighted Average Price (VWAP)** over `N` days.\n    - **Parameters to Test**:\n      - `M = [2, 3, 4, 5]`, `N = [1, 2, 3, 4, 5]` (20 combinations).\n\n    **B. Modified Relative Strength Index (MRSI)**\n    - **Formula**:\n      1. Compute **price changes** over `M` days: `Delta = Close_t - Close_{t-M}`.\n      2. Calculate **average gains/losses** over `N` days (shorter than standard RSI):\n         - `Avg_Gain = SMA(Max(Delta, 0), N)`\n         - `Avg_Loss = SMA(Abs(Min(Delta, 0)), N)`\n      3. `MRSI = 100 - (100 / (1 + (Avg_Gain / Avg_Loss)))`\n    - **Parameters to Test**:\n      - `M = [2, 3, 4, 5]`, `N = [1, 2, 3, 4, 5]` (20 combinations).\n\n    **C. Volume-Weighted MRSI (VWMRSI)**\n    - Replace `Close` with **VWAP** in the MRSI formula.\n    - Add a **volume filter**: Only consider assets with `Volume_t > 20-day Avg Volume`.\n    - **Parameters**: Same as MRSI, plus `K=21` for volume smoothing.\n    ",
+    "\n    **Step 3: Signal Generation**\n    - **Normalization**: Scale all indicator values to **0\u2013100** (min-max normalization per asset).\n    - **Ranking**:\n      - For **long signals**: Rank assets by indicator value (ascending) and select the **bottom 10th percentile** (most oversold).\n      - For **short signals**: Rank assets by indicator value (descending) and select the **top 10th percentile** (most overbought).\n    - **Entry/Exit Rules**:\n      - **Entry**: Open positions at the **next market open** after the signal.\n      - **Exit**: Close positions after **1, 3, or 5 days** (test all three).\n      - **Portfolio Construction**: Equal-weight all selected assets (e.g., 1% per asset if 100 assets are selected).\n    ",
+    "\n    **Step 4: Risk Management**\n    - **Position Sizing**: Allocate equal capital to each asset in the portfolio.\n    - **Leverage**: Limit to **1x\u20132x** to avoid excessive risk.\n    - **Slippage/Commissions**: Assume **10 bps per trade** (adjust for backtest realism).\n    - **Volatility Scaling**: Optionally scale position sizes inversely to **20-day realized volatility**.\n    ",
+    "\n    **Step 5: Backtesting**\n    - **Time Period**: Test on **2010\u20132020** (in-sample: 2010\u20132014, out-of-sample: 2015\u20132020).\n    - **Metrics to Track**:\n      - Annualized returns, Sharpe ratio (risk-free rate = 0%).\n      - Max drawdown, win rate, profit factor.\n      - Performance by **holding period** (1/3/5 days) and **market regime** (bull/bear).\n    - **Benchmark**: Compare against a **buy-and-hold** strategy on the same asset universe.\n    ",
+    "\n    **Step 6: Optimization (Optional)**\n    - Use **grid search** to test all parameter combinations (e.g., `M`, `N`, holding periods).\n    - Apply **walk-forward optimization** to avoid overfitting:\n      - Train on 2010\u20132012, validate on 2013\u20132014, test on 2015\u20132020.\n    - Select the **top 5 parameter sets** by out-of-sample Sharpe ratio.\n    ",
+    "\n    **Step 7: Live Implementation (QuantConnect)**\n    - **Data**: Use QuantConnect\u2019s `AddEquity` for global stocks and `Resolution.Daily`.\n    - **Indicators**: Implement custom indicators using `PythonIndicator` or `CSharpIndicator`.\n    - **Execution**:\n      - Schedule rebalancing at **market open** (e.g., 9:30 AM ET).\n      - Use `MarketOrder` for simplicity (or `LimitOrder` with 1% slippage buffer).\n    - **Monitoring**: Track portfolio PnL and indicator efficacy monthly.\n    "
+  ],
+  "keywords": [
+    "mean reversion",
+    "short-term trading",
+    "modified RSI (MRSI)",
+    "modified TSI (MTSI)",
+    "volume-weighted indicators",
+    "normalized oscillators",
+    "1-day holding period",
+    "3-day holding period",
+    "5-day holding period",
+    "equal-weighted portfolio",
+    "global equities",
+    "quantile ranking",
+    "trading range normalization",
+    "Sharpe ratio optimization",
+    "walk-forward testing"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily OHLCV data (open, high, low, close, volume)",
+    "intraday data (optional, for sub-daily testing)",
+    "global equity universe (e.g., MSCI World constituents)",
+    "5+ years of historical data"
+  ],
+  "limitations": "\n    - **Assumes liquidity**: May underperform in illiquid or micro-cap stocks.\n    - **Transaction costs**: High turnover could erode profits in live trading.\n    - **Market regime dependency**: Mean reversion may fail during strong trends (e.g., 2020 COVID crash).\n    - **Survivorship bias**: Backtests exclude delisted stocks unless adjusted.\n    - **Parameter sensitivity**: Optimal `M`/`N` values may vary by region/sector.\n  ",
+  "confidence_score": "88%"
+}

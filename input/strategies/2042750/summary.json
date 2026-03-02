@@ -1,0 +1,49 @@
+{
+  "title": "Dual Momentum Strategy: Combining Relative and Absolute Momentum for Multi-Asset Portfolios",
+  "relevant": true,
+  "summary": "\n    The paper introduces a **dual momentum strategy** that integrates **relative strength momentum** (cross-sectional momentum) and **absolute momentum** (time-series momentum) to enhance risk-adjusted returns across multiple asset classes. The strategy operates in two stages:\n\n    1. **Relative Momentum Filter**: Select the top-performing asset within a predefined universe (e.g., U.S. vs. international equities, high-yield vs. credit bonds) based on past 12-month total returns.\n    2. **Absolute Momentum Filter**: Only allocate to the selected asset if its past 12-month return exceeds the risk-free rate (e.g., Treasury bills). If not, default to cash (or Treasury bills).\n\n    This approach aims to:\n    - Capture upside volatility during trending markets (via relative momentum).\n    - Avoid downside risk during market stress (via absolute momentum).\n    - Reduce drawdowns and left-tail risk compared to standalone momentum or buy-and-hold strategies.\n\n    The strategy is tested across **equities, credit risk (bonds), real estate (REITs), and economic stress assets (gold/Treasuries)**, showing consistent outperformance in Sharpe ratios, lower volatility, and reduced maximum drawdowns. Rebalancing occurs **monthly**, with an average of 1.2\u20131.6 switches per year per module.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define Asset Universe and Modules**\n    - Create 4\u20136 modules, each representing a distinct risk factor or asset class. Examples from the paper:\n      1. **Equities Module**: MSCI U.S. vs. MSCI EAFE (international developed markets).\n      2. **Credit Risk Module**: High-yield bonds vs. investment-grade credit bonds.\n      3. **Real Estate Module**: Equity REITs vs. mortgage REITs.\n      4. **Economic Stress Module**: Gold vs. long-term Treasury bonds.\n    - Ensure each module has **at least 2 assets** for relative momentum comparison.\n    - Use **total return indices** (price + dividends/coupons) for accurate performance measurement.\n    ",
+    "\n    **Step 2: Calculate Relative Momentum (Cross-Sectional)**\n    - For each module, compute the **12-month total return** (excluding the most recent month to avoid short-term reversals) for all assets.\n    - Rank assets within the module by their 12-month return.\n    - Select the **top-performing asset** in the module (e.g., if U.S. equities outperform EAFE, select U.S. equities).\n    ",
+    "\n    **Step 3: Apply Absolute Momentum Filter (Time-Series)**\n    - For the selected asset from Step 2, calculate its **12-month total return** (same lookback period).\n    - Compare this return to the **risk-free rate** (e.g., 3-month Treasury bill return over the same period).\n    - **Allocation Rule**:\n      - If the asset\u2019s 12-month return > risk-free rate: **Invest 100% in the asset**.\n      - If the asset\u2019s 12-month return \u2264 risk-free rate: **Invest 100% in cash (or Treasury bills)**.\n    ",
+    "\n    **Step 4: Portfolio Construction and Rebalancing**\n    - Allocate capital **equally across all modules** (e.g., 25% to each of 4 modules).\n    - Within each module, follow the dual momentum rules (Steps 2\u20133) to determine the asset (or cash) allocation.\n    - **Rebalance monthly**: Recalculate relative/absolute momentum and adjust positions at the end of each month.\n    - **Transaction Costs**: Assume minimal slippage (the paper notes low turnover, ~1.2\u20131.6 switches/year per module).\n    ",
+    "\n    **Step 5: Risk Management and Diversification**\n    - **Diversification Benefit**: The strategy\u2019s low cross-module correlation (e.g., equities and gold often trend oppositely) reduces portfolio volatility.\n    - **Drawdown Control**: Absolute momentum acts as a 'safe haven' during market stress, switching to cash when assets underperform.\n    - **Leverage Constraint**: The paper does not use leverage; all allocations are long-only.\n    ",
+    "\n    **Step 6: Backtesting and Performance Evaluation**\n    - **Data Requirements**: Monthly total return data for all assets and Treasury bills (1974\u20132012 in the paper).\n    - **Metrics to Track**:\n      - Annualized return, volatility, Sharpe ratio.\n      - Maximum drawdown, left-tail risk (e.g., 5% worst monthly returns).\n      - Turnover and number of switches per year.\n    - **Benchmark Comparisons**:\n      - Buy-and-hold each asset class.\n      - Relative momentum-only (no absolute filter).\n      - Absolute momentum-only (no cross-sectional ranking).\n    "
+  ],
+  "keywords": [
+    "dual momentum",
+    "relative momentum",
+    "absolute momentum",
+    "time-series momentum",
+    "cross-sectional momentum",
+    "multi-asset",
+    "risk parity",
+    "drawdown control",
+    "Sharpe ratio",
+    "monthly rebalancing",
+    "safe haven",
+    "Treasury bills",
+    "equities",
+    "REITs",
+    "credit bonds",
+    "gold",
+    "economic stress",
+    "regime persistence",
+    "volatility targeting"
+  ],
+  "asset_classes": [
+    "equities",
+    "fixed income (bonds)",
+    "real estate (REITs)",
+    "commodities (gold)",
+    "cash (Treasury bills)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly total return data for all assets (price + dividends/coupons)",
+    "monthly risk-free rate (3-month Treasury bill returns)",
+    "asset class indices (e.g., MSCI U.S., MSCI EAFE, Bloomberg Barclays bond indices, FTSE NAREIT, LBMA Gold Price)"
+  ],
+  "limitations": "\n    - **Lookback Period Sensitivity**: The 12-month formation period may not be optimal for all asset classes (e.g., commodities may require shorter lookbacks).\n    - **Risk-Free Rate Proxy**: The strategy assumes Treasury bills are always available as a safe haven; in low/negative rate environments, alternatives (e.g., short-term bonds) may be needed.\n    - **Survivorship Bias**: The paper uses indices, which may not account for delisted assets or defunct funds.\n    - **Transaction Costs**: While turnover is low, frequent switches in some modules (e.g., gold vs. Treasuries) could incur costs not fully captured in the paper.\n    - **Module Selection**: Performance depends on the chosen modules; poorly diversified modules may not reduce drawdowns effectively.\n    - **Leverage Restriction**: The long-only constraint limits the strategy\u2019s ability to profit from downward trends.\n  ",
+  "confidence_score": "92%"
+}

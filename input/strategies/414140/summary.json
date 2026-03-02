@@ -1,0 +1,48 @@
+{
+  "title": "Trading Strategy Based on Earnings Quality (EQ) Metrics and Cost of Capital Differentials",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the empirical finding that firms with **high earnings quality (EQ)**\u2014measured by low abnormal accruals or high EQ metrics\u2014have **lower costs of capital** (both debt and equity) compared to firms with poor earnings quality. The paper demonstrates that:\n    1. **Cost of Debt**: Firms in the worst EQ quintile (Q5) have debt ratings 1.7\u20134 notches lower (e.g., BBB- vs. A) and pay **80\u2013160 bps higher** in realized debt costs than firms in the best EQ quintile (Q1).\n    2. **Cost of Equity**: Firms in Q5 have **150\u2013300 bps higher** equity betas and lower price-to-earnings multiples than Q1 firms, implying higher expected returns for low-EQ stocks.\n    3. **Market Reaction**: Low-EQ firms exhibit weaker earnings response coefficients (ERCs), suggesting slower price adjustment to earnings news.\n\n    The strategy involves:\n    - **Long**: Stocks/bonds of firms with **high EQ** (Q1\u2013Q2, low abnormal accruals).\n    - **Short**: Stocks/bonds of firms with **low EQ** (Q4\u2013Q5, high abnormal accruals).\n    - **Rebalancing**: Monthly, based on updated EQ metrics (e.g., modified Jones model or Dechow-Dichev residuals).\n    - **Rationale**: High-EQ firms are underpriced relative to their lower risk, while low-EQ firms compensate for higher risk with higher expected returns but may be overpriced due to investor overreaction to accruals (as documented in Sloan 1996 and related literature).\n\n    The strategy can be implemented as:\n    - A **cross-sectional equity long-short portfolio** (buying high-EQ, selling low-EQ stocks).\n    - A **corporate bond relative-value strategy** (buying high-EQ bonds, selling low-EQ bonds).\n    - A **multi-factor enhancement** to Fama-French models, adding EQ as a priced risk factor.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **quarterly/annual financial statements** (balance sheet, income statement, cash flow statement) for a broad universe of stocks (e.g., NYSE/AMEX/NASDAQ).\n    - Required fields: Total Accruals (TA), Net Operating Assets (NOA), Cash Flow from Operations (CFO), Revenue (REV), Property Plant & Equipment (PPE), and lagged total assets.\n    - Source: Compustat (via QuantConnect\u2019s USFundamentals) or SEC filings (10-Q/10-K).\n    - Time period: Minimum 10 years of data to estimate EQ metrics reliably.\n    ",
+    "\n    **Step 2: Calculate Earnings Quality (EQ) Metrics**\n    Compute **8 EQ metrics** for each firm-year using two models:\n    - **Modified Jones Model (EQ1\u2013EQ4)**:\n      1. Estimate firm-specific coefficients by regressing **Total Accruals/lag(Assets)** on:\n         - 1/lag(Assets) (scaling factor)\n         - \u0394Revenue/lag(Assets) \u2013 \u0394Rec/lag(Assets) (adjust for credit sales)\n         - PPE/lag(Assets)\n      2. Predicted accruals = \u03b1 + \u03b2\u2081(1/lag(Assets)) + \u03b2\u2082(\u0394Rev \u2013 \u0394Rec) + \u03b2\u2083(PPE).\n      3. **Abnormal Accruals (AAC)** = Actual Accruals \u2013 Predicted Accruals.\n      4. EQ1 = Std. dev. of AAC over past 5 years (volatility of abnormal accruals).\n      5. EQ2 = |AAC| / lag(Assets) (unsigned abnormal accruals).\n      6. EQ3 = Correlation between AAC and CFO (lower = worse EQ).\n      7. EQ4 = R\u00b2 from regressing AAC on past, current, and future CFO (lower = worse EQ).\n    - **Dechow-Dichev Model (EQ5\u2013EQ7)**:\n      1. Estimate industry-year coefficients by regressing **CFO_t+1** on:\n         - CFO_t / lag(Assets)\n         - AAC_t / lag(Assets)\n         - CFO_t-1 / lag(Assets)\n      2. EQ5 = Std. dev. of residuals (lower mapping of accruals to future cash flows = worse EQ).\n      3. EQ6 = |Residuals| / lag(Assets).\n      4. EQ7 = R\u00b2 from the above regression (lower = worse EQ).\n    - **EQ8**: First principal component of EQ1\u2013EQ7 (common factor).\n    ",
+    "\n    **Step 3: Rank Firms by Earnings Quality**\n    - For each quarter, rank all firms into **quintiles (Q1\u2013Q5)** based on EQ8 (or individual EQ metrics).\n    - **Q1**: Highest EQ (lowest abnormal accruals, best earnings quality).\n    - **Q5**: Lowest EQ (highest abnormal accruals, worst earnings quality).\n    - Exclude financial firms (SIC 6000\u20136999) and firms with missing data.\n    ",
+    "\n    **Step 4: Construct Long-Short Portfolios**\n    - **Equity Strategy**:\n      1. **Long Portfolio**: Buy equal-weighted or market-cap-weighted stocks in Q1 (high EQ).\n      2. **Short Portfolio**: Sell stocks in Q5 (low EQ).\n      3. **Hedge Ratio**: Dollar-neutral (e.g., 100% long, 100% short).\n    - **Bond Strategy** (if bond data is available):\n      1. **Long**: Investment-grade bonds from Q1 firms.\n      2. **Short**: High-yield bonds from Q5 firms (or use CDS spreads as a proxy).\n    - **Alternative**: Use EQ as a factor in a multi-factor model (e.g., add EQ8 to Fama-French 3/5 factors).\n    ",
+    "\n    **Step 5: Rebalance and Execute Trades**\n    - **Frequency**: Rebalance **monthly** (on the first trading day of each month) using the most recent EQ signals.\n    - **Transaction Costs**: Assume 10 bps slippage per trade (adjust based on backtest).\n    - **Leverage**: 1x (no margin) or 1.5x if using portfolio margin.\n    - **Holdings**: Hold positions until the next rebalance date.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Neutralize Exposures**: Ensure the portfolio is:\n      - **Market-neutral** (beta \u2248 0 vs. SP500).\n      - **Size-neutral** (match long/short market caps).\n      - **Sector-neutral** (equal sector weights in long/short legs).\n    - **Stop-Loss**: None (strategy is mean-reverting; losses may reverse).\n    - **Max Position Size**: \u22645% per stock to avoid concentration risk.\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - Calculate **monthly excess returns** (portfolio return \u2013 risk-free rate).\n    - Regress returns on:\n      - Market (Mkt-RF)\n      - Size (SMB)\n      - Value (HML)\n      - EQ Factor (Q5\u2013Q1 returns)\n    - Test for significance of EQ factor loadings (t-stat > 2.0).\n    ",
+    "\n    **Step 8: Backtest and Validate**\n    - **Sample Period**: 1990\u20132020 (in-sample: 1990\u20132010; out-of-sample: 2011\u20132020).\n    - **Benchmarks**:\n      - Equity: SP500 or Fama-French 3-factor alpha.\n      - Bonds: Bloomberg Barclays Aggregate Bond Index.\n    - **Metrics**:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Information ratio (if using EQ as a factor).\n      - Turnover and capacity analysis (e.g., top 1000 stocks by market cap).\n    "
+  ],
+  "keywords": [
+    "earnings quality",
+    "abnormal accruals",
+    "Jones model",
+    "Dechow-Dichev model",
+    "cost of capital",
+    "equity beta",
+    "debt ratings",
+    "long-short",
+    "factor investing",
+    "earnings response coefficient (ERC)",
+    "value relevance",
+    "accrual anomaly",
+    "multi-factor model",
+    "principal component analysis",
+    "cross-sectional strategy"
+  ],
+  "asset_classes": [
+    "equities",
+    "corporate bonds",
+    "credit default swaps (CDS)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "quarterly/annual financial statements (Compustat or SEC filings)",
+    "stock price data (daily closes for rebalancing)",
+    "bond price/yield data (optional, for bond strategy)",
+    "risk-free rate (e.g., 10-year Treasury yield)",
+    "Fama-French factors (for performance attribution)",
+    "corporate bond ratings (e.g., S&P or Moody\u2019s, if implementing bond strategy)"
+  ],
+  "limitations": "\n    - **Data Availability**: EQ metrics require 10+ years of financials; may exclude small or young firms.\n    - **Survivorship Bias**: Delisted firms may have worse EQ, biasing results.\n    - **Transaction Costs**: High turnover (monthly rebalance) may erode profits in illiquid stocks.\n    - **Model Risk**: EQ metrics rely on linear regressions (Jones/Dechow-Dichev); outliers or structural breaks (e.g., accounting changes) may distort signals.\n    - **Macro Sensitivity**: EQ factor may correlate with credit cycles (e.g., low-EQ firms underperform in recessions).\n    - **Short-Selling Constraints**: Hard-to-borrow stocks (e.g., small-cap Q5 firms) may limit short leg implementation.\n    - **Look-Ahead Bias**: Must ensure EQ metrics use only lagged data (e.g., no future CFO in Dechow-Dichev).\n  ",
+  "confidence_score": "85%"
+}

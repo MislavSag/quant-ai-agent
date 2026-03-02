@@ -1,0 +1,46 @@
+{
+  "title": "Cross-Sectional Equity Return Predictability Using Moving Average Distance (MAD)",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the predictive power of the **Moving Average Distance (MAD)**, defined as the ratio of a stock's 21-day moving average (short-term MA) to its 200-day moving average (long-term MA). The core idea is that stocks with extreme deviations between short- and long-term MAs (i.e., high or low MAD values) exhibit predictable return patterns due to investor underreaction (anchoring bias).\n\n    The strategy involves:\n    1. **Signal Construction**: Calculate the **MRAT** (Moving Average Ratio) as the 21-day MA divided by the 200-day MA for each stock. Then, compute **MAD** as a binary variable:\n       - MAD = +1 if MRAT > 1 + \u03c3 (top 10% of stocks, 'overreacted' short-term MA),\n       - MAD = -1 if MRAT < 1 - \u03c3 (bottom 10% of stocks, 'underreacted' short-term MA),\n       - MAD = 0 otherwise.\n       Here, \u03c3 is the cross-sectional standard deviation of MRAT, updated monthly.\n    2. **Portfolio Formation**: Go long stocks with MAD = +1 (high MAD) and short stocks with MAD = -1 (low MAD), with optional value-weighting by market capitalization.\n    3. **Rebalancing**: Monthly rebalancing, with holding periods tested from 1 to 12 months. The long-side (high MAD) generates stronger alphas (~9% annualized) than the short-side.\n    4. **Robustness**: The strategy remains profitable after controlling for momentum, 52-week highs, profitability, and other factors. It also survives transaction costs, especially for longer horizons (e.g., 12-month holding periods).\n\n    The economic intuition is that when the short-term MA diverges significantly from the long-term MA, investors anchor to the long-term trend and underreact, creating a predictable reversal or continuation pattern. The strategy subsumes traditional momentum (UMD) and is particularly effective for stocks with **sudden** (rather than gradual) MAD deviations.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain daily **price data** (adjusted close) and **market capitalization data** for a universe of stocks (e.g., NYSE/AMEX/NASDAQ).\n    - Ensure the dataset covers at least 200 days of history to compute the long-term MA.\n    - Filter for liquidity (e.g., exclude stocks with price < $5 or low volume).\n    ",
+    "\n    **Step 2: Compute Moving Averages**\n    - For each stock and each day, calculate:\n      - **21-day MA**: Simple moving average of the past 21 daily closing prices.\n      - **200-day MA**: Simple moving average of the past 200 daily closing prices.\n    - Handle missing data: Skip stocks with <200 days of history or gaps in pricing.\n    ",
+    "\n    **Step 3: Calculate MRAT and MAD**\n    - Compute **MRAT** as: MRAT = (21-day MA) / (200-day MA).\n    - At the end of each month (e.g., last trading day), compute the cross-sectional standard deviation (\u03c3) of MRAT across all stocks.\n    - Assign **MAD** values:\n      - MAD = +1 if MRAT > 1 + \u03c3 (top decile),\n      - MAD = -1 if MRAT < 1 - \u03c3 (bottom decile),\n      - MAD = 0 otherwise.\n    ",
+    "\n    **Step 4: Portfolio Formation**\n    - **Long Portfolio**: Select all stocks with MAD = +1. Optionally, rank these stocks by MRAT and take the top 10% for concentration.\n    - **Short Portfolio**: Select all stocks with MAD = -1. Similarly, rank by MRAT and take the bottom 10%.\n    - **Weighting**: Value-weight stocks in each portfolio by market capitalization (or equal-weight for simplicity).\n    - **Hedge Portfolio**: Go long the long portfolio and short the short portfolio, dollar-neutral (equal capital allocation to long/short legs).\n    ",
+    "\n    **Step 5: Rebalancing and Holding Periods**\n    - Rebalance the portfolio **monthly** (e.g., on the last trading day of the month).\n    - Test holding periods of **1, 3, 6, or 12 months**. The paper suggests longer horizons (e.g., 12 months) are more robust to transaction costs.\n    - For intraday implementation, use the **next day's open** to execute trades after signals are generated.\n    ",
+    "\n    **Step 6: Transaction Costs and Slippage**\n    - Estimate bid-ask spreads or use a fixed cost model (e.g., 50 bps round-trip).\n    - For the long-only version, ensure break-even costs are below ~145 bps (for 1-month horizon) or ~1453 bps (for 12-month horizon).\n    - Skip stocks with high illiquidity (e.g., average daily volume < 100K shares).\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Volatility Scaling**: Adjust position sizes inversely to the portfolio's recent volatility (e.g., 20-day rolling std dev of returns).\n    - **Sector Neutrality**: Ensure the long/short portfolios are sector-neutral to avoid unintended bets.\n    - **Max Drawdown Limits**: Set a stop-loss at -10% for individual positions or -20% for the portfolio.\n    ",
+    "\n    **Step 8: Performance Attribution**\n    - Compute **alphas** by regressing portfolio returns on Fama-French factors (MKT, SMB, HML, UMD) and additional controls (e.g., 52-week high, profitability).\n    - Compare performance to benchmarks (e.g., CRSP value-weighted index).\n    - Test sub-periods (e.g., pre/post-2008 crisis) to check robustness.\n    ",
+    "\n    **Step 9: Enhancements (Optional)**\n    - **Sudden vs. Gradual MAD**: Classify stocks based on the speed of MAD deviation (e.g., sudden = MRAT change > 2\u03c3 in 1 month). Prioritize stocks with sudden deviations (higher alphas).\n    - **Combine with Momentum**: Use MAD as a filter for momentum strategies (e.g., only take momentum trades where MAD confirms the signal).\n    - **International Markets**: Apply the strategy to non-U.S. equities (requires local MA parameters).\n    ",
+    "\n    **Step 10: Backtesting**\n    - Implement a walk-forward backtest with a 5-year rolling window for parameter estimation (e.g., \u03c3 recalculated every 5 years).\n    - Report metrics: Annualized returns, Sharpe ratio, max drawdown, alpha, and break-even transaction costs.\n    "
+  ],
+  "keywords": [
+    "Moving Average Distance (MAD)",
+    "MRAT (Moving Average Ratio)",
+    "cross-sectional predictability",
+    "anchoring bias",
+    "momentum subsumption",
+    "value-weighted portfolio",
+    "long-short equity",
+    "monthly rebalancing",
+    "transaction costs",
+    "52-week high",
+    "Fama-French factors",
+    "sudden vs. gradual deviations",
+    "underreaction",
+    "decile ranking"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily adjusted price data (200+ days history)",
+    "market capitalization data",
+    "volume data (for liquidity filtering)",
+    "sector classification (optional, for neutrality)",
+    "Fama-French factor returns (for alpha calculation)"
+  ],
+  "limitations": "\n    - **Lookahead Bias Risk**: \u03c3 (cross-sectional std dev of MRAT) must be computed using only past data. Avoid using future observations.\n    - **Survivorship Bias**: Ensure the dataset includes delisted stocks to avoid overestimating returns.\n    - **Parameter Sensitivity**: The choice of 21/200 days for MAs is arbitrary; other windows (e.g., 10/50 or 50/200) may yield different results.\n    - **Short-Selling Constraints**: The short leg may underperform in bull markets or face borrowing costs.\n    - **Market Impact**: Large positions in small-cap stocks could incur higher slippage.\n    - **Regime Dependence**: Performance may vary in low-volatility or high-volatility regimes.\n  ",
+  "confidence_score": "92%"
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Early-Crisis Detection and Regime-Based Trading Using Gradient-Boosted Trees (GBDT)",
+  "relevant": true,
+  "summary": "\n    This strategy leverages a **Gradient-Boosted Trees (GBDT) model** to predict market crises (defined as returns below the 5th percentile of historical distributions) using a rich set of >150 features spanning technical, fundamental, macroeconomic, and cross-asset indicators. The model outputs a **crisis probability**, which is used to generate binary trading signals:\n    - **Normal regime (low crisis probability)**: Maintain long equity exposure.\n    - **Crisis regime (high crisis probability)**: Reduce or exit equity positions (or go short) to avoid drawdowns.\n    The strategy is validated empirically, showing predictive power for major crises (e.g., COVID-19). It can be extended to futures, ETFs, or multi-asset portfolios. A simple rule-based implementation triggers deleveraging when the smoothed crisis probability exceeds a threshold (e.g., 40%).\n\n    Key innovations:\n    1. **Horizon-specific ensembles**: Separate GBDT models for 15-, 20-, and 25-day horizons, weighted by historical Sharpe ratios.\n    2. **Feature selection**: Sequential selection to mitigate class imbalance and improve robustness.\n    3. **Interpretability**: Explicit decision rules from GBDT enable direct translation into trading logic.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    Gather historical data for the following feature categories (daily frequency recommended):\n    - **Technical Indicators**:\n      - Moving averages (50-day, 200-day), Bollinger Bands, RSI (14-day), MACD, put/call ratios, market breadth (advance/decline line).\n      - Cross-asset technicals: Excess returns, volatilities, and Sharpe ratios for equities, energy (e.g., WTI), metals (gold), FX (DXY), and bonds.\n    - **Fundamental Metrics**:\n      - Earnings surprises, forward P/E, P/S ratios (1-month, 6-month, 1-year changes).\n      - Dividend yield, buyback yields, analyst revision ratios.\n    - **Macroeconomic Indicators**:\n      - Citigroup Economic Surprise Index, PMIs, unemployment claims, retail sales.\n      - Inflation expectations (breakeven rates), industrial production.\n    - **Yield and Volatility**:\n      - 10-year/2-year Treasury spread, LIBOR changes, VIX term structure (spot vs. 1-month forward).\n      - Implied volatilities for equity indices (e.g., VIX, VXN, VXEEM).\n    - **Cross-Asset Signals**:\n      - Correlation breakdowns (e.g., equities vs. bonds), commodity carry trades, FX volatility indices.\n    - **Target Variable**:\n      - Binary label: 1 if future return (15/20/25-day) \u2264 5th percentile (crisis), else 0.\n      - Use rolling historical percentiles to define crises dynamically.\n    ",
+    "\n    **Step 2: Feature Engineering**\n    - **Normalization**: Standardize all features to zero mean and unit variance using a rolling 252-day window (1 year).\n    - **Lagged Features**: Include lagged values (e.g., 1-day, 5-day) for momentum effects.\n    - **Interaction Terms**: Create multiplicative interactions between key features (e.g., VIX * P/E ratio).\n    - **Regime Filters**: Add binary flags for known crisis periods (e.g., 2008, 2020) to help the model learn structural breaks.\n    - **Missing Data Handling**: Forward-fill missing values for fundamental/macro data; drop features with >10% missingness.\n    ",
+    "\n    **Step 3: Model Training (GBDT)**\n    - **Algorithm**: Use `XGBoost` or `LightGBM` with the following hyperparameters (tune via cross-validation):\n      - `max_depth`: 6\u20138 (to avoid overfitting).\n      - `learning_rate`: 0.01\u20130.1.\n      - `n_estimators`: 500\u20131000.\n      - `subsample`: 0.8 (stochastic gradient boosting).\n      - `colsample_bytree`: 0.8.\n      - `scale_pos_weight`: Adjust for class imbalance (e.g., 10:1 if crises are rare).\n    - **Training Window**: Roll a 10-year lookback window (e.g., 2010\u20132020) and walk forward daily.\n    - **Validation**: Use a 3-year holdout set (e.g., 2020\u20132023) to test out-of-sample performance.\n    - **Horizon-Specific Models**: Train separate models for 15-, 20-, and 25-day horizons.\n    ",
+    "\n    **Step 4: Feature Selection**\n    - **Sequential Forward Selection**:\n      1. Start with the single most predictive feature (highest AUC or F1-score).\n      2. Iteratively add features that maximize validation performance.\n      3. Stop when adding more features fails to improve AUC by >0.01.\n    - **Target Feature Count**: Aim for 20\u201330 features to balance predictive power and overfitting.\n    - **Stability Check**: Ensure selected features are consistent across rolling windows.\n    ",
+    "\n    **Step 5: Ensemble Construction**\n    - **Weighting Scheme**: Assign weights to each horizon-specific model (15/20/25-day) based on their trailing 2-year Sharpe ratios.\n      - Example: If the 20-day model has the highest Sharpe, assign it 50% weight, and split the remaining 50% between 15-day and 25-day.\n    - **Composite Crisis Probability**:\n      - Calculate the weighted average of probabilities from all three models:\n        `P_composite = w15 * P_15 + w20 * P_20 + w25 * P_25`.\n      - Smooth the composite probability with a 5-day rolling mean to reduce noise.\n    ",
+    "\n    **Step 6: Signal Generation**\n    - **Binary Crisis Signal**:\n      - If `P_composite_smoothed > threshold` (e.g., 40%), classify as 'crisis regime'.\n      - Else, classify as 'normal regime'.\n    - **Threshold Optimization**:\n      - Backtest thresholds from 20% to 60% in 5% increments.\n      - Select the threshold that maximizes the strategy\u2019s Sharpe ratio or Sortino ratio on validation data.\n    ",
+    "\n    **Step 7: Trading Rules**\n    - **Asset Selection**: Apply to liquid equity indices (e.g., SPY for S&P 500) or futures (e.g., /ES).\n    - **Normal Regime (P \u2264 threshold)**:\n      - Hold 100% long exposure to the asset (e.g., SPY).\n    - **Crisis Regime (P > threshold)**:\n      - Reduce exposure to 0% (cash) or -100% (short) if using leverage.\n      - Alternative: Shift to defensive assets (e.g., long TLT for Treasuries or GLD for gold).\n    - **Rebalancing Frequency**: Daily (end-of-day) to align with model updates.\n    - **Transaction Costs**: Assume 5 bps per trade (adjust for futures slippage if needed).\n    ",
+    "\n    **Step 8: Risk Management**\n    - **Position Sizing**: Scale exposure linearly with the inverse of crisis probability (e.g., if P=50%, reduce position size by 50%).\n    - **Stop-Loss**: If the asset drops >5% from entry in normal regime, exit and wait for the next signal.\n    - **Drawdown Limits**: Cap maximum portfolio drawdown at 10% (exit all positions if breached).\n    - **Volatility Scaling**: Reduce position sizes if realized volatility (20-day std) exceeds the 90th percentile.\n    ",
+    "\n    **Step 9: Backtesting**\n    - **Framework**: Use QuantConnect\u2019s backtesting engine.\n    - **Benchmark**: Compare against buy-and-hold (SPY) and a 60/40 portfolio.\n    - **Metrics**: Track Sharpe ratio, max drawdown, win rate, and crisis avoidance (e.g., % of time out of market during top 10 drawdown days).\n    - **Robustness Checks**:\n      - Test on alternative assets (QQQ, EFA, GC=Gold futures).\n      - Vary lookback windows for feature calculations (e.g., 60-day vs. 252-day).\n    ",
+    "\n    **Step 10: Live Deployment**\n    - **Data Pipeline**: Automate feature updates using QuantConnect\u2019s data APIs (e.g., `AddEquity`, `AddFuture`, `AddData<T>` for custom datasets).\n    - **Model Retraining**: Retrain the GBDT model weekly to incorporate new data.\n    - **Signal Monitoring**: Log crisis probabilities and regime classifications for audit trails.\n    - **Execution**: Use `MarketOnCloseOrder` to minimize slippage for ETFs; for futures, use `LimitOrder` with 1-tick slippage buffer.\n    "
+  ],
+  "keywords": [
+    "gradient-boosted trees (GBDT)",
+    "crisis prediction",
+    "regime switching",
+    "binary classification",
+    "feature selection",
+    "ensemble models",
+    "market timing",
+    "early-warning system",
+    "volatility targeting",
+    "cross-asset signals",
+    "macro-fundamental integration",
+    "sequential forward selection",
+    "Sharpe ratio weighting",
+    "rolling window backtesting",
+    "drawdown control"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "cross-asset"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "price data (daily OHLCV)",
+    "volume data",
+    "technical indicators (RSI, MACD, moving averages)",
+    "fundamental data (P/E, EPS, dividends)",
+    "macro indicators (VIX, Treasury yields, economic surprises)",
+    "cross-asset data (commodities, FX, bonds)",
+    "binary crisis labels (derived from historical returns)"
+  ],
+  "limitations": "\n    - **Feature Availability**: Some macro/fundamental data (e.g., Citigroup Economic Surprise Index) may require paid subscriptions (e.g., Bloomberg, FactSet) or manual collection.\n    - **Lookahead Bias Risk**: Ensure all features are calculated using only past data (e.g., rolling percentiles must exclude future returns).\n    - **Model Decay**: GBDT performance may degrade during structural breaks (e.g., post-2008 vs. pre-2008 regimes). Requires continuous monitoring.\n    - **Threshold Sensitivity**: The choice of crisis probability threshold (e.g., 40%) significantly impacts performance; optimization on limited data may lead to overfitting.\n    - **Transaction Costs**: Frequent regime switches could erode returns if not accounted for in backtests.\n    - **Short-Selling Constraints**: Crisis regime signals may require shorting, which can be costly or restricted in some accounts.\n  ",
+  "confidence_score": "75%"
+}

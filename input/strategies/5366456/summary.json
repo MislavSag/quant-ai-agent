@@ -1,0 +1,47 @@
+{
+  "title": "S&P 500 Annual Reversion to the Mean (SARM) Model: A Contrarian Investment Strategy",
+  "relevant": true,
+  "summary": "\n    The SARM model is a **contrarian mean-reversion strategy** that systematically purchases the worst-performing S&P 500 stocks from the prior year, with position sizes weighted by the magnitude of their negative returns. The core premise is that high-quality large-cap stocks (S&P 500 constituents) experiencing temporary setbacks due to behavioral overreactions (e.g., investor pessimism) will revert to their mean performance over a 12-month holding period.\n\n    **Key Mechanisms:**\n    1. **Annual Rebalancing:** The portfolio is reconstructed once per year (first trading day of January) using the prior calendar year\u2019s return data.\n    2. **Contrarian Selection:** The strategy targets the worst-performing stocks (e.g., bottom decile or quintile) from the S&P 500, excluding stocks with fundamental red flags (e.g., bankruptcy risk).\n    3. **Proportional Weighting:** Allocations are scaled by the magnitude of each stock\u2019s negative return (e.g., a stock that fell 50% gets twice the weight of one that fell 25%).\n    4. **Quality Filter:** Focuses on companies with durable competitive advantages, diversified revenue, and strong balance sheets to ensure resilience during recovery.\n    5. **Behavioral Edge:** Exploits institutional constraints (e.g., career risk for fund managers) and cognitive biases (e.g., loss aversion) that prevent efficient arbitrage of undervalued stocks.\n\n    **Empirical Performance:**\n    - **Average Annual Return:** 26.93% (vs. 9.36% for S&P 500 benchmark, 2000\u20132024).\n    - **Risk-Adjusted Metrics:** Sharpe ratio of 0.89 (vs. 0.4) and Sortino ratio of 1.8 (vs. 0.63).\n    - **Drawdown:** Max drawdown of 40.6% (vs. 37.0% for benchmark), suggesting slightly higher volatility but superior risk-adjusted returns.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily and yearly total return data** (price + dividends) for all S&P 500 constituents from 2000 to present.\n    - Use **QuantConnect\u2019s US Equity dataset** (e.g., `AddEquity` for S&P 500 stocks) and historical constituent lists to avoid survivorship bias.\n    - Ensure data includes **delisting returns** (e.g., merge with CRSP or use QuantConnect\u2019s `DelistingType` to adjust for survivorship).\n    - Filter for stocks with **minimum liquidity** (e.g., average daily volume > $5M) to avoid illiquid names.\n    ",
+    "\n    **Step 2: Annual Universe Selection (Rebalance Date: First Trading Day of January)**\n    - **Lookback Period:** Calculate the **total return** for each S&P 500 stock over the prior calendar year (January\u2013December).\n    - **Rank Stocks:** Sort stocks by their prior-year return in ascending order (worst performers first).\n    - **Select Bottom Decile/Quintile:** Choose the bottom 10% or 20% of stocks (e.g., 50\u2013100 names) with the most negative returns.\n    - **Quality Filters:** Exclude stocks with:\n      - Negative trailing 12-month earnings.\n      - Debt-to-equity ratio > 2 (or other leverage thresholds).\n      - Market cap < $2B (to avoid small-cap noise).\n      - Bankruptcy risk (e.g., Altman Z-score < 1.8).\n    ",
+    "\n    **Step 3: Position Sizing by Magnitude of Underperformance**\n    - For each selected stock, calculate its **negative return magnitude** (e.g., if a stock returned -40%, its magnitude is 40%).\n    - Normalize magnitudes so the sum of all weights equals 100%:\n      - Let `R_i` = absolute value of Stock i\u2019s prior-year return (e.g., 40% for a -40% return).\n      - Weight of Stock i = `R_i / (Sum of R_i for all selected stocks)`.\n    - Example: If Stock A fell 50% and Stock B fell 25%, their weights are 2/3 and 1/3, respectively.\n    - **Minimum/Maximum Weight:** Cap individual weights at 5% to avoid concentration risk.\n    ",
+    "\n    **Step 4: Portfolio Construction and Execution**\n    - **Trade Execution:** On the rebalance date (first trading day of January), place market orders to buy the selected stocks in their calculated weights.\n    - **Cash Handling:** If any stocks are delisted or unavailable, redistribute their weights proportionally to remaining stocks.\n    - **Slippage Control:** Use limit orders with a 1% buffer around the opening price to mitigate market impact.\n    ",
+    "\n    **Step 5: Holding Period and Exit Rules**\n    - Hold the portfolio **unchanged for 12 months** (until the next January rebalance).\n    - **No Intra-Year Adjustments:** Avoid trading outside the annual rebalance to minimize transaction costs and maintain the mean-reversion thesis.\n    - **Delisting Handling:** If a stock is delisted during the year, sell it at the delisting price (adjusted for any recovery) and hold cash until the next rebalance.\n    ",
+    "\n    **Step 6: Performance Tracking and Risk Management**\n    - **Benchmark Comparison:** Track portfolio returns vs. the S&P 500 (total return) and a equal-weighted S&P 500 benchmark.\n    - **Risk Metrics:** Calculate:\n      - **Sharpe Ratio:** (Portfolio return - risk-free rate) / annualized volatility.\n      - **Sortino Ratio:** (Portfolio return - risk-free rate) / downside volatility.\n      - **Max Drawdown:** Peak-to-trough decline during the year.\n    - **Sector Exposure:** Monitor sector concentrations (e.g., avoid >20% in any single sector) to ensure diversification.\n    ",
+    "\n    **Step 7: Backtesting and Sensitivity Analysis**\n    - **Backtest Period:** 2000\u20132024 (or earliest available data).\n    - **Parameter Tests:** Vary:\n      - **Lookback Window:** 1-year vs. 6-month returns for stock selection.\n      - **Universe Size:** Bottom 10% vs. 20% of performers.\n      - **Weighting Scheme:** Equal-weight vs. magnitude-weighted.\n    - **Robustness Checks:**\n      - Exclude financial crisis years (2008\u20132009) to test non-stress performance.\n      - Test with/without quality filters to isolate their impact.\n    ",
+    "\n    **Step 8: Live Implementation Considerations**\n    - **Transaction Costs:** Assume 10 bps per trade (adjust in backtests).\n    - **Tax Efficiency:** For taxable accounts, prioritize long-term capital gains by holding >1 year.\n    - **Scalability:** Ensure the strategy can handle the desired portfolio size without slippage (e.g., avoid micro-cap stocks).\n    - **Monitoring:** Track corporate actions (e.g., mergers, spin-offs) and adjust positions accordingly.\n    "
+  ],
+  "keywords": [
+    "contrarian investing",
+    "mean reversion",
+    "S&P 500",
+    "annual rebalancing",
+    "magnitude-weighted positioning",
+    "behavioral finance",
+    "overreaction effect",
+    "quality filters",
+    "Sharpe ratio",
+    "Sortino ratio",
+    "momentum crash",
+    "institutional constraints",
+    "loss aversion",
+    "delisting returns",
+    "survivorship bias"
+  ],
+  "asset_classes": [
+    "equities",
+    "large-cap stocks"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "daily and yearly total return data for S&P 500 constituents (2000\u2013present)",
+    "historical S&P 500 constituent lists (to avoid survivorship bias)",
+    "delisting returns and corporate action data",
+    "fundamental data (earnings, debt-to-equity, market cap)",
+    "sector classification data",
+    "risk-free rate (for Sharpe/Sortino calculations)"
+  ],
+  "limitations": "\n    - **Survivorship Bias Risk:** Requires careful handling of delisted stocks to avoid overestimating returns.\n    - **Liquidity Constraints:** May struggle with illiquid stocks during market stress (e.g., 2008).\n    - **Sector Bets:** Concentration in distressed sectors (e.g., energy in 2020) could amplify drawdowns.\n    - **Behavioral Assumptions:** Relies on mean reversion holding true; structural market changes (e.g., secular decline in a sector) could invalidate the thesis.\n    - **Transaction Costs:** High turnover (100% annually) may erode returns in live trading.\n    - **Tax Inefficiency:** Annual rebalancing triggers capital gains taxes in taxable accounts.\n    - **Data Dependency:** Requires clean, long-term fundamental data (e.g., earnings, leverage) for quality filters.\n  ",
+  "confidence_score": "92%"
+}

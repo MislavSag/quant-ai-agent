@@ -1,0 +1,47 @@
+{
+  "title": "UK Small-Cap Underperformance and Potential Trading Strategies",
+  "relevant": true,
+  "summary": "The paper discusses various strategies related to small-cap stocks, including sector rotation, dividend growth focus, and adjusting for the size premium. The strategies aim to exploit historical anomalies and sector-specific performance differences.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for small-cap and large-cap stocks in the UK.",
+    "Step 1.2: Collect sector classification data for all stocks.",
+    "Step 1.3: Gather dividend yield and growth data for all stocks.",
+    "Step 2: Sector Rotation Strategy",
+    "Step 2.1: Identify sectors that are currently outperforming or expected to outperform.",
+    "Step 2.2: Overweight small-cap stocks heavily exposed to these outperforming sectors.",
+    "Step 2.3: Underweight or avoid small-cap stocks in sectors that are underperforming.",
+    "Step 2.4: Implement a sector rotation overlay on the small-cap portfolio, rebalancing as sector performance expectations change.",
+    "Step 3: Dividend Growth Focused Strategy",
+    "Step 3.1: Screen small-cap stocks for those with a higher dividend yield plus growth ratio compared to the overall market or large-cap peers.",
+    "Step 3.2: Construct a portfolio of these high dividend yield plus growth small-cap stocks.",
+    "Step 3.3: Monitor and rebalance the portfolio periodically to maintain the dividend growth focus.",
+    "Step 4: Hybrid Sector-Adjusted and Dividend Growth Strategy",
+    "Step 4.1: Adjust the sector weighting of a small-cap basket to neutralize the negative bias.",
+    "Step 4.2: Screen the resulting universe for the highest dividend yield plus growth stocks.",
+    "Step 4.3: Construct a portfolio combining the sector-adjusted and dividend growth focused stocks.",
+    "Step 4.4: Monitor and rebalance the portfolio periodically to maintain the desired sector and dividend growth characteristics.",
+    "Step 5: Monitoring and Rebalancing",
+    "Step 5.1: Continuously monitor the performance of the small-cap and large-cap stocks.",
+    "Step 5.2: Rebalance the portfolio as needed to maintain the desired sector and dividend growth characteristics.",
+    "Step 5.3: Adjust the portfolio based on changes in sector performance and dividend growth data."
+  ],
+  "keywords": [
+    "small-cap premium",
+    "sector rotation",
+    "dividend growth",
+    "size premium",
+    "UK equities"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "price data",
+    "sector classification data",
+    "dividend yield and growth data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The strategies rely on the persistence of historical anomalies and sector-specific performance differences.",
+  "confidence_score": "85%"
+}

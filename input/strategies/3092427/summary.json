@@ -1,0 +1,32 @@
+{
+  "title": "Detecting Bubbles in Cryptocurrency Markets Using LPPL and PSY Models",
+  "relevant": true,
+  "summary": "The paper proposes a methodology to detect bubbles in cryptocurrency markets using the Log Periodic Power Law (LPPL) model and the Phillips-Shi-Yu (PSY) statistical test. The methodology is applied to Bitcoin and Ether, identifying bubble phases that anticipated subsequent crashes. The strategy involves using these models to generate bubble signals as contrarian indicators, adjusting investment strategies accordingly.",
+  "implementation_steps": [
+    "Step 1: Collect historical price data for Bitcoin and Ether from December 2016 to January 2018.",
+    "Step 2: Implement the Phillips-Shi-Yu (PSY) model to detect explosive behavior in the price time series. This involves using an Augmented Dickey-Fuller (ADF) test and Monte Carlo simulations to calculate confidence levels.",
+    "Step 3: Implement the Johansen-Ledoit-Sornette (JLS) model to identify bubble regimes. This includes using a multiple time windows calibration strategy and a Genetic Algorithm (GA) optimization approach to identify valid bubble signals.",
+    "Step 4: Combine the results from the PSY and JLS models to generate bubble signals. The PSY model will indicate periods of exuberance, while the JLS model will predict critical times around potential crashes.",
+    "Step 5: Use the generated bubble signals as contrarian indicators. For example, sell or short sell when a bubble signal is detected, anticipating a potential crash.",
+    "Step 6: Adjust trading positions based on the critical times predicted by the JLS model. This could involve taking a short position when both models indicate a bubble.",
+    "Step 7: Backtest the strategy using the historical price data to evaluate its performance and robustness."
+  ],
+  "keywords": [
+    "bubble detection",
+    "LPPL model",
+    "PSY model",
+    "contrarian indicator",
+    "cryptocurrency",
+    "Bitcoin",
+    "Ether"
+  ],
+  "asset_classes": [
+    "cryptocurrencies"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data for Bitcoin and Ether"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that the models can accurately detect bubble phases. The strategy may not account for transaction costs and other market frictions.",
+  "confidence_score": "75%"
+}

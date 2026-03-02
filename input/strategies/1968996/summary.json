@@ -1,0 +1,57 @@
+{
+  "title": "Time-Series Momentum Strategies in Futures Markets",
+  "relevant": true,
+  "summary": "The paper discusses various time-series momentum strategies in futures markets, focusing on different lookback and holding periods, as well as portfolio rebalancing frequencies (monthly, weekly, and daily). The authors construct benchmark portfolios and evaluate their performance, finding that these strategies have high explanatory power in the time-series of CTA index returns. The paper also examines capacity constraints and finds no statistically significant evidence of such constraints. Additionally, the authors discuss the importance of liquidity and transaction costs in implementing these strategies.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for a diverse set of futures contracts across various asset classes (e.g., equities, commodities, currencies, bonds).",
+    "Step 1.2: Ensure the data includes daily, weekly, and monthly prices for at least 35 years to match the paper's time frame.",
+    "Step 2: Data Preprocessing",
+    "Step 2.1: Calculate daily, weekly, and monthly returns for each futures contract.",
+    "Step 2.2: Determine the most liquid futures contract at each point in time based on daily tick volume.",
+    "Step 3: Strategy Construction",
+    "Step 3.1: Define the lookback period (K) and holding period (J) for each strategy. For example, use K,J \u2208{1,3,6,9,12,24,36} months for monthly strategies, K,J \u2208{1,2,3,4,6,8,12} weeks for weekly strategies, and K,J \u2208{1,3,5,10,15,30,60} days for daily strategies.",
+    "Step 3.2: Calculate the time-series momentum for each asset by taking the average return over the lookback period (K).",
+    "Step 3.3: Rank the assets based on their momentum scores and select the top assets for long positions and the bottom assets for short positions.",
+    "Step 4: Portfolio Construction",
+    "Step 4.1: Allocate equal weights to the selected assets in the portfolio.",
+    "Step 4.2: Rebalance the portfolio at the end of each holding period (J).",
+    "Step 5: Performance Evaluation",
+    "Step 5.1: Calculate the returns of the constructed portfolios.",
+    "Step 5.2: Evaluate the performance metrics such as Sharpe ratio, mean annualized returns, and volatility.",
+    "Step 5.3: Compare the performance of different strategies with varying lookback and holding periods.",
+    "Step 6: Capacity Constraints Analysis",
+    "Step 6.1: Simulate the impact of increasing the assets under management (AUM) on the performance of the strategies.",
+    "Step 6.2: Analyze the results to determine if there are any statistically significant capacity constraints.",
+    "Step 7: Liquidity and Transaction Costs",
+    "Step 7.1: Incorporate transaction costs and liquidity constraints into the strategy.",
+    "Step 7.2: Adjust the strategy to optimize for contract liquidity and minimize transaction costs.",
+    "Step 8: Fee Structure Implementation",
+    "Step 8.1: Apply a 2/20 fee structure (2% management fee and 20% performance fee) with a high-watermark provision to the strategy.",
+    "Step 8.2: Evaluate the impact of the fee structure on the strategy's performance."
+  ],
+  "keywords": [
+    "time-series momentum",
+    "trend-following",
+    "CTA strategies",
+    "futures markets",
+    "portfolio optimization",
+    "liquidity constraints",
+    "transaction costs",
+    "fee structure"
+  ],
+  "asset_classes": [
+    "equities",
+    "commodities",
+    "currencies",
+    "bonds"
+  ],
+  "frequency": "daily, weekly, monthly",
+  "data_requirements": [
+    "historical price data",
+    "daily tick volume data",
+    "contract liquidity data"
+  ],
+  "limitations": "The strategy assumes that historical price data is available and that transaction costs and liquidity constraints can be accurately modeled. The paper does not provide empirical evidence for trend-following strategies in futures markets, and the performance of the strategies may vary depending on market conditions.",
+  "confidence_score": "85%"
+}

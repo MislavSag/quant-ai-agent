@@ -1,0 +1,44 @@
+{
+  "title": "Volatility Skew-Based Trading Strategies",
+  "relevant": true,
+  "summary": "The paper discusses various trading strategies based on volatility skew observed in options markets. The key idea is that stocks with steep volatility smirks tend to underperform those with less pronounced smirks. This predictability persists for at least six months and can be used to construct long-short portfolios that generate significant risk-adjusted returns.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical options data for a universe of stocks, including implied volatilities for various strike prices and maturities.",
+    "Step 1.2: Collect historical stock prices and earnings data for the same universe of stocks.",
+    "Step 2: Calculate Volatility Skew",
+    "Step 2.1: For each stock and each trading day, calculate the implied volatility for a range of strike prices (e.g., from 80% to 120% of the current stock price).",
+    "Step 2.2: Fit a polynomial or other suitable function to the implied volatility curve to estimate the volatility skew.",
+    "Step 2.3: Compute the slope of the implied volatility curve (volatility skew) for each stock.",
+    "Step 3: Portfolio Construction",
+    "Step 3.1: Sort stocks into quintile portfolios based on their volatility skew.",
+    "Step 3.2: Go long on the quintile portfolio with the lowest volatility skew (Portfolio 1).",
+    "Step 3.3: Go short on the quintile portfolio with the highest volatility skew (Portfolio 5).",
+    "Step 4: Rebalancing",
+    "Step 4.1: Rebalance the portfolio weekly to maintain the long and short positions based on the updated volatility skew calculations.",
+    "Step 5: Performance Evaluation",
+    "Step 5.1: Calculate the weekly excess returns of the long-short portfolio.",
+    "Step 5.2: Adjust the returns for risk using the Fama-French three-factor model or other appropriate risk models.",
+    "Step 5.3: Evaluate the strategy's performance over different holding periods (e.g., 8 to 28 weeks)."
+  ],
+  "keywords": [
+    "volatility skew",
+    "implied volatility",
+    "long-short portfolio",
+    "Fama-French three-factor model",
+    "earnings surprises",
+    "options market"
+  ],
+  "asset_classes": [
+    "equities",
+    "options"
+  ],
+  "frequency": "weekly",
+  "data_requirements": [
+    "historical options data",
+    "historical stock prices",
+    "earnings data"
+  ],
+  "limitations": "The strategy assumes that historical data is available and that transaction costs and market impact are negligible. The predictability of volatility skew may vary over time and across different market conditions.",
+  "confidence_score": "85%"
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Sentiment-Based Cryptocurrency Trading Strategy with CRIX Diversification",
+  "relevant": true,
+  "summary": "\n    This strategy combines two key ideas from the text:\n    1) A **daily sentiment-based mean-reversion strategy** that exploits investor sentiment in cryptocurrencies by shorting high-sentiment assets and buying low-sentiment ones.\n       - Sentiment is proxied by past 10\u201320 days' returns (high past returns = high sentiment, low past returns = low sentiment).\n       - The strategy generates annualized returns of ~11\u201312% with a Sharpe ratio of ~8.2, robust to transaction costs (1\u201310 bps).\n       - Portfolios are equal-weighted, rebalanced daily, and held for one trading day.\n    2) **Portfolio diversification using the CRIX index** (a basket of top cryptocurrencies) to improve risk-adjusted returns.\n       - CRIX has low correlation (<0.24) with traditional assets (e.g., gold) and high Sharpe ratios, making it a strong diversifier.\n       - Optimal allocation suggests >80% weight to CRIX for investors tolerating >3% daily volatility.\n\n    The combined approach leverages:\n    - **Mean reversion** (sentiment-driven mispricing correction).\n    - **Diversification benefits** (low correlation of CRIX with traditional assets).\n    - **High volatility/negative skewness** of cryptocurrencies for alpha generation.\n  ",
+  "implementation_steps": [
+    "\n    **Part 1: Sentiment-Based Trading Strategy**\n    ",
+    "\n    Step 1: **Data Collection**\n    - Obtain daily OHLCV (Open-High-Low-Close-Volume) data for the top 100 cryptocurrencies by market cap (e.g., Bitcoin, Ethereum, etc.).\n    - Ensure data includes at least 30 days of history to calculate sentiment proxies.\n    - Filter for liquidity: exclude coins with average daily volume < $1M to avoid illiquidity issues.\n    ",
+    "\n    Step 2: **Sentiment Proxy Calculation**\n    - For each cryptocurrency, compute its **sentiment score** as the average of its past 10 trading days' returns (close-to-close).\n      - Formula: Sentiment_i,t = (1/10) * \u03a3 (Return_i,t-k) for k = 1 to 10.\n    - Alternative: Use a 20-day lookback for robustness (test both in backtests).\n    - Winsorize the sentiment scores at 1% to mitigate outlier effects (cap extreme values).\n    ",
+    "\n    Step 3: **Portfolio Formation (Daily)**\n    - Rank all cryptocurrencies by their sentiment scores.\n    - Divide into **deciles** (10 equal groups). Focus on:\n      - **Top decile (D10)**: High-sentiment coins (short candidates).\n      - **Bottom decile (D1)**: Low-sentiment coins (long candidates).\n    - Construct two equal-weighted portfolios:\n      - **Long Portfolio**: Buy all coins in D1 (low sentiment).\n      - **Short Portfolio**: Short all coins in D10 (high sentiment).\n    - Allocate capital equally across all positions in each portfolio (e.g., if D1 has 10 coins, each gets 10% of long capital).\n    ",
+    "\n    Step 4: **Trade Execution**\n    - At the **close of day t**, calculate sentiment scores and form portfolios.\n    - At the **open of day t+1**, execute trades:\n      - Buy the long portfolio (D1) at market open.\n      - Short the short portfolio (D10) at market open.\n    - Hold positions for **1 trading day** (close at the end of day t+1).\n    - Rebalance daily: repeat Steps 2\u20134 at each close.\n    ",
+    "\n    Step 5: **Risk Management**\n    - **Position Sizing**: Limit individual coin exposure to 5% of portfolio value to avoid concentration risk.\n    - **Volatility Scaling**: Adjust position sizes inversely to the portfolio\u2019s 20-day rolling volatility (target 15% annualized volatility).\n    - **Stop-Loss**: Implement a 10% trailing stop-loss on individual positions to limit downside.\n    ",
+    "\n    **Part 2: CRIX Diversification Strategy**\n    ",
+    "\n    Step 6: **CRIX Index Integration**\n    - Obtain the **CRIX index** (or replicate it using top 20 cryptocurrencies weighted by market cap, rebalanced monthly).\n    - Calculate the **optimal allocation** between the sentiment strategy and CRIX using mean-variance optimization:\n      - Inputs: Historical returns, volatilities, and correlations of the sentiment strategy and CRIX.\n      - Constraint: Max 80% allocation to CRIX for investors targeting >3% daily volatility.\n    - Example: A 60% CRIX / 40% sentiment strategy allocation historically improves Sharpe ratios.\n    ",
+    "\n    Step 7: **Combined Portfolio Rebalancing**\n    - **Weekly**: Rebalance the CRIX vs. sentiment strategy allocation based on:\n      - Rolling 30-day correlation between CRIX and the sentiment strategy.\n      - Target volatility (e.g., 20% annualized).\n    - **Daily**: Continue rebalancing the sentiment strategy as in Steps 2\u20135.\n    ",
+    "\n    Step 8: **Performance Attribution**\n    - Track contributions from:\n      - **Sentiment alpha**: Returns from the long-short sentiment strategy.\n      - **Diversification alpha**: Risk-adjusted returns from CRIX allocation.\n    - Monitor correlation breakdowns (if CRIX correlation with traditional assets rises above 0.3, reduce allocation).\n    ",
+    "\n    **Part 3: Backtesting & Refinements**\n    ",
+    "\n    Step 9: **Backtest Setup**\n    - Test period: 2017\u20132023 (to include bull/bear markets).\n    - Benchmarks:\n      - Buy-and-hold CRIX.\n      - Buy-and-hold Bitcoin.\n      - S&P 500 (for traditional asset comparison).\n    - Metrics: Sharpe ratio, max drawdown, win rate, and t-stats for alpha.\n    ",
+    "\n    Step 10: **Robustness Checks**\n    - **Transaction Costs**: Test with 5 bps, 10 bps, and 20 bps per trade.\n    - **Alternative Sentiment Proxies**: Replace return-based sentiment with:\n      - Social media sentiment (e.g., Twitter/LunarCrush scores).\n      - Google Trends data for cryptocurrency search volume.\n    - **Subperiod Analysis**: Test pre-2020 (low institutional participation) vs. post-2020 (higher institutional involvement).\n    ",
+    "\n    Step 11: **Live Implementation (QuantConnect)**\n    - Use QuantConnect\u2019s **Crypto API** to fetch OHLCV data for top 100 coins.\n    - Implement sentiment calculation in **Python/C#** using rolling windows.\n    - For CRIX replication, use **EqualWeightingPortfolioConstructionModel** for top 20 coins.\n    - Schedule daily rebalancing with **Algorithm.QSchedule**.\n    - Add **RiskManagement** module to enforce volatility targeting.\n    "
+  ],
+  "keywords": [
+    "sentiment-based trading",
+    "mean reversion",
+    "cryptocurrency",
+    "CRIX index",
+    "decile ranking",
+    "equal-weighted portfolio",
+    "volatility scaling",
+    "diversification",
+    "Sharpe ratio optimization",
+    "winsorization",
+    "long-short strategy",
+    "transaction cost robustness",
+    "rolling correlation",
+    "market cap weighting",
+    "alternative data"
+  ],
+  "asset_classes": [
+    "cryptocurrencies",
+    "digital assets"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily OHLCV data for top 100 cryptocurrencies (Bitcoin, Ethereum, etc.)",
+    "CRIX index historical data (or constituents for replication)",
+    "liquidity filters (minimum $1M daily volume)",
+    "social media sentiment data (optional for robustness)",
+    "Google Trends data (optional for robustness)"
+  ],
+  "limitations": "\n    - **Data Availability**: Reliable long-term crypto data (pre-2017) may be sparse or noisy.\n    - **Liquidity Risk**: Shorting illiquid coins in the top decile may incur slippage.\n    - **Sentiment Proxy**: Return-based sentiment may lag true investor sentiment (e.g., news-driven spikes).\n    - **CRIX Replication**: Self-constructed CRIX may diverge from the official index.\n    - **Regulatory Risk**: Cryptocurrency trading restrictions or exchange delistings can disrupt the strategy.\n    - **Extreme Volatility**: Cryptocurrencies can exhibit >10% daily moves, requiring tight risk controls.\n  ",
+  "confidence_score": "88%"
+}

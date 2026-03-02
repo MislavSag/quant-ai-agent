@@ -1,0 +1,59 @@
+{
+  "title": "Quantitative Trading Strategies Based on Investor Sentiment, Volatility, and Return Comovement",
+  "relevant": true,
+  "summary": "\nThis strategy framework exploits the empirical relationship between investor sentiment, volatility-induced return comovement, and excess stock returns. The core idea is that:\n1. **Investor sentiment (measured via a composite index of proxies like turnover-to-volatility, buy-sell imbalance, put-call ratio, etc.) acts as a contrarian predictor**: High sentiment \u2192 future underperformance; low sentiment \u2192 future outperformance.\n2. **Volatility-induced comovement is stronger for high-volatility stocks**, especially during periods of elevated market uncertainty (e.g., high India VIX). This comovement can be quantified using partial correlations of residuals from stock/market return regressions.\n3. **Combining sentiment and comovement signals** improves predictive power. For example, when sentiment is low *and* volatility-induced comovement is rising, high-volatility stocks tend to generate stronger excess returns.\n4. **Practical implementation** involves constructing a sentiment index, segmenting stocks by volatility, calculating comovement factors, and trading on the interaction of these signals (e.g., long high-volatility stocks when comovement rises, short overvalued stocks when sentiment spikes).\n\nThe strategy is rooted in behavioral finance (Barberis et al., 2005) and exploits irrational comovement driven by correlated trading behavior, which is distinct from fundamental-based return drivers.\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection and Preprocessing**\n    - **Data Requirements**:\n      1. **Price/Volume Data**: Daily OHLCV for all stocks in the target universe (e.g., CNX Nifty 50 or a broader index like Nifty 500).\n      2. **Derivatives Data**: Put-call ratio, futures turnover, and open interest (for India VIX and sentiment proxies).\n      3. **Macro Data**: Forex reserves, FII inflows, IPO counts/values (for macro-sentiment proxies).\n      4. **Corporate Actions**: Dividend announcements (for dividend premium calculation).\n    - **Time Horizon**: Monthly frequency (aligns with sentiment proxy construction in the paper), but can be adapted to weekly/daily with adjustments.\n    - **Preprocessing**:\n      - Calculate monthly returns for all stocks.\n      - Compute volatility for each stock (e.g., 60-day rolling standard deviation of daily returns).\n      - Standardize all sentiment proxies to z-scores (mean=0, std=1) for comparability.\n    ",
+    "\n    **Step 2: Construct the Investor Sentiment Index (BSI)**\n    - **Sentiment Proxies** (equal-weighted or PCA-based):\n      1. **Turnover-to-Volatility Multiple (TVM)**: Monthly turnover (rupee volume) divided by monthly return volatility.\n      2. **Buy-Sell Imbalance (IBS)**: Net buy volume / (buy volume + sell volume).\n      3. **Put-Call Ratio (PCR)**: Total put option volume / call option volume.\n      4. **IPO Activity**: Log of monthly IPO count (NIPO) or total IPO value (VIPO).\n      5. **Dividend Premium (DP)**: Difference in market-to-book ratios between dividend-paying and non-dividend-paying stocks.\n      6. **Forex Reserves**: Log of monthly dollar reserves (macro sentiment).\n      7. **FII Flows**: Log of net foreign institutional inflows.\n      8. **Corporate Debt Turnover**: Monthly rupee value of corporate bond trading.\n      9. **Index Futures Turnover**: Log of monthly futures volume.\n      10. **India VIX**: Implied volatility index (inverted for sentiment).\n    - **Composite Index Construction**:\n      - For each month, compute the 10 proxies across all stocks (or market-wide).\n      - Standardize each proxy to z-scores.\n      - Extract the **first principal component (PCA)** of the 10 proxies. This is the raw sentiment index (S).\n      - Orthogonalize S by regressing it on macro fundamentals (e.g., GDP growth, inflation) and using the residuals as the 'irrational sentiment' component.\n      - Scale the final index to have a mean of 0 and standard deviation of 1.\n    ",
+    "\n    **Step 3: Segment Stocks by Volatility**\n    - For each month:\n      1. Calculate the **60-day rolling volatility** for each stock (annualized standard deviation of daily returns).\n      2. Rank stocks by volatility and split into:\n         - **Low-Volatility Portfolio (LVX)**: Bottom 50% of stocks by volatility.\n         - **High-Volatility Portfolio (HVX)**: Top 50% of stocks by volatility.\n      3. Alternatively, use a fixed threshold (e.g., stocks with volatility > 40% annualized).\n    ",
+    "\n    **Step 4: Calculate Volatility-Induced Comovement Factors**\n    - For each stock *i* and month *t*:\n      1. **Market-Adjusted Returns**: Regress stock returns on market returns to get residuals (\u03b5_i,t).\n      2. **Portfolio-Level Comovement**:\n         - For LVX and HVX portfolios, compute the average residual return (\u03b5_P,t).\n         - Regress \u03b5_i,t on \u03b5_P,t to get the comovement coefficient (\u03c6_i,t).\n      3. **Partial Correlation Comovement (\u03c1)**:\n         - Regress \u03b5_i,t on both \u03b5_P,t and the market return to isolate the partial correlation of residuals.\n         - This \u03c1 captures 'irrational' comovement driven by trading behavior (not fundamentals).\n      4. **Aggregate Comovement Measures**:\n         - For LVX and HVX, compute the cross-sectional average of \u03c6_i,t and \u03c1_i,t.\n    ",
+    "\n    **Step 5: Generate Trading Signals**\n    - **Signal 1: Contrarian Sentiment**\n      - If the sentiment index (S) > +1 (high sentiment), **short** the market or high-sentiment stocks.\n      - If S < -1 (low sentiment), **go long** the market or low-sentiment stocks.\n      - *Rationale*: High sentiment predicts underperformance (overvaluation).\n    - **Signal 2: Volatility-Comovement Interaction**\n      - If **India VIX > 20** (high uncertainty) **AND** HVX comovement (\u03c6_HVX) is rising, **overweight HVX stocks**.\n      - If VIX < 15 (low uncertainty) **AND** LVX comovement (\u03c6_LVX) is rising, **overweight LVX stocks**.\n      - *Rationale*: Comovement is stronger for high-volatility stocks during uncertainty.\n    - **Signal 3: Combined Sentiment-Comovement**\n      - If **S < 0** (low sentiment) **AND** \u03c1_HVX is rising, **go long HVX stocks**.\n      - If **S > 0** (high sentiment) **AND** \u03c1_HVX is falling, **short HVX stocks**.\n      - *Rationale*: Low sentiment + rising comovement = undervaluation + correlated upside.\n    - **Signal 4: Cross-Sectional Screening**\n      - Rank stocks by **\u03c6_i,t * (1 - S_t)** (comovement adjusted for sentiment).\n      - Go long the top decile, short the bottom decile (market-neutral).\n    ",
+    "\n    **Step 6: Portfolio Construction**\n    - **Long/Short Portfolios**:\n      1. **High-Volatility Portfolio (HVX)**:\n         - Long: Top 20% HVX stocks by \u03c6_i,t when \u03c1_HVX > 0 and S < 0.\n         - Short: Bottom 20% HVX stocks by \u03c6_i,t when \u03c1_HVX < 0 and S > 0.\n      2. **Low-Volatility Portfolio (LVX)**:\n         - Long: Top 20% LVX stocks by \u03c6_i,t when \u03c1_LVX > 0 and VIX < 15.\n      3. **Market-Neutral Sentiment-Comovement**:\n         - Long: Stocks with \u03c6_i,t > 0 and S < -0.5.\n         - Short: Stocks with \u03c6_i,t < 0 and S > +0.5.\n    - **Weighting**:\n      - Equal-weighted or volatility-weighted (inverse volatility for risk parity).\n      - Rebalance monthly.\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Position Sizing**:\n      - Scale positions by the inverse of stock volatility (target 10% annualized volatility per position).\n    - **Stop-Loss Rules**:\n      - Exit long positions if S rises above +0.5 (sentiment reversal).\n      - Exit short positions if S falls below -0.5.\n    - **Market Neutrality**:\n      - Hedge market exposure using futures (e.g., short Nifty futures to neutralize beta).\n    - **Volatility Filter**:\n      - Reduce position sizes by 50% if India VIX > 25 (high uncertainty).\n    ",
+    "\n    **Step 8: Backtesting and Execution**\n    - **Backtest Period**: 2005\u20132023 (to capture crises like 2008, 2020).\n    - **Transaction Costs**: Assume 0.1% slippage + 0.05% brokerage per trade.\n    - **Execution**:\n      - Trade on the **last trading day of the month** (after sentiment/comovement signals are computed).\n      - Use **VWAP orders** for large positions to minimize market impact.\n    - **Performance Metrics**:\n      - Sharpe ratio, Sortino ratio, max drawdown.\n      - Compare against benchmark (e.g., Nifty 50 TR).\n    "
+  ],
+  "keywords": [
+    "investor sentiment",
+    "contrarian strategy",
+    "volatility-induced comovement",
+    "partial correlation",
+    "high-volatility stocks",
+    "low-volatility stocks",
+    "principal component analysis (PCA)",
+    "buy-sell imbalance",
+    "put-call ratio",
+    "India VIX",
+    "turnover-to-volatility ratio",
+    "behavioral finance",
+    "correlated trading",
+    "market-neutral",
+    "cross-sectional volatility",
+    "sentiment index",
+    "orthogonalized sentiment",
+    "residual comovement",
+    "implied volatility",
+    "FII flows",
+    "IPO activity",
+    "dividend premium"
+  ],
+  "asset_classes": [
+    "equities",
+    "index futures",
+    "options (for put-call ratio)"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily OHLCV for stocks",
+    "options volume (put-call ratio)",
+    "futures turnover data",
+    "forex reserves (macro sentiment)",
+    "FII inflow/outflow data",
+    "corporate bond turnover",
+    "IPO counts and values",
+    "dividend announcements",
+    "India VIX (implied volatility)",
+    "market index returns (e.g., Nifty 50)"
+  ],
+  "limitations": "\n1. **Data Availability**: Some sentiment proxies (e.g., corporate debt turnover, FII flows) may not be readily available for all markets or require paid datasets.\n2. **Look-Ahead Bias**: PCA on sentiment proxies must be done in a rolling window (e.g., 5-year lookback) to avoid bias.\n3. **Regime Dependence**: The strategy may underperform during structural breaks (e.g., policy changes, market closures).\n4. **Transaction Costs**: High turnover in monthly rebalancing could erode returns, especially for small-cap stocks.\n5. **Liquidity Risk**: High-volatility stocks may have wider bid-ask spreads, increasing costs.\n6. **Model Risk**: The comovement factors (\u03c6, \u03c1) are estimated via linear regressions, which may not capture nonlinearities.\n7. **Sentiment Lag**: The sentiment index is constructed monthly; intraday traders may find it too slow.\n8. **Market Specificity**: Calibrated for Indian markets (Nifty); may need adjustment for other regions (e.g., using local VIX, sentiment proxies).\n",
+  "confidence_score": "88%"
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Randomness-Guided Momentum Trading Strategy with SMA Filters",
+  "relevant": true,
+  "summary": "\n    This strategy combines a novel 'randomness' metric with traditional momentum trading to improve stock selection.\n    The core idea is that stocks with lower randomness (measured via Run Ratio and standard deviation of returns)\n    exhibit stronger trend persistence, making them better candidates for momentum strategies.\n\n    **Key Components:**\n    1. **Randomness Scoring**: Each stock is scored based on its Run Ratio (frequency of price direction changes) and\n       return volatility (standard deviation). These are standardized into Z-scores and summed to create a composite\n       'Randomness' score. Stocks with the lowest scores are deemed least random and most suitable for momentum trading.\n    2. **Momentum Filter**: Selected stocks are traded using a Simple Moving Average (SMA) crossover rule.\n       The optimal SMA period (e.g., 10, 25, 50, 100, or 200 days) is determined during an in-sample period for each stock.\n    3. **Portfolio Construction**: The strategy constructs a concentrated portfolio (e.g., top 3 stocks) with the lowest\n       Randomness scores and applies the SMA rule to generate buy/sell signals.\n\n    **Empirical Findings**:\n    - The strategy outperforms the benchmark (S&P NIFTY) with a Sharpe ratio ~3x higher, lower volatility, and higher returns.\n    - Works particularly well in the Indian derivatives market but is adaptable to other markets/asset classes.\n    - The 'randomness' filter reduces noise, improving the efficacy of traditional momentum signals.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain daily **price and return data** for all tradable securities in the target universe (e.g., NSE derivatives or a broad equity index like S&P 500).\n    - Ensure the dataset includes:\n      - Daily **closing prices** (for SMA calculations).\n      - Daily **returns** (for standard deviation and Run Ratio).\n    - Split the data into **in-sample** (for parameter optimization) and **out-of-sample** (for live/testing) periods.\n      Example: In-sample = 2004\u20132008, Out-of-sample = 2009\u20132013.\n    ",
+    "\n    **Step 2: Calculate Run Ratio for Each Stock**\n    - For each stock, compute the **Run Ratio** as:\n      - **Total Runs**: Count the number of times the daily price direction (up/down) changes. For example, if prices go\n        [Up, Up, Down, Down, Up], there are 3 runs.\n      - **Total Trading Sessions**: Total number of days in the period.\n      - **Run Ratio = Total Runs \u00f7 Total Trading Sessions**.\n    - A lower Run Ratio indicates fewer direction changes (stronger trends).\n    ",
+    "\n    **Step 3: Calculate Standard Deviation of Returns**\n    - Compute the **standard deviation (SD)** of daily returns for each stock over the in-sample period.\n    - This measures volatility; lower SD suggests more stable trends.\n    ",
+    "\n    **Step 4: Standardize Metrics into Z-Scores**\n    - For all stocks, calculate the **Z-score** for both Run Ratio and SD:\n      - Z = (Value \u2013 Mean) \u00f7 Standard Deviation (across all stocks).\n    - Sum the Z-scores to create the **Randomness Score**:\n      - **Randomness = Z(Run Ratio) + Z(SD)**.\n    - Stocks with the **lowest Randomness Scores** are least random and best suited for momentum trading.\n    ",
+    "\n    **Step 5: Select Top-N Stocks**\n    - Rank all stocks by their Randomness Score (ascending).\n    - Select the **top-N stocks** (e.g., N=3) with the lowest scores for the portfolio.\n    ",
+    "\n    **Step 6: Determine Optimal SMA Period for Each Stock**\n    - For each selected stock, test SMA crossover rules with different periods (e.g., 10, 25, 50, 100, 200 days) during the in-sample period.\n    - Choose the SMA period that yields the **highest risk-adjusted return** (e.g., Sharpe ratio) for that stock.\n    - Example: If a 50-day SMA performs best for Stock A, use 50 days for its signals.\n    ",
+    "\n    **Step 7: Generate Trading Signals**\n    - For each stock in the portfolio:\n      - **Entry (Buy)**: When the daily **closing price** crosses **above** its optimal SMA.\n      - **Exit (Sell)**: When the daily closing price crosses **below** its optimal SMA.\n    - Signals are checked at the **daily close** (end-of-day execution).\n    ",
+    "\n    **Step 8: Portfolio Construction and Rebalancing**\n    - Allocate capital **equally** among the selected N stocks.\n    - **Rebalance the portfolio** at a fixed frequency (e.g., monthly or quarterly):\n      1. Recalculate Randomness Scores for all stocks using the most recent data.\n      2. Update the top-N stocks if rankings change.\n      3. Re-optimize SMA periods for new stocks (using in-sample data).\n      4. Adjust positions to maintain equal weights.\n    ",
+    "\n    **Step 9: Risk Management**\n    - **Position Sizing**: Limit exposure to any single stock (e.g., max 10% of portfolio).\n    - **Stop-Loss**: Optional: Implement a trailing stop-loss (e.g., 5% below purchase price) to limit downside.\n    - **Leverage**: Avoid leverage unless backtests confirm robustness.\n    ",
+    "\n    **Step 10: Performance Evaluation**\n    - Track the following metrics vs. a benchmark (e.g., S&P 500 or NIFTY):\n      - **Sharpe Ratio**: (Average Daily Return \u2013 Risk-Free Rate) \u00f7 Standard Deviation of Returns.\n      - **Annualized Return**: Geometric mean of daily returns, annualized.\n      - **Volatility**: Standard deviation of daily returns.\n      - **Max Drawdown**: Largest peak-to-trough decline.\n    - Compare in-sample vs. out-of-sample performance to check for overfitting.\n    "
+  ],
+  "keywords": [
+    "momentum trading",
+    "randomness score",
+    "Run Ratio",
+    "standard deviation",
+    "Z-score normalization",
+    "SMA crossover",
+    "trend persistence",
+    "concentrated portfolio",
+    "Sharpe ratio optimization",
+    "volatility filtering",
+    "technical analysis",
+    "quantitative stock selection",
+    "mean reversion vs. momentum",
+    "Indian derivatives market"
+  ],
+  "asset_classes": [
+    "equities",
+    "derivatives",
+    "futures"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily closing prices",
+    "daily returns",
+    "trading volume (optional, for liquidity filtering)",
+    "benchmark index data (e.g., S&P NIFTY) for performance comparison"
+  ],
+  "limitations": "\n    - **Look-Ahead Bias Risk**: Optimizing SMA periods in-sample may not generalize to out-of-sample data. Mitigate by using\n      walk-forward optimization or fixed SMA periods (e.g., always 50 days).\n    - **Concentration Risk**: A small portfolio (e.g., 3 stocks) is vulnerable to idiosyncratic shocks. Consider expanding to 10\u201320 stocks.\n    - **Market Regime Dependency**: The strategy may underperform in choppy or mean-reverting markets where trends are weak.\n    - **Transaction Costs**: Frequent rebalancing (e.g., monthly) can erode returns if commissions/slippage are high.\n    - **Data Sensitivity**: Run Ratio and SD calculations are sensitive to the lookback period; shorter periods may introduce noise.\n    - **Benchmark Choice**: Performance is relative to the benchmark (e.g., NIFTY); results may vary in other markets.\n  ",
+  "confidence_score": "88%"
+}

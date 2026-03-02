@@ -1,0 +1,39 @@
+{
+  "title": "Net-Net (Deep-Value) Trading Strategy",
+  "relevant": true,
+  "summary": "This strategy involves buying stocks whose market price is below their Net Current Asset Value (NCAV), with additional filters for low analyst coverage, low price per share, and low trading volume to exploit informational inefficiencies and generate excess risk-adjusted returns.",
+  "implementation_steps": [
+    "Step 1: Calculate Net Current Asset Value (NCAV) for each stock using the formula: NCAV = [Cash + 0.75 \u00d7 Net Receivables + 0.5 \u00d7 Inventory \u2013 (Total Liabilities + Preferred Stock)] / Shares Outstanding.",
+    "Step 2: Screen stocks to identify those with NCAV greater than the market price.",
+    "Step 3: Apply additional filters: low analyst coverage, low price per share (often < $5), and low trading volume (turnover).",
+    "Step 4: Rank the filtered stocks based on their NCAV to market price ratio.",
+    "Step 5: Select the top-ranked stocks for the portfolio, ensuring diversification across sectors.",
+    "Step 6: Implement a liquidity-adjusted approach by scaling positions in less liquid stocks and using staggered entry to reduce market impact.",
+    "Step 7: Monitor institutional ownership; lower ownership can signal higher alpha potential.",
+    "Step 8: Consider a longer holding period (e.g., 12-24 months) to capture the long-term reversal effect.",
+    "Step 9: Rebalance the portfolio periodically (e.g., annually) to maintain the strategy's integrity and adjust for new market conditions.",
+    "Step 10: Use order-size management to mitigate market impact and minimize transaction costs."
+  ],
+  "keywords": [
+    "net current asset value",
+    "deep-value",
+    "low analyst coverage",
+    "low price per share",
+    "low trading volume",
+    "long-term reversal",
+    "liquidity-adjusted"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "financial statements",
+    "analyst coverage data",
+    "trading volume data",
+    "institutional ownership data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and does not account for transaction costs. It also requires careful trade execution and position sizing to mitigate liquidity risks.",
+  "confidence_score": "85%"
+}

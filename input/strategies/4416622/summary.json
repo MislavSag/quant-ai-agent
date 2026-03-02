@@ -1,0 +1,53 @@
+{
+  "title": "5-Minute Opening-Range Breakout (ORB) Strategy on QQQ and Leveraged Variants (TQQQ)",
+  "relevant": true,
+  "summary": "\n    This strategy is a high-frequency, intraday breakout approach applied to the QQQ ETF (Nasdaq-100) and its 3\u00d7 leveraged variant, TQQQ. The core idea is to exploit the first 5-minute candle of the trading session to determine the market's short-term direction and enter a trade at the open of the second 5-minute candle. The strategy is market-neutral, taking both long and short positions based on the breakout direction, and employs a strict 1% risk per trade with a 10:1 reward-to-risk ratio.\n\n    Key features include:\n    - **Entry Rule**: Long if the first 5-minute candle is bullish (open < close); short if bearish (open > close). No trade if the candle is a doji (open = close).\n    - **Stop-Loss**: For longs, the low of the first 5-minute candle; for shorts, the high of the first 5-minute candle.\n    - **Profit Target**: 10\u00d7 the risk ($R), where $R is the distance from entry to stop-loss.\n    - **Position Sizing**: Calculated to risk 1% of account equity per trade, adjusted for broker-imposed leverage limits (max 4\u00d7).\n    - **Exit Rule**: If the profit target is not hit by market close, liquidate the position at the close.\n    - **Leverage Strategy**: Using TQQQ (3\u00d7 leveraged ETF) bypasses broker leverage limits, allowing full exploitation of the ORB signal.\n\n    The strategy demonstrates strong performance, with annualized alpha of ~33% on QQQ and cumulative returns of ~1,484% on TQQQ over the 2016-2023 period. It is market-neutral, uncorrelated with passive buy-and-hold strategies, and works across bull and bear markets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Setup**\n    - Obtain 5-minute OHLCV (Open, High, Low, Close, Volume) data for QQQ and TQQQ from a reliable source (e.g., QuantConnect, Interactive Brokers, or Yahoo Finance).\n    - Ensure the data includes pre-market and regular trading hours (9:30 AM - 4:00 PM ET) for accurate 5-minute candle formation.\n    - Filter data to include only regular trading hours (exclude pre-market and after-hours data unless explicitly testing those sessions).\n    ",
+    "\n    **Step 2: Define Strategy Parameters**\n    - **Risk per Trade ($R)**: Set to 1% of the account equity. For example, if the account equity is $100,000, $R = $1,000.\n    - **Reward-to-Risk Ratio**: 10:1. Thus, the profit target is 10 \u00d7 $R.\n    - **Leverage Limit**: 4\u00d7 (broker-imposed limit for intraday trades in the U.S.).\n    - **Commission**: Assume $0.0005 per share traded (adjust based on broker fees).\n    ",
+    "\n    **Step 3: Calculate Position Size**\n    - For each trade, calculate the position size using the formula:\n      `Shares = int( min( (Account Equity \u00d7 0.01) / $R, (4 \u00d7 Account Equity) / Current Price ) )`\n      where:\n      - `$R = Entry Price - Stop-Loss Price` for longs, or `Stop-Loss Price - Entry Price` for shorts.\n      - Ensure the position size does not exceed the broker's leverage limit (4\u00d7 account equity).\n    ",
+    "\n    **Step 4: Entry Logic**\n    - At 9:30 AM ET (market open), wait for the first 5-minute candle to close (9:35 AM ET).\n    - Determine the type of candle:\n      - **Bullish**: If `Open < Close`, prepare to go long at the open of the next 5-minute candle (9:40 AM ET).\n      - **Bearish**: If `Open > Close`, prepare to go short at the open of the next 5-minute candle.\n      - **Doji**: If `Open == Close`, do not enter a trade.\n    - Place the order at the open of the second 5-minute candle (9:40 AM ET) with the calculated position size.\n    ",
+    "\n    **Step 5: Set Stop-Loss and Profit Target**\n    - For a **long position**:\n      - **Stop-Loss**: Set at the low of the first 5-minute candle.\n      - **Profit Target**: Set at `Entry Price + 10 \u00d7 $R`.\n    - For a **short position**:\n      - **Stop-Loss**: Set at the high of the first 5-minute candle.\n      - **Profit Target**: Set at `Entry Price - 10 \u00d7 $R`.\n    ",
+    "\n    **Step 6: Trade Management**\n    - Monitor the position throughout the trading day.\n    - If the profit target is hit, close the position immediately.\n    - If the stop-loss is hit, close the position immediately.\n    - If neither the profit target nor stop-loss is hit by 3:55 PM ET, prepare to liquidate the position at the market close (4:00 PM ET).\n    ",
+    "\n    **Step 7: Exit Logic**\n    - At 3:55 PM ET, place a market order to close the position at the market close (4:00 PM ET) if it is still open.\n    - Record the trade outcome (PnL, win/loss, etc.) for performance tracking.\n    ",
+    "\n    **Step 8: Risk and Performance Tracking**\n    - Track daily PnL in terms of risk units ($R) to normalize performance across different trade sizes.\n    - Calculate key metrics such as win rate, average PnL per trade, Sharpe ratio, and annualized returns.\n    - Compare performance between QQQ and TQQQ to assess the impact of leverage.\n    ",
+    "\n    **Step 9: Backtesting and Optimization (Optional)**\n    - Backtest the strategy over a historical period (e.g., 2016-2023) to validate performance.\n    - Test sensitivity to variations in stop-loss (e.g., 5% of 14-day ATR) and profit targets (e.g., 1R to 10R).\n    - Optimize position sizing and leverage constraints to maximize returns while respecting risk limits.\n    ",
+    "\n    **Step 10: Live Trading Implementation**\n    - Deploy the strategy in a live trading environment with a broker that supports intraday trading and leveraged ETFs (e.g., Interactive Brokers, TD Ameritrade).\n    - Ensure real-time data feeds and low-latency execution to minimize slippage.\n    - Monitor trades for operational errors (e.g., early exits, failed orders) and adjust as needed.\n    "
+  ],
+  "keywords": [
+    "opening-range breakout (ORB)",
+    "intraday trading",
+    "5-minute candle",
+    "market-neutral",
+    "leveraged ETFs",
+    "QQQ",
+    "TQQQ",
+    "stop-loss",
+    "profit target",
+    "position sizing",
+    "risk management",
+    "high-frequency trading",
+    "volatility-based stops",
+    "ATR (Average True Range)",
+    "Sharpe ratio",
+    "alpha",
+    "beta",
+    "win rate",
+    "reward-to-risk ratio"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "leveraged ETFs"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "5-minute OHLCV data for QQQ and TQQQ",
+    "real-time market data feed",
+    "account equity and leverage limits",
+    "historical data for backtesting (2016-2023 recommended)",
+    "commission and slippage data"
+  ],
+  "limitations": "\n    - **Broker Constraints**: Most U.S. brokers limit intraday leverage to 4\u00d7, which may reduce optimal position sizing and potential returns.\n    - **Slippage**: Tight stops (e.g., 5% of ATR) can be vulnerable to slippage, especially in volatile markets or with large positions.\n    - **Operational Risks**: Early exits, order execution failures, or violations of day-trading rules (e.g., pattern day trader rule) can impact performance.\n    - **Leveraged ETF Decay**: Holding TQQQ overnight or for extended periods can introduce beta slippage due to daily rebalancing; this strategy mitigates this by closing positions intraday.\n    - **Market Regime Dependence**: While the strategy is market-neutral, extreme volatility or structural market changes (e.g., circuit breakers) may affect performance.\n    - **Data Quality**: Accurate 5-minute data is critical; discrepancies in candle formation (e.g., due to data provider delays) can lead to incorrect signals.\n  ",
+  "confidence_score": "90%"
+}

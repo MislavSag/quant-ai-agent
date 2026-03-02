@@ -1,0 +1,36 @@
+{
+  "title": "Volatility and Correlation Modeling of Indian Stocks Using GARCH Models",
+  "relevant": true,
+  "summary": "The paper explores various GARCH models to predict conditional variance in high-frequency tick-by-tick data of heavily traded Indian stocks, specifically State Bank of India (SBI) and Tata (TATA). It discusses volatility-based strategies, mean reversion strategies, and pairs trading strategies based on the predicted volatility and dynamic conditional correlations.",
+  "implementation_steps": [
+    "Step 1: Collect high-frequency tick-by-tick data for SBI and TATA stocks.",
+    "Step 2: Preprocess the data to calculate returns and ensure it is stationary.",
+    "Step 3: Implement the GARCH(1,1) model to estimate and predict volatility for SBI and TATA stocks.",
+    "Step 4: Analyze the residuals of the GARCH model to identify mean reversion opportunities.",
+    "Step 5: Use the DCC-GARCH model to estimate dynamic conditional correlations between SBI and TATA stocks.",
+    "Step 6: Develop a volatility-based strategy by buying options or other volatility-sensitive instruments based on predicted volatility.",
+    "Step 7: Develop a mean reversion strategy based on the residuals of the GARCH model.",
+    "Step 8: Develop a pairs trading strategy based on the dynamic conditional correlations between SBI and TATA stocks.",
+    "Step 9: Backtest the strategies using historical data to evaluate their performance.",
+    "Step 10: Optimize the strategies based on backtesting results and implement them in a live trading environment."
+  ],
+  "keywords": [
+    "GARCH models",
+    "volatility prediction",
+    "mean reversion",
+    "pairs trading",
+    "dynamic conditional correlation",
+    "high-frequency data"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "high-frequency tick-by-tick data",
+    "price data",
+    "volume data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The effectiveness of the strategies depends on the accuracy of the GARCH models and the market conditions.",
+  "confidence_score": "85%"
+}

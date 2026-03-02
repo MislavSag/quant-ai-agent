@@ -1,0 +1,49 @@
+{
+  "title": "Combining Value and Momentum Signals in Long-Only Portfolios: A Transaction-Cost-Efficient Strategy",
+  "relevant": true,
+  "summary": "\n    This paper proposes a quantitative trading strategy that integrates **value** and **momentum** signals into a single long-only portfolio to improve risk-adjusted returns while minimizing transaction costs. The core idea is to avoid the high turnover associated with pure momentum strategies and the underperformance of pure value strategies after costs by leveraging *unfavorable* information from both signals.\n\n    Two primary approaches are evaluated:\n    1. **Avg. V/M Strategy**: Stocks are ranked by their average percentile rank across value (e.g., book-to-market ratio) and momentum (e.g., past 12-month returns). Portfolios are formed by selecting stocks with the highest combined scores. This method increases momentum exposure but suffers from higher turnover due to the fast-moving momentum signal.\n    2. **Value | m > 50% Strategy**: A value-driven portfolio that only buys stocks if their momentum score exceeds 50% (neutral) and sells if momentum falls below 50%. This reduces turnover by prioritizing the slower value signal while using momentum as a secondary filter.\n\n    The **Value | m > 50%** strategy is favored in high-transaction-cost environments or when the value premium dominates, as it achieves lower turnover (e.g., ~50% annualized vs. ~100%+ for pure momentum) and higher Sharpe ratios after costs. For small-cap stocks, the combined strategies outperform the market by **3\u20135% annually** after transaction costs, with Sharpe ratio improvements of **0.16\u20130.20**.\n\n    Key enhancements include:\n    - **Turnover reduction**: By requiring both signals to align (e.g., high value *and* positive momentum for buys), the strategy avoids frequent rebalancing.\n    - **Negative signal utilization**: Stocks with strong value but poor momentum (or vice versa) are excluded, improving portfolio efficiency.\n    - **Scalability**: The approach works for both small-cap and large-cap universes, though small-caps benefit more due to higher value/momentum premia.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - Select a broad universe of stocks (e.g., NYSE/AMEX/NASDAQ) with market capitalization and liquidity filters to exclude micro-caps or illiquid stocks.\n    - For small-cap strategies, focus on the bottom 20% of market cap; for large-cap, use the top 50%.\n    - Ensure survivorship-bias-free data is used (e.g., CRSP or QuantConnect\u2019s US Equity universe).\n    ",
+    "\n    **Step 2: Signal Calculation**\n    - **Value Signal**: Compute the book-to-market (B/M) ratio for each stock using the most recent quarterly financials. Rank stocks into percentiles (1\u2013100) within their market-cap group (small/large).\n    - **Momentum Signal**: Calculate the past 12-month total return (skipping the most recent month to avoid short-term reversals). Rank stocks into percentiles (1\u2013100) within their market-cap group.\n    - *Note*: Normalize signals by market cap to avoid size bias.\n    ",
+    "\n    **Step 3: Combined Ranking (Avg. V/M Strategy)**\n    - For each stock, compute the average of its value and momentum percentile ranks.\n    - Example: A stock with value rank 80 and momentum rank 90 gets a combined score of 85.\n    - Sort stocks by this combined score in descending order.\n    ",
+    "\n    **Step 4: Portfolio Construction (Avg. V/M)**\n    - Select the top *N* stocks (e.g., top 20%) by combined score to form the portfolio.\n    - Weight stocks by market capitalization (value-weighted) or equally (equal-weighted).\n    - Rebalance monthly, replacing stocks that fall outside the top *N* with new qualifiers.\n    ",
+    "\n    **Step 5: Portfolio Construction (Value | m > 50% Strategy)**\n    - **Initial Screen**: Select stocks with value ranks above a threshold (e.g., top 30%).\n    - **Momentum Filter**: From this subset, only buy stocks with momentum ranks > 50% (neutral).\n    - **Sell Rule**: Sell stocks if their value rank drops below the threshold *or* their momentum rank falls below 50%.\n    - Rebalance monthly, adjusting holdings to maintain the value+momentum criteria.\n    ",
+    "\n    **Step 6: Transaction Cost Management**\n    - Estimate round-trip trading costs (e.g., 0.5% for large-caps, 1.5% for small-caps) and adjust position sizes accordingly.\n    - For small-caps, use wider buy/sell thresholds (e.g., buy at 95th percentile, sell at 65th) to reduce turnover.\n    - Implement a buffer zone (e.g., \u00b15%) around thresholds to avoid unnecessary trades.\n    ",
+    "\n    **Step 7: Risk Controls**\n    - Cap individual stock weights at 5% of the portfolio to avoid concentration risk.\n    - Limit sector exposure to \u00b110% of the benchmark (e.g., S&P 500 or Russell 2000).\n    - Monitor leverage (if any) to ensure it stays below 1.5x.\n    ",
+    "\n    **Step 8: Performance Evaluation**\n    - Compute annualized returns, volatility, and Sharpe ratios (before/after transaction costs).\n    - Regress portfolio returns against the 4-factor model (Market, SMB, HML, MOM) to decompose alpha.\n    - Compare against benchmarks (e.g., market index, pure value, pure momentum) and the 50/50 linear combination.\n    ",
+    "\n    **Step 9: Backtesting & Optimization**\n    - Backtest over a 10+ year period with walk-forward optimization to avoid overfitting.\n    - Test sensitivity to:\n      - Signal lookback periods (e.g., 6-month vs. 12-month momentum).\n      - Rebalance frequency (monthly vs. quarterly).\n      - Threshold levels (e.g., top 20% vs. top 30% for value).\n    - Optimize for after-cost Sharpe ratio, not gross returns.\n    ",
+    "\n    **Step 10: Live Implementation**\n    - Deploy the strategy on a platform like QuantConnect, using their built-in universe selection and ranking tools.\n    - Use limit orders to minimize slippage, especially for small-caps.\n    - Monitor portfolio turnover and adjust thresholds if costs exceed 1.5% round-trip.\n    "
+  ],
+  "keywords": [
+    "value investing",
+    "momentum investing",
+    "combined ranking",
+    "transaction cost optimization",
+    "long-only portfolio",
+    "book-to-market ratio",
+    "price momentum",
+    "turnover reduction",
+    "Sharpe ratio",
+    "factor investing",
+    "small-cap premium",
+    "4-factor model",
+    "threshold-based trading",
+    "walk-forward optimization",
+    "market-cap weighting"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily/weekly price data (for momentum calculation)",
+    "quarterly fundamental data (for book-to-market ratio)",
+    "market capitalization data",
+    "sector classification data",
+    "transaction cost estimates (bid-ask spreads, commissions)",
+    "risk-free rate (for Sharpe ratio calculation)",
+    "benchmark index returns (e.g., S&P 500, Russell 2000)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean, survivorship-bias-free fundamental data (e.g., CRSP/Compustat), which may not be available in all regions or for all stocks.\n    - **Transaction Cost Assumptions**: Performance is sensitive to cost estimates; actual costs may vary by broker or market conditions.\n    - **Market Regime Risk**: The strategy may underperform during periods where neither value nor momentum premia are present (e.g., prolonged bear markets).\n    - **Small-Cap Liquidity**: High turnover in small-cap portfolios may lead to slippage if not managed carefully.\n    - **Lookahead Bias**: Quarter-end financials for book-to-market may introduce slight timing delays; ensure proper point-in-time data is used.\n    - **Concentration Risk**: The top-ranked stocks may cluster in specific sectors (e.g., financials for value), requiring sector neutrality constraints.\n  ",
+  "confidence_score": "92%"
+}

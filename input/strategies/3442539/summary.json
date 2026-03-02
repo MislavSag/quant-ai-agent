@@ -1,0 +1,56 @@
+{
+  "title": "Reinvigorating Value Investing: An Adjusted Strategy Incorporating Intangible Assets",
+  "relevant": true,
+  "summary": "\n    The paper analyzes the decline of traditional value investing (long undervalued 'value' stocks, short overvalued 'glamour' stocks) since 2007, attributing it to two key factors:\n    1) **Accounting deficiencies**: Intangible investments (R&D, IT, branding) are expensed immediately, distorting book values and misclassifying stocks.\n    2) **Economic shifts**: Glamour stocks (e.g., tech) became more stable, while value stocks faced financial constraints, reducing mean reversion.\n\n    The authors propose an **adjusted value strategy** that capitalizes intangible investments (R&D, SG&A) and amortizes them over 5 years, recalculating book values. This adjustment:\n    - Reclassifies ~30% of stocks between 'value' and 'glamour' portfolios.\n    - Outperforms the traditional Fama-French HML strategy in 34/39 years (1970\u20132018), with sharper mean reversion.\n    - Generates positive returns even when the unadjusted strategy fails (e.g., post-2007).\n\n    **Key Insights for Strategy Design**:\n    - **Intangible-adjusted book value** better identifies true 'value traps' and overvalued glamour stocks.\n    - **Escapees** (value stocks that transition to higher valuation tiers) share traits: high intangible investment rates, steady sales growth, debt-financed share repurchases.\n    - **Catalysts for value rebound**: Regulatory cracks on glamour sectors (e.g., tech/pharma) or financial sector recovery.\n\n    The strategy exploits **mean reversion** driven by transitory mispricing (accounting distortions) and systematic factors (economic stability shifts).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Universe Selection**\n    - **Asset Class**: U.S. equities (or global developed markets if data permits).\n    - **Filters**:\n      1. Exclude financial stocks (book value distortions from leverage).\n      2. Exclude utilities (regulated assets may not reflect intangible adjustments).\n      3. Minimum market cap: $200M (to avoid microcap illiquidity).\n      4. Minimum price: $5 (to avoid penny stocks).\n      5. Exclude stocks with negative book equity or earnings (to avoid extreme outliers).\n    - **Data Requirements**: Monthly stock prices, market cap, book value, income statement (R&D, SG&A expenses), sales growth, debt issuance, and share repurchase data.\n    ",
+    "\n    **Step 2: Adjust Book Values for Intangibles**\n    - For each stock, calculate **adjusted book equity** as:\n      1. **Capitalize Intangibles**:\n         - Identify intangible expenses: R&D (from income statement) + 20% of SG&A (proxy for brand/IT investment).\n         - Capitalize these expenses (add to assets) and create an **intangible asset pool**.\n      2. **Amortize Intangibles**:\n         - Amortize the intangible pool linearly over 5 years (20% annual deduction).\n         - Adjusted Book Value = Reported Book Value + Intangible Pool - Cumulative Amortization.\n      3. **Edge Cases**:\n         - If a firm has no R&D/SG&A, use reported book value.\n         - If adjusted book value becomes negative, exclude the stock.\n    - **Output**: Adjusted book equity per share for each stock.\n    ",
+    "\n    **Step 3: Calculate Adjusted Market-to-Book (M/B) Ratio**\n    - For each stock, compute:\n      - Adjusted M/B = (Market Price) / (Adjusted Book Value per Share).\n    - **Breakpoint Calculation**:\n      1. Rank all stocks by adjusted M/B.\n      2. Identify the 30th and 70th percentiles (or tertiles if preferred) as breakpoints for 'value' (low M/B) and 'glamour' (high M/B) portfolios.\n    ",
+    "\n    **Step 4: Construct Long-Short Portfolios**\n    - **Long Portfolio ('Value')**:\n      - Select stocks in the bottom 30% of adjusted M/B.\n      - **Additional Filters for 'Escapees'**:\n        1. Intangible investment rate (R&D + 20% SG&A) / Total Assets > 5% (historical threshold for escapees).\n        2. Sales growth > 0% (steady business model).\n        3. Net debt issuance > 0 or share repurchases > 0 (financial flexibility).\n      - Weight stocks by market cap (or equal-weight if preferred).\n    - **Short Portfolio ('Glamour')**:\n      - Select stocks in the top 30% of adjusted M/B.\n      - **Exclude** stocks with:\n        - High intangible investment rates (potential false glamour).\n        - Extreme momentum (top 10% past 12-month returns) to avoid shorting bubbles.\n      - Weight stocks by market cap.\n    - **Hedging**: Ensure dollar-neutral exposure (e.g., 100% long, 100% short).\n    ",
+    "\n    **Step 5: Portfolio Rebalancing**\n    - **Frequency**: Rebalance annually in June (aligns with Fama-French methodology and fiscal year-ends).\n    - **Steps**:\n      1. Recalculate adjusted book values using latest annual reports (lagged by 3\u20136 months to ensure data availability).\n      2. Re-rank stocks by adjusted M/B and reclassify portfolios.\n      3. Adjust positions to maintain target weights, accounting for:\n         - Corporate actions (splits, dividends).\n         - Delistings (assume proceeds are reinvested in remaining stocks).\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Leverage Constraints**: Limit gross exposure to 200% (100% long, 100% short).\n    - **Sector Neutrality**: Constrain portfolio sector weights to \u00b15% of the market (to avoid sector bets).\n    - **Volatility Targeting**: Scale positions to target annualized volatility of 10\u201315% (using rolling 36-month standard deviation).\n    - **Stop-Loss**: If the short portfolio experiences a >20% drawdown in a month (potential short squeeze), reduce short exposure by 50% until next rebalance.\n    ",
+    "\n    **Step 7: Transaction Cost Control**\n    - **Slippage Model**: Assume 10 bps for trades (adjust based on backtest).\n    - **Turnover Constraint**: Limit monthly turnover to <20% by:\n      - Overlapping 50% of positions between rebalances (if a stock remains in the same portfolio).\n      - Using volume-weighted average price (VWAP) execution for large trades.\n    - **Shorting Fees**: Exclude stocks with short interest > 20% or borrow fees > 2% annually.\n    ",
+    "\n    **Step 8: Performance Attribution**\n    - **Benchmark**: Compare against:\n      1. Traditional Fama-French HML factor (unadjusted M/B).\n      2. Market-neutral equity index (e.g., S&P 500 minus risk-free rate).\n    - **Decomposition**:\n      - **Intangible Adjustment Alpha**: Return difference between adjusted and unadjusted strategies.\n      - **Escapee Effect**: Performance of long portfolio stocks that transition to higher M/B tiers.\n    ",
+    "\n    **Step 9: Catalyst Monitoring (Optional Overlay)**\n    - **Macro Filters**:\n      1. **Glamour Sector Regulation**: Increase short exposure to tech/pharma if antitrust actions are announced.\n      2. **Financial Sector Health**: Increase long exposure to value if bank stress tests improve.\n    - **Implementation**:\n      - Use binary flags (0/1) to tilt portfolio weights by \u00b120% based on catalysts.\n      - Source data from regulatory filings (e.g., FTC actions) or Fed stress test results.\n    ",
+    "\n    **Step 10: Backtesting Protocol**\n    - **Period**: 1990\u20132023 (covers pre- and post-intangible economy shifts).\n    - **Walk-Forward Optimization**:\n      - Train on 1990\u20132005, test on 2006\u20132023.\n      - Optimize breakpoints (30/70 vs. tertiles) and intangible amortization period (3\u20137 years).\n    - **Metrics**:\n      - Annualized return, Sharpe ratio, max drawdown.\n      - Compare adjusted vs. unadjusted strategy during:\n        - Tech bubble (1998\u20132000).\n        - Post-2007 value underperformance.\n    "
+  ],
+  "keywords": [
+    "value investing",
+    "market-to-book ratio",
+    "intangible assets",
+    "R&D capitalization",
+    "adjusted book value",
+    "long-short equity",
+    "mean reversion",
+    "Fama-French HML",
+    "glamour stocks",
+    "escapee stocks",
+    "sales growth",
+    "share repurchases",
+    "sector neutrality",
+    "amortization",
+    "accounting distortions",
+    "short interest",
+    "volatility targeting",
+    "walk-forward optimization"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "monthly price data",
+    "market capitalization",
+    "book value (quarterly)",
+    "income statement (R&D, SG&A expenses)",
+    "sales growth (annual)",
+    "debt issuance data",
+    "share repurchase data",
+    "short interest data",
+    "sector classification",
+    "corporate actions (splits, dividends)",
+    "delisting returns"
+  ],
+  "limitations": "\n    1. **Data Availability**:\n       - Intangible expenses (e.g., brand development) may not be fully disclosed in financial statements.\n       - Pre-1990 data may lack granular R&D/SG&A breakdowns.\n    2. **Implementation Challenges**:\n       - Amortization period (5 years) is an assumption; sensitivity to this parameter is untested.\n       - Shorting glamour stocks may face high borrow costs during bubbles (e.g., tech in 1999).\n    3. **Macro Risks**:\n       - Strategy underperforms in prolonged low-interest-rate environments (e.g., 2010s), where glamour stocks thrive.\n       - Relies on mean reversion, which may break down during structural economic shifts (e.g., AI-driven intangible growth).\n    4. **Operational Risks**:\n       - Adjusted book value calculations require clean fundamental data; errors in R&D/SG&A classification can distort signals.\n       - Escapee filters (sales growth, repurchases) may introduce look-ahead bias if not lagged properly.\n  ",
+  "confidence_score": "88%"
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Twin Momentum Strategy",
+  "relevant": true,
+  "summary": "The Twin Momentum Strategy combines price momentum and fundamental momentum to generate higher returns than either strategy alone. It involves taking long positions in stocks with high past returns and high fundamental momentum, and short positions in stocks with low past returns and low fundamental momentum.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Collect historical price data and fundamental data (e.g., ROE, ROA, EARN, APE, CPA, GPA, NPY) for a universe of stocks over a significant period (e.g., 5 years).",
+    "Step 2: Calculate Past Returns",
+    "Calculate the past returns for each stock over a specified lookback period (e.g., 6 months).",
+    "Step 3: Calculate Fundamental Momentum",
+    "Calculate the fundamental momentum for each stock using the specified fundamental variables. This can be done by ranking stocks based on their fundamental variables and assigning a score.",
+    "Step 4: Rank Stocks",
+    "Rank stocks based on their past returns and fundamental momentum scores. Divide the stocks into quintiles based on these rankings.",
+    "Step 5: Construct Portfolios",
+    "Construct long portfolios by selecting stocks in the top quintile of both past returns and fundamental momentum. Construct short portfolios by selecting stocks in the bottom quintile of both past returns and fundamental momentum.",
+    "Step 6: Rebalance Portfolios",
+    "Rebalance the portfolios monthly to maintain the top and bottom quintile positions based on the most recent data.",
+    "Step 7: Backtest the Strategy",
+    "Backtest the strategy over the historical period to evaluate its performance, including returns, Sharpe ratio, and other relevant metrics."
+  ],
+  "keywords": [
+    "momentum",
+    "fundamental momentum",
+    "price momentum",
+    "twin momentum",
+    "ROE",
+    "ROA",
+    "EARN",
+    "APE",
+    "CPA",
+    "GPA",
+    "NPY"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "fundamental data"
+  ],
+  "limitations": "Assumes historical price and fundamental data is available and no transaction costs. The strategy may be sensitive to market conditions and investor sentiment.",
+  "confidence_score": "85%"
+}

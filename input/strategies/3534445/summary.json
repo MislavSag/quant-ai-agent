@@ -1,0 +1,54 @@
+{
+  "title": "Optimal Mean-Reverting Trading Strategy with Stop-Loss and Take-Profit Bounds for Sharpe Ratio Maximization",
+  "relevant": true,
+  "summary": "\n    This paper describes a **mean-reverting trading strategy** that maximizes the Sharpe Ratio (SR) by dynamically setting **stop-loss (SL)** and **take-profit (TP)** bounds based on the asset's **mean reversion speed (\u03ba\u2032)** and **volatility (\u03c3\u2032)**. The strategy assumes the asset price follows an **Ornstein-Uhlenbeck (O-U) process**, a stochastic differential equation (SDE) that models mean-reverting behavior. The optimal SL and TP levels are derived as:\n    - **Stop-loss (x\u2032_sl)**: Entry price \u2212 (\u03c3\u2032/\u03ba\u2032)\n    - **Take-profit (x\u2032_tp)**: Entry price + (\u03c3\u2032/\u03ba\u2032)\n\n    The strategy also explores **four variations of a mean-reversion range-trading approach** based on buying at support (l) and selling at resistance (u), with adjustable buffers (\u03b4, \u03b41, \u03b42) to account for imperfect price attainment. These variations are:\n    1. **Basic range trading**: Buy at l, sell at u.\n    2. **Conservative exit**: Buy at l, sell at u \u2212 \u03b4.\n    3. **Conservative entry**: Buy at l + \u03b4, sell at u.\n    4. **Double-buffered**: Buy at l + \u03b41, sell at u \u2212 \u03b42.\n\n    The O-U process parameters (\u03ba\u2032, \u03c3\u2032) are estimated using **Ordinary Least Squares (OLS) regression** on historical price data. The strategy is designed for **tactical execution** and can adapt to different market regimes by recalibrating \u03ba\u2032 and \u03c3\u2032.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - Select an asset (e.g., equity, ETF, or futures contract) with suspected mean-reverting behavior.\n    - Obtain **historical price data** (daily or intraday) for the asset, including open, high, low, close, and volume.\n    - Clean the data: remove outliers, adjust for corporate actions (splits, dividends), and ensure no missing values.\n    - Compute **log returns** or **percentage returns** for stationarity.\n    ",
+    "\n    **Step 2: Estimate Ornstein-Uhlenbeck (O-U) Process Parameters**\n    - The O-U process is defined as: dx\u2032_t = \u03ba\u2032(\u03bc \u2212 x\u2032_t)dt + \u03c3\u2032dW_t, where:\n      - x\u2032_t: Asset price at time t.\n      - \u03ba\u2032: Mean reversion speed (how quickly price reverts to \u03bc).\n      - \u03bc: Long-term mean price (assumed to be the historical average for simplicity).\n      - \u03c3\u2032: Volatility of the process.\n      - dW_t: Wiener process (random noise).\n    - **Method 1: OLS Regression for Discretized O-U Process**\n      - Discretize the O-U process: \u0394x\u2032_t = \u03ba\u2032(\u03bc \u2212 x\u2032_{t-1})\u0394t + \u03c3\u2032\u03b5_t, where \u03b5_t ~ N(0, \u0394t).\n      - Rearrange: x\u2032_t \u2212 x\u2032_{t-1} = \u03ba\u2032\u03bc\u0394t \u2212 \u03ba\u2032\u0394tx\u2032_{t-1} + \u03c3\u2032\u03b5_t.\n      - Run OLS regression: Regress (x\u2032_t \u2212 x\u2032_{t-1}) on (1, x\u2032_{t-1}).\n        - The coefficient of x\u2032_{t-1} gives \u2212\u03ba\u2032\u0394t \u2192 Solve for \u03ba\u2032.\n        - The coefficient of the intercept gives \u03ba\u2032\u03bc\u0394t \u2192 Solve for \u03bc.\n        - \u03c3\u2032 is the standard error of the regression residuals, scaled by \u221a\u0394t.\n      - Example: For daily data, \u0394t = 1/252 (assuming 252 trading days/year).\n    - **Method 2: Maximum Likelihood Estimation (MLE)**\n      - Use the transition density of the O-U process to estimate \u03ba\u2032, \u03bc, and \u03c3\u2032 via MLE.\n      - Libraries like `scipy.optimize` or `statsmodels` can be used for this.\n    - **Validation**: Check that \u03ba\u2032 > 0 (confirming mean reversion) and that residuals are normally distributed.\n    ",
+    "\n    **Step 3: Calculate Optimal Stop-Loss and Take-Profit Bounds**\n    - For the **Sharpe Ratio-maximizing strategy**:\n      - Stop-loss (SL) = Entry price \u2212 (\u03c3\u2032/\u03ba\u2032).\n      - Take-profit (TP) = Entry price + (\u03c3\u2032/\u03ba\u2032).\n    - Example: If \u03ba\u2032 = 0.5, \u03c3\u2032 = 0.1, and entry price = $100:\n      - SL = $100 \u2212 (0.1/0.5) = $98.\n      - TP = $100 + (0.1/0.5) = $102.\n    - For the **range-trading variations**, identify support (l) and resistance (u) using:\n      - **Rolling min/max**: Use a lookback window (e.g., 20 days) to find l and u.\n      - **Bollinger Bands**: l = lower band, u = upper band.\n      - **Historical extremes**: Use percentile-based thresholds (e.g., 5th and 95th percentiles).\n    ",
+    "\n    **Step 4: Implement the Mean-Reverting Strategy (O-U Based)**\n    - **Entry Rules**:\n      - Go **long** when price < \u03bc \u2212 z*\u03c3 (e.g., z = 1 for 1 standard deviation below mean).\n      - Go **short** when price > \u03bc + z*\u03c3.\n      - Alternatively, enter when price crosses SL/TP bounds of a prior trade.\n    - **Exit Rules**:\n      - Exit long when price hits TP (x\u2032_tp) or SL (x\u2032_sl).\n      - Exit short when price hits TP (x\u2032_tp) or SL (x\u2032_sl).\n      - If no SL/TP hit, exit at a **maximum holding period** (e.g., 5 days) to avoid drift.\n    - **Position Sizing**:\n      - Allocate a fixed fraction of capital (e.g., 1%) per trade.\n      - Scale position size inversely with volatility (\u03c3\u2032) to control risk.\n    ",
+    "\n    **Step 5: Implement Range-Trading Variations**\n    - **Strategy 1: Basic Range Trading**\n      - Buy when price \u2264 l (support).\n      - Sell when price \u2265 u (resistance).\n      - Repeat.\n    - **Strategy 2: Conservative Exit**\n      - Buy when price \u2264 l.\n      - Sell when price \u2265 u \u2212 \u03b4 (e.g., \u03b4 = 0.5% of u).\n      - Repeat.\n    - **Strategy 3: Conservative Entry**\n      - Buy when price \u2264 l + \u03b4 (e.g., \u03b4 = 0.5% of l).\n      - Sell when price \u2265 u.\n      - Repeat.\n    - **Strategy 4: Double-Buffered**\n      - Buy when price \u2264 l + \u03b41.\n      - Sell when price \u2265 u \u2212 \u03b42.\n      - Optimize \u03b41 and \u03b42 via backtesting (e.g., grid search over \u03b41, \u03b42 \u2208 [0.1%, 2%]).\n    - **Buffer Calculation**:\n      - \u03b4 can be set as a fraction of the range (u \u2212 l), e.g., \u03b4 = 0.1*(u \u2212 l).\n      - Alternatively, use volatility scaling: \u03b4 = k*\u03c3\u2032, where k \u2208 [0.5, 2].\n    ",
+    "\n    **Step 6: Backtest the Strategy**\n    - **Walk-Forward Optimization**:\n      - Split data into in-sample (training) and out-of-sample (testing) periods.\n      - Re-estimate \u03ba\u2032, \u03bc, \u03c3\u2032 every 6\u201312 months to adapt to regime changes.\n    - **Performance Metrics**:\n      - Sharpe Ratio (SR) = (Mean Return) / (Standard Deviation of Returns).\n      - Sortino Ratio (focus on downside deviation).\n      - Maximum Drawdown.\n      - Win Rate (% of trades profitable).\n      - Profit Factor (Gross Profit / Gross Loss).\n    - **Transaction Costs**:\n      - Assume a fixed cost per trade (e.g., 0.1% of trade value) or use broker-specific fees.\n      - Adjust SL/TP bounds to account for costs (e.g., widen bounds by 2*cost).\n    - **Benchmarking**:\n      - Compare against buy-and-hold or a naive mean-reversion strategy (e.g., RSI-based).\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Position Limits**: Cap exposure to any single asset (e.g., 5% of portfolio).\n    - **Volatility Scaling**: Reduce position sizes when \u03c3\u2032 increases.\n    - **Drawdown Limits**: Stop trading if portfolio drawdown exceeds 10%.\n    - **Correlation Checks**: Avoid over-concentration in correlated assets (e.g., multiple tech stocks).\n    - **Stress Testing**: Simulate performance during crises (e.g., 2008, 2020) or mean-reversion breakdowns.\n    ",
+    "\n    **Step 8: Live Deployment (QuantConnect Implementation)**\n    - **Algorithm Structure**:\n      1. **Initialize**: Set parameters (lookback window, z-score threshold, \u03b4 buffers).\n      2. **OnData**: For each bar:\n         - Update O-U parameters (\u03ba\u2032, \u03bc, \u03c3\u2032) using rolling OLS.\n         - Check for entry/exit signals based on current price vs. l, u, SL, TP.\n         - Execute trades if signals are triggered.\n      3. **Portfolio Construction**: Allocate capital across multiple mean-reverting assets for diversification.\n    - **Example Pseudocode**:\n      - If not invested and price < l + \u03b41: Buy.\n      - If long and price \u2265 u \u2212 \u03b42: Sell.\n      - If long and price \u2264 SL: Exit with loss.\n      - If short and price \u2264 l + \u03b41: Cover.\n      - If short and price \u2265 TP: Cover with profit.\n    - **Optimization**:\n      - Use QuantConnect\u2019s backtester to optimize \u03b41, \u03b42, z, and holding period.\n      - Avoid overfitting by testing on multiple assets/time periods.\n    "
+  ],
+  "keywords": [
+    "mean reversion",
+    "Ornstein-Uhlenbeck process",
+    "Sharpe Ratio optimization",
+    "stop-loss",
+    "take-profit",
+    "OLS regression",
+    "range trading",
+    "support/resistance",
+    "volatility scaling",
+    "walk-forward optimization",
+    "maximum drawdown",
+    "position sizing",
+    "Bollinger Bands",
+    "rolling min/max",
+    "tactical execution",
+    "correlated assets",
+    "regime change",
+    "transaction costs",
+    "Sortino Ratio",
+    "profit factor"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "forex",
+    "commodities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data (OHLCV)",
+    "log returns or percentage returns",
+    "volatility estimates (rolling standard deviation)",
+    "correlation matrix (for multi-asset strategies)",
+    "transaction cost data (slippage, fees)"
+  ],
+  "limitations": "\n    - **Model Risk**: Assumes prices follow an O-U process; breakdowns in mean reversion (e.g., trends, jumps) can lead to large losses.\n    - **Parameter Estimation Error**: OLS/MLE estimates of \u03ba\u2032 and \u03c3\u2032 may be noisy, especially for short histories.\n    - **Regime Dependence**: Mean reversion strength (\u03ba\u2032) can vary over time (e.g., weaker in bull markets).\n    - **Transaction Costs**: Frequent trading may erode profits if costs are high.\n    - **Liquidity Risk**: Strategies may underperform for illiquid assets due to slippage.\n    - **Buffer Selection**: \u03b41 and \u03b42 require optimization; suboptimal choices reduce profitability.\n    - **Non-Normality**: Fat tails or skewness in returns can invalidate O-U assumptions.\n    - **Multi-Asset Complexity**: Correlated assets require portfolio-level risk management.\n  ",
+  "confidence_score": "88%"
+}

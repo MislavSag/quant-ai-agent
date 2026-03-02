@@ -1,0 +1,35 @@
+{
+  "title": "Mean-Reverting OU-Based Trading Strategy",
+  "relevant": true,
+  "summary": "This strategy models the log-price of a security as an Ornstein-Uhlenbeck (OU) process and trades based on symmetric bands around the mean. The strategy involves entering a long position when the price hits a lower band and exiting when it hits an upper band, with the bands optimized for expected return or Sharpe ratio. The strategy incorporates transaction costs and can be implemented in real-time for high-frequency trading.",
+  "implementation_steps": [
+    "Step 1: Estimate the OU parameters (mean reversion speed \u03b1 and volatility \u03b7) from historical log-price data using maximum likelihood estimation or other statistical methods.",
+    "Step 2: Define symmetric trading bands around the OU mean. The lower band (a) and upper band (m) should be symmetric (m = -a).",
+    "Step 3: Calculate the expected trade length (E[T]) and its variance (Var(T)) using the first-passage time moments for the OU process.",
+    "Step 4: Compute the expected return per unit time (\u03bc) and the variance of return per unit time (\u03c3\u00b2) using the formulas provided in the paper.",
+    "Step 5: Optimize the band width (a and m) to maximize either the expected return or the Sharpe ratio, considering transaction costs (c).",
+    "Step 6: Implement the trading rules: go long when the price hits the lower band (a) and exit when the price hits the upper band (m).",
+    "Step 7: Continuously monitor the price and adjust the bands if necessary based on changes in the OU parameters or transaction costs.",
+    "Step 8: Backtest the strategy using historical data to validate its performance and adjust parameters as needed."
+  ],
+  "keywords": [
+    "mean reversion",
+    "Ornstein-Uhlenbeck process",
+    "symmetric bands",
+    "high-frequency trading",
+    "transaction costs",
+    "Sharpe ratio"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures",
+    "forex"
+  ],
+  "frequency": "intraday",
+  "data_requirements": [
+    "log-price data",
+    "transaction cost data"
+  ],
+  "limitations": "The strategy assumes that the log-price follows an OU process and that transaction costs are constant. It also requires accurate estimation of OU parameters and may be sensitive to changes in market conditions.",
+  "confidence_score": "85%"
+}

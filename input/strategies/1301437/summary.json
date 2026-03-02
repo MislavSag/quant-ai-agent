@@ -1,0 +1,38 @@
+{
+  "title": "Option-Implied Betas for Trading Strategies",
+  "relevant": true,
+  "summary": "The paper discusses the use of option-implied betas to improve the prediction of stock returns and the construction of trading strategies. Option-implied betas are derived from option prices and are shown to have smaller prediction errors and a more monotonic risk-return relationship compared to historical betas. The paper suggests several strategies, including beta-sorted portfolios, dynamic beta targeting, and pairs trading based on implied correlations.",
+  "implementation_steps": [
+    "Step 1: Compute option-implied betas for all stocks using the authors\u2019 parametric correlation model.",
+    "Step 2: Sort stocks into quintiles (or deciles) by implied beta.",
+    "Step 3: Go long the high-beta portfolio and short the low-beta portfolio.",
+    "Step 4: Rebalance the portfolio at a chosen frequency (e.g., monthly).",
+    "Step 5: For dynamic beta targeting, estimate the implied beta of the portfolio.",
+    "Step 6: If the implied beta is higher than the target, short a market index or use futures to reduce exposure.",
+    "Step 7: If the implied beta is lower than the target, go long index futures to increase exposure.",
+    "Step 8: Re-estimate implied betas regularly to keep the portfolio on target.",
+    "Step 9: For pairs trading, compute implied correlations between pairs of stocks.",
+    "Step 10: Look for pairs with unusually low implied correlation, suggesting a potential divergence.",
+    "Step 11: Trade the pair by long-shorting the expected relative move.",
+    "Step 12: Close the trade when the implied correlation reverts to its mean."
+  ],
+  "keywords": [
+    "option-implied betas",
+    "beta-sorted portfolios",
+    "dynamic beta targeting",
+    "pairs trading",
+    "implied correlations"
+  ],
+  "asset_classes": [
+    "equities",
+    "futures"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "option price data",
+    "stock price data",
+    "market index data"
+  ],
+  "limitations": "The strategy assumes that historical price data and option price data are available and that transaction costs are negligible.",
+  "confidence_score": "85%"
+}

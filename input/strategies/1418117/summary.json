@@ -1,0 +1,45 @@
+{
+  "title": "New Three-Factor Model with Investment and ROE Factors",
+  "relevant": true,
+  "summary": "The paper introduces a new three-factor model that includes an investment factor (investment-to-assets, I/A) and a return-on-equity (ROE) factor alongside the market factor. The model shows that higher investment (high I/A) is negatively correlated with expected returns, while higher profitability (high ROE) is positively correlated. The paper suggests that many classic long-short strategies (e.g., value, momentum) lose their edge when these factors are controlled for. The paper provides a method to build factor-based signals by triple-sorting stocks on I/A, ROE, and size, and forming long-short portfolios based on these factors.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical financial data for all NYSE/Amex/NASDAQ stocks, including price data, market capitalization, investment-to-assets (I/A), and return-on-equity (ROE).",
+    "Step 1.2: Ensure data is available for at least the past 10 years for robust backtesting.",
+    "Step 2: Triple-Sort Stocks",
+    "Step 2.1: At the end of each month, sort all stocks into terciles based on their I/A ratios (low 30%, middle 40%, high 30%).",
+    "Step 2.2: Independently sort the same stocks into terciles based on their ROE (low 30%, middle 40%, high 30%).",
+    "Step 2.3: Independently sort the same stocks into terciles based on their market capitalization (size).",
+    "Step 3: Form Long-Short Portfolios",
+    "Step 3.1: For the investment factor, go long the low I/A tercile and short the high I/A tercile.",
+    "Step 3.2: For the ROE factor, go long the high ROE tercile and short the low ROE tercile.",
+    "Step 3.3: Combine these portfolios with the market factor to obtain the full three-factor expected return estimate.",
+    "Step 4: Rebalance Monthly",
+    "Step 4.1: Rebalance the portfolios at the end of each month to maintain the long-short positions based on the updated I/A, ROE, and size terciles.",
+    "Step 5: Backtest the Strategy",
+    "Step 5.1: Implement the strategy in a backtesting environment using historical data.",
+    "Step 5.2: Evaluate the performance of the strategy by calculating the returns, Sharpe ratio, and other relevant metrics.",
+    "Step 5.3: Compare the performance of the strategy with benchmark indices to assess its effectiveness."
+  ],
+  "keywords": [
+    "investment factor",
+    "ROE factor",
+    "long-short strategy",
+    "triple-sort",
+    "market factor",
+    "value",
+    "momentum"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "price data",
+    "market capitalization data",
+    "investment-to-assets (I/A) data",
+    "return-on-equity (ROE) data"
+  ],
+  "limitations": "The strategy assumes historical price data and financial metrics are available and accurate. Transaction costs and slippage are not accounted for in the backtesting process.",
+  "confidence_score": "85%"
+}

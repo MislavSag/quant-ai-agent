@@ -1,0 +1,48 @@
+{
+  "title": "Optimal Mean-Reverting Pairs Trading with Stop-Loss Constraints and Double Stopping Problems",
+  "relevant": true,
+  "summary": "\n    This paper presents a **quantitative pairs trading strategy** based on mean-reverting price spreads, incorporating **optimal double stopping problems** (entry and exit timing) and **stop-loss constraints**. The core idea is to model the price spread of two co-integrated assets (e.g., ETF pairs like GLD-GDX or GLD-SLV) using an **Ornstein-Uhlenbeck (OU) process** and derive mathematically optimal entry/exit thresholds to maximize expected returns while limiting downside risk via a stop-loss.\n\n    **Key Mechanisms:**\n    1. **Mean Reversion**: The spread between two co-integrated assets is assumed to follow an OU process, reverting to a long-term mean (\u03b8). Trades are initiated when the spread deviates significantly from this mean.\n    2. **Optimal Double Stopping**: The strategy solves for two critical thresholds:\n       - **Entry Region (a*, d*)**: A bounded interval strictly above the stop-loss level (L) where it is optimal to enter the trade. If the spread is too high or too close to L, the strategy waits.\n       - **Exit Region (b*)**: An upper threshold where the position is liquidated to lock in profits. The exit level decreases as the stop-loss level (L) increases.\n    3. **Stop-Loss Constraint**: A dynamic stop-loss (L) caps maximum loss. If the spread hits L, the position is closed immediately. Higher L induces earlier voluntary liquidation at lower take-profit levels.\n    4. **Transaction Costs**: Entry/exit costs (c, \u02c6c) are explicitly incorporated, adjusting the optimal thresholds (e.g., higher costs widen the entry/exit intervals).\n\n    **Empirical Application**:\n    - The paper applies the framework to ETF pairs (e.g., GLD-GDX) using historical price data to estimate OU parameters (\u03bc, \u03b8, \u03c3).\n    - The strategy is rebalanced when the spread crosses the derived thresholds, with positions closed either at b* (profit-taking) or L (stop-loss).\n\n    **Theoretical Contributions**:\n    - Proves that the entry region is a disconnected interval (delay region) where waiting is optimal if the spread is too extreme.\n    - Shows that the optimal liquidation level (b*) decreases monotonically with L until they coincide (immediate liquidation).\n    - Extends to finite-horizon settings using stochastic approximation for buy-low-sell-high strategies.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Select Co-Integrated Asset Pairs**\n    - Choose two highly correlated assets (e.g., ETF pairs like GLD and GDX, or stocks in the same sector).\n    - **Cointegration Test**: Use the Engle-Granger test or Johansen test to confirm a stable long-term relationship.\n      - Regress Asset1 on Asset2: `Asset1_t = \u03b2 * Asset2_t + \u03b5_t`.\n      - Test the residuals (\u03b5_t) for stationarity (ADF test p-value < 0.05).\n    - If cointegrated, the spread `S_t = Asset1_t \u2212 \u03b2 * Asset2_t` is mean-reverting.\n    ",
+    "\n    **Step 2: Estimate Ornstein-Uhlenbeck (OU) Process Parameters**\n    - Model the spread as `dS_t = \u03ba(\u03b8 \u2212 S_t)dt + \u03c3 dW_t`, where:\n      - `\u03ba`: Speed of mean reversion (estimated via OLS on `\u0394S_t = \u03b1 + \u03b2S_{t-1} + \u03b5_t`; \u03ba = -\u03b2).\n      - `\u03b8`: Long-term mean (\u03b8 = \u03b1/\u03ba).\n      - `\u03c3`: Volatility (standard deviation of residuals).\n    - Use historical data (e.g., 1\u20132 years of daily prices) to estimate \u03ba, \u03b8, \u03c3.\n    ",
+    "\n    **Step 3: Define Strategy Parameters**\n    - **Transaction Costs**: Set `c` (exit cost) and `\u02c6c` (entry cost) as fixed percentages (e.g., 0.1% of trade value).\n    - **Stop-Loss Level (L)**: Choose a maximum acceptable loss (e.g., L = \u03b8 \u2212 2\u03c3, or 2 standard deviations below the mean).\n    - **Discount Rate (r)**: Risk-free rate (e.g., 0.02 for 2%) to compute expected discounted rewards.\n    ",
+    "\n    **Step 4: Compute Optimal Exit Threshold (b*)**\n    - Solve the **optimal stopping problem** for liquidation:\n      `V(x) = sup_{\u03c4} E[e^{\u2212r\u03c4}(S_\u03c4 \u2212 c)]`, where \u03c4 is the stopping time.\n    - The optimal exit threshold `b*` is the smallest value satisfying:\n      `V(x) = x \u2212 c` for `x \u2265 b*`,\n      `V(x) > x \u2212 c` for `x < b*`.\n    - **Numerical Solution**:\n      1. Discretize the spread range around \u03b8 (e.g., \u03b8 \u00b1 3\u03c3).\n      2. Use backward induction or the **concave majorant method**:\n         - Define `H(x) = E[e^{\u2212r\u0394t}(V(S_{t+\u0394t}) | S_t = x)]`.\n         - Find the smallest concave function dominating H(x). The contact point is `b*`.\n    - **Adjust for Stop-Loss (L)**:\n      - If `L < b*`, the exit region is `[b*, \u221e)`; else, liquidate immediately at `L`.\n      - `b*` decreases as `L` increases (see Figure 5.1 in the paper).\n    ",
+    "\n    **Step 5: Compute Optimal Entry Thresholds (a*, d*)**\n    - Solve the **entry timing problem**:\n      `J(x) = sup_{\u03bd} E[e^{\u2212r\u03bd}(V(S_\u03bd) \u2212 S_\u03bd \u2212 \u02c6c)]`, where \u03bd is the entry time.\n    - The entry region is a bounded interval `(a*, d*)` strictly above `L` and below `b*`.\n    - **Numerical Solution**:\n      1. Define `\u02c6H(x) = E[e^{\u2212r\u0394t}(J(S_{t+\u0394t}) | S_t = x)]` and `\u02c6G(x) = V(x) \u2212 x \u2212 \u02c6c`.\n      2. Find `a*` and `d*` where `\u02c6H(x)` touches `\u02c6G(x)` from above (using concave majorant).\n      3. The entry region is `x \u2208 (a*, d*)`. Outside this, wait.\n    - **Stop-Loss Adjustment**:\n      - If `S_t \u2264 L`, do not enter (stop-loss risk).\n      - If `S_t \u2208 (L, a*)`, wait (spread too low).\n      - If `S_t \u2208 (d*, b*)`, wait (spread too high).\n    ",
+    "\n    **Step 6: Implement Trading Rules**\n    - **Entry**:\n      - At each time step, compute the spread `S_t = Asset1_t \u2212 \u03b2 * Asset2_t`.\n      - If `S_t \u2208 (a*, d*)`, enter the trade:\n        - **Long Asset1/Short Asset2** if `S_t < \u03b8` (spread expected to revert upward).\n        - **Short Asset1/Long Asset2** if `S_t > \u03b8` (spread expected to revert downward).\n    - **Exit**:\n      - Liquidate if `S_t \u2265 b*` (take profit) or `S_t \u2264 L` (stop-loss).\n      - If `L < S_t < b*`, hold the position.\n    - **Rebalancing**: Recalculate thresholds weekly/monthly based on updated OU parameters.\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Position Sizing**: Allocate a fixed fraction of capital (e.g., 10%) per trade.\n    - **Slippage Control**: Use limit orders at `a* \u00b1 \u03b5` and `b* \u2213 \u03b5` to avoid adverse price moves.\n    - **Parameter Stability**: Monitor \u03ba, \u03b8, \u03c3 for structural breaks (e.g., rolling 6-month estimates).\n    ",
+    "\n    **Step 8: Backtesting**\n    - **Data**: Use historical price data for the asset pair (e.g., 5 years of daily OHLC).\n    - **Metrics**: Compute Sharpe ratio, max drawdown, and win rate.\n    - **Benchmark**: Compare against a naive mean-reversion strategy (e.g., trade at \u00b11\u03c3).\n    - **Sensitivity Analysis**: Test robustness to changes in `L`, `c`, and OU parameters.\n    "
+  ],
+  "keywords": [
+    "pairs trading",
+    "mean reversion",
+    "Ornstein-Uhlenbeck process",
+    "optimal stopping",
+    "double stopping problem",
+    "stop-loss constraint",
+    "cointegration",
+    "ETF pairs",
+    "concave majorant",
+    "transaction costs",
+    "entry/exit thresholds",
+    "spread trading",
+    "dynamic programming",
+    "backward induction",
+    "risk management"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "futures",
+    "forex"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "historical price data (daily or intraday) for two co-integrated assets",
+    "transaction cost estimates (bid-ask spreads, commissions)",
+    "risk-free rate (for discounting)",
+    "statistical software for cointegration testing (e.g., ADF, Johansen)",
+    "numerical optimization tools (for solving concave majorant)"
+  ],
+  "limitations": "\n    - **Model Risk**: Assumes spreads follow an OU process; real markets may exhibit jumps or regime shifts.\n    - **Parameter Estimation**: \u03ba, \u03b8, \u03c3 are sensitive to the lookback window; poor estimates degrade performance.\n    - **Transaction Costs**: Fixed costs (c, \u02c6c) may not capture slippage in illiquid markets.\n    - **Stop-Loss Tuning**: Choosing L is subjective; too tight increases whipsaws, too loose increases risk.\n    - **Cointegration Stability**: Pairs may decouple over time (e.g., structural changes in ETF compositions).\n    - **Computational Complexity**: Solving concave majorant requires numerical methods; real-time implementation may need approximations.\n    - **Short-Selling Constraints**: Some assets (e.g., stocks) may have short-sale restrictions or high borrow fees.\n  ",
+  "confidence_score": "80%"
+}

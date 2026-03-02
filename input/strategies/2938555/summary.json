@@ -1,0 +1,45 @@
+{
+  "title": "Quantile-Specific Volume-Based Bitcoin Trading Strategy",
+  "relevant": true,
+  "summary": "\n    This strategy exploits the empirical finding that **Bitcoin trading volume predicts future returns only in the 'central' quantiles (0.25\u20130.75) of the return distribution**, where the market is neither in extreme bullish nor bearish regimes. The key insight is that:\n    1. **Volume is a leading indicator for directional returns** in 'normal' market conditions (median-adjacent quantiles), but loses predictive power in tail regimes (quantiles <0.25 or >0.75).\n    2. **Volume does not predict volatility**, so it should not be used for volatility-targeted strategies (e.g., options sizing or dynamic hedging).\n    3. The strategy combines **regime detection** (to identify 'normal' vs. 'extreme' market states) with **volume-based signals** (to generate directional trades only in the central quantile band).\n\n    The approach involves:\n    - **Detrending volume** (e.g., using a rolling z-score or percent-of-moving-average) to isolate meaningful spikes/drops.\n    - **Classifying the current market regime** by mapping recent returns to their empirical quantiles (e.g., 20-day rolling window).\n    - **Trading only when the return quantile is between 0.24 and 0.66**, using volume changes to determine position direction (long if volume rises, short if volume falls).\n    - **Avoiding trades in tail regimes** (quantiles <0.24 or >0.66), where volume signals are unreliable.\n    - **Falling back to a 7-day return momentum signal** during extreme regimes, as past returns (not volume) drive predictability in those states.\n\n    The strategy is **short-term (daily/intraday)** and designed for Bitcoin spot or futures markets, with conservative position sizing due to the modest expected return in median regimes.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Preparation**\n    - **Input Data**: Obtain daily Bitcoin price and volume data (OHLCV format). Ensure the dataset includes at least 1 year of history for robust quantile estimation.\n    - **Returns Calculation**: Compute daily log returns: *r_t = ln(P_t / P_{t-1})*, where *P_t* is the closing price at time *t*.\n    - **Volume Detrending**: Normalize volume to remove long-term trends. For each day *t*, calculate:\n      - *VolumeMA_20 = 20-day moving average of volume*.\n      - *DetrendedVolume_t = (Volume_t - VolumeMA_20) / VolumeMA_20* (percent deviation from mean).\n      Alternatively, use a z-score: *DetrendedVolume_t = (Volume_t - mean(Volume_{t-30:t})) / std(Volume_{t-30:t})*.\n    - **Rolling Quantiles**: For each day *t*, compute the empirical quantile of the past *N* days' returns (e.g., *N=30*). Rank *r_t* relative to the past *N* returns to determine its quantile *q_t* (0 to 1).\n    ",
+    "\n    **Step 2: Regime Classification**\n    - Define the 'normal' regime as days where the return quantile *q_t* lies between **0.24 and 0.66** (inclusive). This is the band where volume has predictive power.\n    - Classify all other days (*q_t < 0.24* or *q_t > 0.66*) as 'extreme' regimes, where volume signals are ignored.\n    - Optional: Smooth regime classification using a secondary filter (e.g., 10-day rolling volatility or a trend indicator like a 50/200-day moving average crossover) to avoid whipsaws.\n    ",
+    "\n    **Step 3: Signal Generation in Normal Regime**\n    - **Volume Signal**: In the normal regime (*0.24 \u2264 q_t \u2264 0.66*), generate a trade signal based on detrended volume:\n      - If *DetrendedVolume_t > +0.5* (or another threshold optimized via backtesting), **go long** at the next open (expecting a positive return).\n      - If *DetrendedVolume_t < -0.5*, **go short** at the next open (expecting a negative return).\n      - If *DetrendedVolume_t* is between -0.5 and +0.5, **stay flat** (no signal).\n    - **Signal Confirmation (Optional)**: Combine with a secondary filter (e.g., require that the 1-day return *r_t* is positive for long signals and negative for short signals) to reduce false positives.\n    ",
+    "\n    **Step 4: Signal Generation in Extreme Regimes**\n    - In extreme regimes (*q_t < 0.24* or *q_t > 0.66*), ignore volume and use a **7-day return momentum signal**:\n      - Compute the average of the past 7 daily returns: *Momentum_7 = mean(r_{t-7:t-1})*.\n      - If *Momentum_7 > 0* and *q_t > 0.66* (upper tail), **go long** (expecting continuation of the bullish trend).\n      - If *Momentum_7 < 0* and *q_t < 0.24* (lower tail), **go short** (expecting continuation of the bearish trend).\n      - Otherwise, stay flat.\n    ",
+    "\n    **Step 5: Position Sizing and Risk Management**\n    - **Position Size**: Limit exposure to 1\u20132% of capital per trade, given the modest expected return in median regimes.\n    - **Stop-Loss**: Set a stop-loss at 1.5\u00d7 the 10-day Average True Range (ATR) to limit downside.\n    - **Take-Profit**: Use a 1:1 or 1:1.5 risk-reward ratio (e.g., take profit at 1.5\u00d7 the stop-loss distance).\n    - **Turnover Limit**: Cap daily turnover to avoid overtrading (e.g., max 1 trade per day).\n    - **Leverage**: If trading futures, use 2\u20133\u00d7 leverage max to avoid margin calls during volatility spikes.\n    ",
+    "\n    **Step 6: Trade Execution**\n    - **Entry**: Place market orders at the next open after the signal is generated (or use limit orders at open \u00b10.5% to avoid slippage).\n    - **Exit**: Close positions at the end of the day (for intraday) or after 3 days (for multi-day holds), unless stopped out earlier.\n    - **Slippage Control**: Simulate trades with a 0.1% slippage buffer to account for liquidity costs.\n    ",
+    "\n    **Step 7: Backtesting and Optimization**\n    - **Backtest Period**: Test on at least 3 years of data, including bull/bear markets.\n    - **Parameters to Optimize**:\n      - Lookback window *N* for quantile calculation (test 20\u201360 days).\n      - Detrended volume thresholds (test \u00b10.3 to \u00b11.0).\n      - Stop-loss multiplier (test 1.0\u20132.0\u00d7 ATR).\n    - **Metrics**: Focus on Sharpe ratio, max drawdown, and win rate (not just total return).\n    - **Walk-Forward Analysis**: Use rolling windows to ensure robustness to regime changes.\n    ",
+    "\n    **Step 8: Live Implementation (QuantConnect)**\n    - **Data**: Use QuantConnect\u2019s built-in Bitcoin futures or spot data (e.g., `AddCrypto()` for BTC/USD).\n    - **Indicators**:\n      - `RollingWindow<N>` for quantile calculation.\n      - `StandardDeviation` or `AverageTrueRange` for volatility filters.\n      - Custom `DetrendedVolume` indicator (implement as a rolling z-score).\n    - **Regime Flag**: Create a boolean series to track normal vs. extreme regimes.\n    - **Signal Generation**: Use `OnData` to check regime and volume/momentum conditions daily.\n    - **Order Management**: Use `MarketOrder` for entries/exits, with `StopMarketOrder` for stop-losses.\n    "
+  ],
+  "keywords": [
+    "Bitcoin",
+    "trading volume",
+    "quantile regression",
+    "regime switching",
+    "non-parametric Granger causality",
+    "detrended volume",
+    "mean reversion",
+    "momentum",
+    "volatility filtering",
+    "causality-in-quantiles",
+    "rolling quantiles",
+    "ATR-based stops",
+    "short-term trading",
+    "crypto futures",
+    "market regimes"
+  ],
+  "asset_classes": [
+    "cryptocurrencies"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily OHLCV data for Bitcoin (spot or futures)",
+    "rolling window calculations for quantiles (20\u201360 days)",
+    "volume normalization (z-score or percent-of-moving-average)",
+    "10-day ATR for stop-loss sizing",
+    "7-day return history for momentum signals"
+  ],
+  "limitations": "\n    - **Regime Dependency**: The strategy only works in 'normal' market conditions (central quantiles). Performance may degrade during prolonged bull/bear markets or structural breaks (e.g., regulatory shocks).\n    - **Bitcoin-Specific**: The volume-return relationship is empirically validated for Bitcoin only; may not apply to other cryptocurrencies or asset classes.\n    - **Short-Term Focus**: Designed for daily/intraday horizons. Not suitable for long-term investors.\n    - **Data Sensitivity**: Requires high-quality volume data, which can be noisy or manipulated in crypto markets.\n    - **Parameter Risk**: Thresholds (e.g., 0.24\u20130.66 quantiles, \u00b10.5 volume spikes) are based on the paper\u2019s findings but may need adjustment for live trading.\n    - **Transaction Costs**: Frequent trading may erode profits in low-liquidity environments.\n    - **Volatility Assumption**: Ignores tail risk; extreme moves (e.g., flash crashes) could trigger stop-losses frequently.\n  ",
+  "confidence_score": "88%"
+}

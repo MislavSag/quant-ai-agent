@@ -1,0 +1,57 @@
+{
+  "title": "Vigilant Asset Allocation (VAA): A Dual-Momentum Strategy with Crash Protection",
+  "relevant": true,
+  "summary": "\n    The VAA (Vigilant Asset Allocation) strategy is a dual-momentum-based approach that combines **absolute momentum** (for crash protection) and **relative momentum** (for asset selection). Its core innovation lies in its **breadth-driven crash protection mechanism**, which dynamically adjusts cash allocation based on the proportion of 'bad' assets (those with non-positive momentum) in the investment universe.\n\n    **Key Mechanisms:**\n    1. **Momentum Filter (13612W):** A weighted average of lagged prices (13-week, 6-week, and 12-week lookbacks) to compute momentum for each asset. Assets with momentum \u2264 0 are classified as 'bad.'\n    2. **Breadth Protection:** The cash fraction (CF) is determined by the ratio of 'bad' assets (b) to a threshold (B). If b \u2265 B, the strategy allocates 100% to cash; otherwise, CF = b/B.\n    3. **Relative Momentum:** When not in cash, the strategy selects the top T assets with the highest momentum from the universe.\n    4. **Cash Universe:** A separate pool of bond-like assets (e.g., SHY, IEF, LQD) is ranked by momentum, and the top performer is used as the cash proxy.\n    5. **Easy Trading (ET) Variant:** Simplifies trading by rounding cash allocations to multiples of 1/T (e.g., if T=3, cash can only be 0%, 33%, 66%, or 100%) and replacing the worst-performing assets in the top T with cash.\n\n    **Performance Characteristics:**\n    - High annualized returns (10\u201320%+ depending on the universe) with low max drawdowns (<15%).\n    - Out of the market (in cash) ~50\u201360% of the time, reducing exposure during downturns.\n    - Optimized parameters (T, B) vary by universe but are robust across time periods.\n    - Evaluated using **RAD (Return Adjusted for Drawdowns)**, a risk-adjusted metric prioritizing low drawdowns.\n\n    **Universes Tested:**\n    - **VAA-G12/G4:** Global assets (e.g., SPY, EFA, EEM, AGG, bonds).\n    - **VAA-U15/U6:** US-focused universes (e.g., FF 10 sectors, Treasuries, corporates).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Define the Asset Universe**\n    - Select a universe of N assets (e.g., VAA-G12: 12 global ETFs; VAA-U6: 6 US factors + bonds).\n    - Define a cash universe of bond-like assets (e.g., SHY, IEF, LQD for short-term; 30-day T-Bills, IT Gov, LT Corp for long-term).\n    ",
+    "\n    **Step 2: Compute Momentum (13612W Filter)**\n    For each asset in the universe (including cash assets), calculate the 13612W momentum score at the end of each month:\n    - **13612W Formula:**\n      Momentum = (13-week lookback price + 6-week lookback price + 12-week lookback price) / 3.\n      Subtract the current price from this average to determine absolute momentum.\n    - Classify assets with momentum \u2264 0 as 'bad' (b).\n    ",
+    "\n    **Step 3: Determine Cash Fraction (CF) via Breadth Protection**\n    - Count the number of 'bad' assets (b) in the universe.\n    - Compare b to the breadth threshold (B):\n      - If b \u2265 B, set CF = 1 (100% cash).\n      - If b < B, set CF = b/B (partial cash allocation).\n    - *Example:* If B=4 and b=2, CF = 2/4 = 50% cash.\n    ",
+    "\n    **Step 4: Select Top T Assets (Relative Momentum)**\n    - Rank all non-cash assets by their 13612W momentum (highest to lowest).\n    - Select the top T assets for investment (e.g., T=2 for VAA-G12).\n    - *Easy Trading (ET) Adjustment:*\n      - Round CF to the nearest multiple of 1/T (e.g., if T=3 and CF=50%, round to 66%).\n      - Replace the worst-performing assets in the top T with cash to match the rounded CF.\n      - *Example:* If T=3, CF=66%, and top 3 assets are A, B, C (with C being the worst), replace C with cash to achieve 66% cash (2 assets + 1 cash).\n    ",
+    "\n    **Step 5: Select Best Cash Asset**\n    - Rank the cash universe assets by their 13612W momentum.\n    - Allocate the cash fraction (CF) to the top-performing cash asset (e.g., if SHY has the highest momentum, use SHY for cash allocation).\n    ",
+    "\n    **Step 6: Rebalance Portfolio Monthly**\n    - At the end of each month:\n      1. Recalculate momentum for all assets.\n      2. Update b (number of 'bad' assets) and CF.\n      3. Re-select top T assets and adjust cash allocation.\n      4. Rebalance the portfolio to target weights (equal-weighted or momentum-weighted).\n    ",
+    "\n    **Step 7: Parameter Optimization (In-Sample)**\n    - Test combinations of T (1\u20136) and B (1\u20136) to maximize RAD (Return Adjusted for Drawdowns).\n    - *Example Optimal Parameters:*\n      - VAA-G12: T=2, B=4.\n      - VAA-U15: T=4, B=3.\n      - VAA-G4: T=1, B=1.\n    - Use the same parameters for out-of-sample testing.\n    ",
+    "\n    **Step 8: Risk Management and Transaction Costs**\n    - Limit turnover by using the ET variant (reduces frequent small adjustments).\n    - Account for transaction costs (VAA typically has ~1.4% annual turnover cost).\n    - Monitor drawdowns and adjust B if the strategy becomes too aggressive/defensive.\n    ",
+    "\n    **Step 9: Performance Evaluation**\n    - Track:\n      - **CAGR (Compound Annual Growth Rate).**\n      - **Max Drawdown (D).**\n      - **RAD = CAGR * (1 - D/(1 - D))** (prioritizes low drawdowns).\n      - **Sharpe Ratio** (risk-adjusted returns).\n      - **Cash Fraction (%)** to ensure crash protection is active.\n    "
+  ],
+  "keywords": [
+    "dual momentum",
+    "absolute momentum",
+    "relative momentum",
+    "breadth momentum",
+    "crash protection",
+    "13612W filter",
+    "VAA (Vigilant Asset Allocation)",
+    "RAD (Return Adjusted for Drawdowns)",
+    "Easy Trading (ET) variant",
+    "cash fraction",
+    "parameter optimization",
+    "T/B ratio",
+    "market timing",
+    "drawdown control",
+    "asset allocation",
+    "momentum ranking",
+    "equal weighting",
+    "transaction costs",
+    "out-of-sample testing"
+  ],
+  "asset_classes": [
+    "equities",
+    "ETFs",
+    "bonds",
+    "Treasuries",
+    "corporate bonds",
+    "international stocks",
+    "sectors",
+    "cash equivalents"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "monthly price data (daily for intramonth momentum calculations)",
+    "volume data (optional, for liquidity filtering)",
+    "dividend-adjusted returns",
+    "risk-free rate (for Sharpe ratio)",
+    "historical data for all assets in the universe (minimum 10+ years for robust backtesting)"
+  ],
+  "limitations": "\n    - **Parameter Sensitivity:** Performance depends heavily on choosing optimal T and B; suboptimal parameters may lead to poor risk-adjusted returns.\n    - **Universes Matter:** Results vary significantly across universes (e.g., VAA-G12 vs. VAA-U6); the strategy may not work well with poorly chosen assets.\n    - **Transaction Costs:** High turnover (~60% monthly) can erode returns in live trading unless using low-cost platforms.\n    - **Cash Drag:** Being in cash ~50\u201360% of the time may underperform in strong bull markets.\n    - **Lookahead Bias Risk:** The 13612W filter uses lagged prices, but improper implementation could introduce bias.\n    - **Bond Market Dependence:** Performance of the cash universe (e.g., SHY, IEF) affects overall returns, especially in rising rate environments.\n    - **Data Requirements:** Requires clean, dividend-adjusted data for all assets in the universe.\n  ",
+  "confidence_score": "90%"
+}

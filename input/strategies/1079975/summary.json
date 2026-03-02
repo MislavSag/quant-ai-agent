@@ -1,0 +1,54 @@
+{
+  "title": "Global Tactical Asset Allocation (GTAA) Strategies Using Momentum and Value Signals",
+  "relevant": true,
+  "summary": "The paper explores Global Tactical Asset Allocation (GTAA) strategies across 12 asset classes, focusing on momentum and value strategies. The authors find that combining these strategies yields statistically and economically significant abnormal returns. The paper suggests that a long top-quartile and short bottom-quartile portfolio based on a combination of momentum and value signals can generate a 12% per annum return.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "Step 1.1: Gather historical price data for 12 asset classes over the period 1986-2007.",
+    "Step 1.2: Ensure data includes daily or monthly returns for each asset class.",
+    "Step 2: Momentum Strategy Implementation",
+    "Step 2.1: Calculate 1-month momentum for each asset class by computing the return over the past month.",
+    "Step 2.2: Calculate 12-1 month momentum for each asset class by computing the return over the past 12 months minus the return over the past month.",
+    "Step 2.3: Rank asset classes based on their momentum scores and assign them to four quartile portfolios.",
+    "Step 2.4: Form a long top-quartile and short bottom-quartile zero-investment portfolio.",
+    "Step 3: Value Strategy Implementation",
+    "Step 3.1: Calculate yield measures for each asset class (e.g., earnings yield for equities, yield-to-maturity for bonds).",
+    "Step 3.2: Adjust yield measures for risk-free rates and asset-specific factors (e.g., default risk, yield curve slope).",
+    "Step 3.3: Rank asset classes based on their valuation scores and assign them to four quartile portfolios.",
+    "Step 3.4: Form a long top-quartile and short bottom-quartile zero-investment portfolio.",
+    "Step 4: Combined Strategy Implementation",
+    "Step 4.1: Combine momentum and valuation scores into a single score for each asset class.",
+    "Step 4.2: Rank asset classes based on the combined score and assign them to four quartile portfolios.",
+    "Step 4.3: Form a long top-quartile and short bottom-quartile zero-investment portfolio.",
+    "Step 5: Portfolio Construction and Rebalancing",
+    "Step 5.1: Rebalance the portfolios monthly to maintain the quartile assignments.",
+    "Step 5.2: Ensure the portfolios are zero-investment by maintaining equal long and short positions.",
+    "Step 6: Performance Evaluation",
+    "Step 6.1: Calculate the annualized returns for each strategy (1-month momentum, 12-1 month momentum, valuation, and combined).",
+    "Step 6.2: Evaluate the robustness of the strategies by adjusting for implicit market exposures and loadings on various risk factors.",
+    "Step 6.3: Assess the impact of transaction costs on the strategies' performance."
+  ],
+  "keywords": [
+    "momentum",
+    "value",
+    "Global Tactical Asset Allocation",
+    "cross-asset allocation",
+    "quartile portfolios",
+    "yield measures"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "real estate",
+    "commodities",
+    "currencies"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical price data",
+    "yield data",
+    "risk-free rate data"
+  ],
+  "limitations": "The strategy assumes historical price data is available and does not account for transaction costs. The performance may be sensitive to transaction costs, especially for the 1-month momentum strategy.",
+  "confidence_score": "85%"
+}

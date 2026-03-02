@@ -1,0 +1,46 @@
+{
+  "relevant": true,
+  "title": "Estrategia de Inversi\u00f3n Basada en PER, Crecimiento Esperado y Rentabilidad Exigida (Ke vs. ROE)",
+  "summary": "\n  Esta estrategia se centra en la relaci\u00f3n entre el **PER (Price-Earnings Ratio)**, el **crecimiento esperado de la empresa (g)**, la **rentabilidad exigida a las acciones (Ke)** y el **ROE (Return on Equity)** para identificar oportunidades de inversi\u00f3n en acciones subvaloradas o con potencial de revalorizaci\u00f3n. La l\u00f3gica principal es:\n  1. **Descomposici\u00f3n del PER**: El PER se divide en dos componentes:\n     - **PER sin crecimiento**: Valoraci\u00f3n basada en beneficios actuales sin expectativas de crecimiento.\n     - **PER debido al crecimiento**: Incremento en el PER atribuible al crecimiento futuro esperado.\n  2. **Relaci\u00f3n ROE vs. Ke**:\n     - Si **ROE > Ke**, el crecimiento (g) incrementa el PER (empresas con ventajas competitivas).\n     - Si **ROE < Ke**, el crecimiento (g) reduce el PER (empresas que destruyen valor).\n  3. **Influencia de los tipos de inter\u00e9s**: Un aumento en los tipos de inter\u00e9s eleva la **Ke**, reduciendo el PER (y viceversa).\n  4. **Se\u00f1ales de trading**:\n     - **Compra**: Empresas con **ROE > Ke**, **g alto**, y **PER sin crecimiento bajo** (subvaloradas con potencial de crecimiento).\n     - **Venta**: Empresas con **ROE < Ke** o cuando el **PER total** supera un umbral hist\u00f3rico (sobrevaloradas).\n\n  La estrategia combina **an\u00e1lisis fundamental** (PER, ROE, Ke) con **expectativas de crecimiento** para generar se\u00f1ales de compra/venta sistem\u00e1ticas, rebalanceando peri\u00f3dicamente (ej. trimestral o anual) seg\u00fan cambios en los fundamentales o en las condiciones macroecon\u00f3micas (tipos de inter\u00e9s).\n  ",
+  "implementation_steps": [
+    "\n    **Paso 1: Selecci\u00f3n del Universo de Acciones**\n    - Filtrar acciones con datos disponibles de:\n      - Precio hist\u00f3rico (para calcular PER).\n      - Beneficio por acci\u00f3n (EPS) de los \u00faltimos 4 trimestres.\n      - ROE (Return on Equity) de los \u00faltimos 12 meses.\n      - Dividendos repartidos y pol\u00edtica de pago (coeficiente de reparto, *p*).\n      - Estimaciones de crecimiento de beneficios (*g*) de analistas o modelos internos (ej. media m\u00f3vil de crecimiento hist\u00f3rico de EPS).\n      - Rentabilidad exigida (*Ke*), aproximada como:\n        - *Ke = Tipo de inter\u00e9s sin riesgo (ej. bono a 10 a\u00f1os) + Prima de riesgo de mercado (ej. 5%)*.\n    - Excluir:\n      - Acciones con EPS negativo o datos faltantes.\n      - Empresas con *Ke* no calculable (ej. sin beta hist\u00f3rica).\n      - Acciones con liquidez insuficiente (volumen medio diario < umbral, ej. $1M).\n    ",
+    "\n    **Paso 2: C\u00e1lculo de Componentes Clave**\n    Para cada acci\u00f3n en el universo:\n    - **PER actual**: *PER = Precio / EPS*.\n    - **PER sin crecimiento**:\n      - F\u00f3rmula: *PER_sin_crecimiento = (1 - p) / Ke*, donde:\n        - *p* = coeficiente de reparto de dividendos (*Dividendo por acci\u00f3n / EPS*).\n        - *Ke* = rentabilidad exigida (del Paso 1).\n    - **PER debido al crecimiento**:\n      - F\u00f3rmula: *PER_crecimiento = (g / (Ke - g)) * (1 + (p / (1 - p)))* si *Ke > g*.\n      - Si *Ke \u2264 g*, asumir *PER_crecimiento = 0* (crecimiento insostenible).\n    - **PER te\u00f3rico**: *PER_te\u00f3rico = PER_sin_crecimiento + PER_crecimiento*.\n    - **Diferencial de PER**: *\u0394PER = PER_te\u00f3rico - PER_actual*.\n    ",
+    "\n    **Paso 3: Generaci\u00f3n de Se\u00f1ales**\n    - **Se\u00f1al de Compra**:\n      - *ROE > Ke* **Y** *\u0394PER > 0* (PER actual < PER te\u00f3rico) **Y** *g > media_sectorial*.\n      - Priorizar acciones con mayor *\u0394PER* (m\u00e1s subvaloradas).\n    - **Se\u00f1al de Venta**:\n      - *ROE < Ke* **O** *PER_actual > PER_te\u00f3rico * 1.2* (sobrevaloraci\u00f3n del 20%).\n      - Tambi\u00e9n vender si *Ke* aumenta significativamente (ej. +1% en tipos de inter\u00e9s).\n    - **Filtros Adicionales**:\n      - Evitar acciones con *p > 0.8* (empresas con bajo crecimiento por altos dividendos).\n      - Excluir sectores con *g medio < 0* (ej. utilities en recesi\u00f3n).\n    ",
+    "\n    **Paso 4: Construcci\u00f3n de la Cartera**\n    - Asignar capital igualmente entre las *N* acciones con se\u00f1al de compra (ej. *N = 10*).\n    - Ponderaci\u00f3n alternativa: asignar pesos proporcionales a *\u0394PER* (mayor peso a acciones m\u00e1s subvaloradas).\n    - **Rebalanceo**:\n      - Revisar se\u00f1ales **trimestralmente** (coincidiendo con informes de resultados).\n      - Ajustar cartera si:\n        - Una acci\u00f3n deja de cumplir criterios de compra.\n        - Cambia *Ke* (ej. por variaci\u00f3n en tipos de inter\u00e9s).\n        - *g* se revisa a la baja (ej. por gu\u00edas de la empresa).\n    ",
+    "\n    **Paso 5: Gesti\u00f3n de Riesgo**\n    - **Stop-loss**: Vender si el precio cae un *X%** desde la compra (ej. *X = 15%**).\n    - **Diversificaci\u00f3n**: M\u00e1ximo *5%** del capital en una sola acci\u00f3n.\n    - **Cobertura macro**:\n      - Reducir exposici\u00f3n si *Ke* sube m\u00e1s de *1%** en un mes (proxy de riesgo sist\u00e9mico).\n      - Evitar sectores c\u00edclicos si el PER medio del sector > *20*.\n    - **Liquidez**: Mantener *5%** del capital en efectivo para oportunidades.\n    ",
+    "\n    **Paso 6: Backtesting y Optimizaci\u00f3n**\n    - **Per\u00edodo de prueba**: 10 a\u00f1os hist\u00f3ricos (incluyendo crisis).\n    - **M\u00e9tricas clave**:\n      - Sharpe ratio (objetivo > 1).\n      - M\u00e1ximo drawdown (< 20%).\n      - Ratio de ganancias/perdidas por operaci\u00f3n (> 1.5).\n    - **Par\u00e1metros a optimizar**:\n      - Umbral de *\u0394PER* para compra (ej. *\u0394PER > 0.5*).\n      - Frecuencia de rebalanceo (trimestral vs. anual).\n      - *N* (n\u00famero de acciones en cartera).\n    - **Validaci\u00f3n**: Testear en datos *out-of-sample* (ej. \u00faltimos 2 a\u00f1os).\n    "
+  ],
+  "keywords": [
+    "PER (Price-Earnings Ratio)",
+    "ROE (Return on Equity)",
+    "rentabilidad exigida (Ke)",
+    "crecimiento esperado (g)",
+    "coeficiente de reparto de dividendos (p)",
+    "descomposici\u00f3n del PER",
+    "an\u00e1lisis fundamental cuantitativo",
+    "valoraci\u00f3n relativa",
+    "se\u00f1ales de compra/venta basadas en fundamentales",
+    "rebalanceo trimestral",
+    "tipos de inter\u00e9s",
+    "prima de riesgo",
+    "subvaloraci\u00f3n",
+    "sobrevaloraci\u00f3n"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "trimestral",
+  "data_requirements": [
+    "precio hist\u00f3rico diario de acciones",
+    "beneficio por acci\u00f3n (EPS) trimestral",
+    "dividendos por acci\u00f3n trimestrales",
+    "ROE (Return on Equity) anual",
+    "estimaciones de crecimiento de beneficios (g) de analistas o hist\u00f3rico",
+    "tipo de inter\u00e9s sin riesgo (ej. bono a 10 a\u00f1os)",
+    "beta hist\u00f3rica de acciones (para calcular Ke)",
+    "volumen diario de negociaci\u00f3n (filtro de liquidez)",
+    "datos sectoriales (para comparativas de g y PER)"
+  ],
+  "limitations": "\n  - **Dependencia de estimaciones**: El crecimiento esperado (*g*) y *Ke* son aproximaciones y pueden estar sesgadas.\n  - **Datos fundamentales**: Requiere acceso a datos financieros limpios y actualizados (EPS, ROE, dividendos).\n  - **Sensibilidad a *Ke***: Cambios en los tipos de inter\u00e9s o primas de riesgo pueden invalidar se\u00f1ales r\u00e1pidamente.\n  - **Sesgo de supervivencia**: El backtesting puede sobreestimar resultados si no incluye acciones del universo que quebraron.\n  - **Costes de transacci\u00f3n**: El rebalanceo trimestral puede generar comisiones significativas en mercados con spreads amplios.\n  - **No aplica a acciones sin beneficios**: Excluye empresas en fase de crecimiento con EPS negativo (ej. startups).\n  - **Riesgo de modelo**: La descomposici\u00f3n del PER asume que los mercados valoran crecimiento y riesgo de manera racional.\n  ",
+  "confidence_score": "75%"
+}

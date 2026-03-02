@@ -1,0 +1,46 @@
+{
+  "title": "Exploiting Implied Skewness in SPY Options via Hedged Risk-Reversals",
+  "relevant": true,
+  "summary": "\n    This paper presents a **market-neutral, delta-hedged risk-reversal strategy** on SPY (S&P 500 ETF) options that exploits the **implied skewness premium**\u2014the tendency for out-of-the-money (OTM) puts to be overpriced relative to OTM calls due to demand for downside protection. The core idea is to:\n    1. **Sell a 15-delta OTM put** (collecting premium from overpriced tail risk).\n    2. **Buy a 15-delta OTM call** (hedging upside exposure).\n    3. **Short the underlying SPY** to achieve initial delta neutrality (~30 shares per risk-reversal).\n    4. **Delta-hedge daily** to maintain neutrality, profiting from the **correlation between realized volatility and spot returns** (i.e., betting that realized skewness is less negative than implied skewness).\n    5. **Roll positions weekly** to target ~25 days to expiry, adjusting strikes to maintain 15-delta.\n\n    The strategy generates **positive returns with low correlation to SPY**, acting as a diversifier for equity portfolios. Performance is robust across different delta choices (10\u201330 delta) but peaks near 15-delta, where the **vanna exposure** (sensitivity of delta to volatility) is maximized. Transaction costs are a significant drag, but loose hedging (rebalancing only when net delta exits a 20\u201340 band) underperforms aggressive daily hedging.\n\n    **Key Insight**: The strategy profits from the **overpricing of implied skewness** (i.e., the market overpaying for OTM puts relative to calls) and the **realized volatility\u2013spot correlation** being less negative than implied by option prices.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Select Instruments and Initial Setup**\n    - **Underlying Asset**: SPY (S&P 500 ETF).\n    - **Options**: Use **standardized SPY options** with the nearest expiry **~25 trading days out** (e.g., if today is Monday, select options expiring ~5 weeks later).\n    - **Strikes**: Choose **15-delta OTM put** (sell) and **15-delta OTM call** (buy) for the selected expiry. Delta is calculated using the Black-Scholes model with **implied volatility** from the option chain.\n    - **Position Sizing**: For each risk-reversal, short **30 shares of SPY** to achieve initial delta neutrality (adjust based on actual delta calculations).\n    - **Data Requirements**: Historical SPY prices, option chains (with implied volatilities), and risk-free rates (for delta calculations).\n    ",
+    "\n    **Step 2: Enter the Trade**\n    - **Sell 1 15-delta OTM put** (e.g., if SPY is at $400, this might be a $380 strike put).\n    - **Buy 1 15-delta OTM call** (e.g., a $420 strike call).\n    - **Short 30 shares of SPY** (or the exact number to make the portfolio delta-neutral at initiation).\n    - **Record**: Initial delta, vega, and theta of the portfolio.\n    ",
+    "\n    **Step 3: Daily Delta-Hedging (Aggressive Version)**\n    - **Calculate Portfolio Delta**:\n      - Delta of the put (negative) + delta of the call (positive) + delta of the short SPY position (fixed at -30 or adjusted).\n      - Use Black-Scholes delta with **updated implied volatilities** and spot price.\n    - **Rebalance to Neutral Delta**:\n      - If net delta is positive (e.g., +5), **short additional SPY shares** to offset.\n      - If net delta is negative (e.g., -5), **buy back SPY shares** to offset.\n      - Trade the **minimum increment** (e.g., 1 share) to avoid over-hedging.\n    - **Transaction Cost Assumption**: Assume a fixed cost per trade (e.g., $0.01/share or 5 bps) to model slippage.\n    ",
+    "\n    **Step 4: Weekly Roll and Strike Adjustment**\n    - **Every Monday (or chosen roll day)**:\n      1. **Close Existing Position**: Offset the current risk-reversal (buy back the put, sell the call) and close the SPY short position.\n      2. **Open New Position**:\n         - Select the **new nearest expiry ~25 days out**.\n         - Choose **new 15-delta strikes** based on the current SPY price and implied volatilities.\n         - Re-establish the short SPY hedge (30 shares or delta-neutral amount).\n      3. **Adjust for Time Decay**: If rolling early (e.g., 20 days to expiry), ensure the new position has similar vega exposure.\n    - **Expiration Handling**: If options expire in <5 days, close the position and reopen with the next expiry cycle.\n    ",
+    "\n    **Step 5: Loose Hedging (Alternative Version)**\n    - Instead of daily delta-hedging, **only rebalance when the net delta exits a band** (e.g., <20 or >40).\n    - **Pros**: Lower transaction costs.\n    - **Cons**: Higher variance and lower Sharpe ratio (per the paper).\n    ",
+    "\n    **Step 6: Portfolio Optimization (Optional)**\n    - **Mix with Long SPY**: The paper suggests holding **70 shares of SPY + 1 risk-reversal** (short 15\u0394 put, long 15\u0394 call, short 30\u0394 SPY) for optimal Sharpe ratio.\n    - **Scale Positions**: For a $1M portfolio, calculate the number of risk-reversals based on SPY price and margin requirements.\n    ",
+    "\n    **Step 7: Risk Management**\n    - **Max Drawdown**: Expect ~16% (historical backtest).\n    - **Volatility Targeting**: Scale position sizes inversely to implied volatility (e.g., reduce notional when VIX is high).\n    - **Stop-Loss**: Close positions if losses exceed 10% of capital allocated to the strategy.\n    ",
+    "\n    **Step 8: Backtesting Considerations**\n    - **Data**: Use **2007\u20132020 SPY options data** (or available history) with bid-ask spreads included.\n    - **Transaction Costs**: Model **0.1% per trade** (or higher for illiquid options).\n    - **Benchmark**: Compare to a **long SPY position** and a **short straddle** (selling ATM put + call).\n    - **Metrics**: Track Sharpe ratio, max drawdown, correlation to SPY, and profit per trade.\n    "
+  ],
+  "keywords": [
+    "risk-reversal",
+    "implied skewness",
+    "delta-hedging",
+    "variance risk premium",
+    "15-delta options",
+    "SPY",
+    "market-neutral",
+    "volatility arbitrage",
+    "vanna",
+    "correlation trading",
+    "option selling",
+    "tail risk premium",
+    "weekly rebalance",
+    "transaction costs",
+    "Sharpe ratio optimization"
+  ],
+  "asset_classes": [
+    "equities",
+    "options"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "SPY historical price data (daily)",
+    "SPY options chain data (daily, with implied volatilities and Greeks)",
+    "risk-free interest rates (for Black-Scholes calculations)",
+    "dividend data for SPY (to adjust option pricing)",
+    "bid-ask spreads for options (to model transaction costs)"
+  ],
+  "limitations": "\n    - **Transaction Costs**: High frequency of delta-hedging leads to significant slippage, especially for loose hedging.\n    - **Liquidity Risk**: 15-delta options may have wider bid-ask spreads, increasing costs.\n    - **Model Risk**: Relies on Black-Scholes delta (assumes no jumps or stochastic volatility).\n    - **Regime Dependence**: Performance may vary in low-volatility or high-skewness regimes (e.g., post-2008 vs. 2017\u20132019).\n    - **Margin Requirements**: Shorting SPY and selling puts requires substantial capital/margin.\n    - **Early Exercise Risk**: American-style options on SPY can be exercised early (though rare for OTM options).\n    - **Data Availability**: Requires clean options data with accurate implied volatilities.\n  ",
+  "confidence_score": "88%"
+}

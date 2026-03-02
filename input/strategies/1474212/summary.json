@@ -1,0 +1,34 @@
+{
+  "title": "Incorporating Option-Implied Information into Mean-Variance Portfolios",
+  "relevant": true,
+  "summary": "The paper explores the use of option-implied information, such as volatility, variance-risk premium, and skewness, to enhance the expected-return forecasts used in constructing large-scale mean-variance portfolios. The strategy involves adjusting the expected returns of individual stocks based on these option-implied measures and then constructing portfolios that weight stocks according to mean-variance optimization using these adjusted expected returns. The study finds that this approach reduces portfolio volatility, improves Sharpe ratios, and lowers turnover (transaction costs).",
+  "implementation_steps": [
+    "Step 1: Collect historical price data and option price data for a universe of stocks.",
+    "Step 2: Calculate model-free implied volatility (MFIV) for each stock using a dense grid of option prices.",
+    "Step 3: Estimate the historical volatility-risk premium (HVRP) as the ratio of average MFIV to average realized volatility (RV) over the past year.",
+    "Step 4: Adjust MFIV by the HVRP to obtain a risk-premium-corrected implied volatility (RP-IV).",
+    "Step 5: Use RP-IV as a forward-looking volatility forecast to adjust the expected returns of individual stocks.",
+    "Step 6: Construct a portfolio that weights stocks according to mean-variance optimization using the adjusted expected returns.",
+    "Step 7: Rebalance the portfolio daily, weekly, or fortnightly based on the chosen strategy.",
+    "Step 8: Monitor and adjust the portfolio to account for transaction costs and ensure the strategy remains profitable."
+  ],
+  "keywords": [
+    "option-implied volatility",
+    "variance-risk premium",
+    "mean-variance optimization",
+    "portfolio construction",
+    "volatility forecasting"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily/weekly/fortnightly",
+  "data_requirements": [
+    "historical price data",
+    "option price data",
+    "volatility data",
+    "correlation data"
+  ],
+  "limitations": "The strategy assumes historical price data and option price data are available and that transaction costs are manageable. The effectiveness of the strategy may vary based on market conditions and the accuracy of the option-implied measures.",
+  "confidence_score": "85%"
+}

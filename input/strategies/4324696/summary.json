@@ -1,0 +1,52 @@
+{
+  "title": "Systematic Duration-Timing Strategy Using Term-Premium Signals from the ACM Affine Term-Structure Model",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the **Adrian-Cochrane-Miller (ACM) affine term-structure model** to estimate the **term premium** in sovereign bond markets (e.g., U.S. and South Africa). The core idea is to **time duration exposure** in bond portfolios based on the model's term-premium signal. Specifically:\n    - When the **term premium is high** (indicating elevated compensation for holding long-dated bonds), the strategy **increases duration exposure** (e.g., buys 10-year bonds or futures).\n    - When the **term premium is low**, the strategy **reduces duration exposure** (e.g., shifts to short-term bonds or cash).\n    - The term premium is derived from the ACM model's 'price-of-risk' for the yield curve's level factor, which is inversely correlated with the yield-curve slope. This creates a **regime-switching signal** that identifies periods of high/low term premia.\n\n    The strategy is empirically validated to **improve risk-adjusted returns** (Sharpe ratio) compared to a static bond-holding approach, particularly in **recessionary or early-expansion phases** of the economic cycle. Two signal-generation methods are proposed:\n    1. **Moving-Average (MA) Crossover**: Compare the term premium to its long-term moving average (e.g., 40-month) to identify deviations.\n    2. **Hidden Markov Model (HMM)**: Classify regimes as 'high' or 'low' term premium using a 2-state model fitted to historical data.\n\n    The strategy can be simplified by using **proxies** for the ACM term premium, such as:\n    - The **term spread** (10-year yield minus 3-month yield).\n    - The **second principal component (PC2)** of the yield curve, which captures curvature and is highly correlated with the ACM term premium.\n\n    Backtests show that timing duration exposure with these signals **outperforms a static 10-year bond strategy** in both the U.S. and South Africa, with the ACM model providing a slight edge in the South African market. The signal's predictive power decays after ~5 months, suggesting a **holding period of 1\u20135 months** for trades.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **daily or monthly yield curve data** for sovereign bonds (e.g., U.S. Treasuries or South African government bonds). Required maturities: 3-month, 1-year, 2-year, 5-year, 10-year, and 30-year (if available).\n    - Source: Federal Reserve Economic Data (FRED) for U.S. yields; South African Reserve Bank or Bloomberg for South African yields.\n    - Ensure the dataset covers at least 20\u201330 years to robustly estimate the ACM model and moving averages.\n    ",
+    "\n    **Step 2: Estimate the Term Premium Using the ACM Model**\n    - **Fit the ACM affine term-structure model** to the yield curve data. The model decomposes yields into:\n      1. **Expectations component** (future short-rate expectations).\n      2. **Term premium** (compensation for holding long-dated bonds).\n    - The term premium is derived from the model's 'price-of-risk' parameters, particularly for the **level factor** (first principal component of the yield curve).\n    - **Implementation note**: The ACM model can be estimated using maximum likelihood or Kalman filtering. For simplicity, use the **Python package `statsmodels`** or **R's `termstrc`** to fit the model. Alternatively, approximate the term premium using the **Kim-Wright (2005) methodology** if the ACM model is too complex.\n    - **Output**: A time series of the **10-year term premium** (daily or monthly frequency).\n    ",
+    "\n    **Step 3: Generate Trading Signals**\n    - **Option 1: Moving-Average (MA) Signal**\n      1. Compute the **40-month moving average** of the term premium.\n      2. At each month-end, calculate the **deviation** of the current term premium from its moving average.\n      3. **Signal rule**:\n         - If **term premium > moving average**, classify as a **high-term-premium regime** \u2192 **increase duration exposure** (e.g., buy 10-year bonds).\n         - If **term premium \u2264 moving average**, classify as a **low-term-premium regime** \u2192 **reduce duration exposure** (e.g., hold 1-month bonds or cash).\n    - **Option 2: Hidden Markov Model (HMM) Signal**\n      1. Fit a **2-state HMM** to the term premium time series using a 40-month rolling window. States represent 'high' and 'low' term-premium regimes.\n      2. At each month-end, use the HMM to classify the current regime.\n      3. **Signal rule**:\n         - If the HMM classifies the regime as **high term premium**, **increase duration exposure**.\n         - If the regime is **low term premium**, **reduce duration exposure**.\n      4. **Implementation note**: Use the `hmmlearn` library in Python to fit the HMM. Set the number of states to 2 and use Gaussian emissions.\n    - **Option 3: Proxy-Based Signal (Simpler Alternative)**\n      1. Compute the **term spread** = 10-year yield \u2212 3-month yield.\n      2. **Signal rule**:\n         - If **term spread > its 40-month moving average**, go long duration.\n         - Otherwise, go short or hold cash.\n    ",
+    "\n    **Step 4: Construct the Trading Strategy**\n    - **Assets**: Use **10-year government bonds** (or futures/ETFs tracking them) for long-duration exposure and **1-month T-bills** (or cash) for low-duration exposure.\n    - **Execution**:\n      1. At the **end of each month**, check the term-premium signal (MA, HMM, or proxy).\n      2. If the signal is **high term premium**:\n         - Allocate **100% to 10-year bonds** (or go long 10-year bond futures).\n      3. If the signal is **low term premium**:\n         - Allocate **100% to 1-month T-bills** (or go short/flat on duration).\n    - **Rebalancing**: Rebalance monthly based on the updated signal.\n    - **Holding Period**: Hold positions for **1\u20135 months**, as the signal's predictive power decays after ~5 months.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Position Sizing**: Allocate a fixed notional amount (e.g., $1M) to the strategy, adjusting for leverage if using futures.\n    - **Stop-Loss**: Implement a **trailing stop-loss** of 5% on the bond position to limit drawdowns.\n    - **Volatility Scaling**: Scale position sizes inversely with the **MOVE Index** (or a local bond volatility index) to reduce exposure during high-volatility periods.\n    - **Drawdown Limits**: If the strategy drawdown exceeds 10% from peak, reduce position sizes by 50% until recovery.\n    ",
+    "\n    **Step 6: Backtesting**\n    - **Data Period**: Test in-sample (e.g., 1990\u20132010) and out-of-sample (2010\u20132023).\n    - **Benchmarks**:\n      1. **Static 10-year bond strategy** (buy-and-hold 10-year bonds).\n      2. **Term-spread strategy** (using the simpler proxy signal).\n    - **Metrics**:\n      - **Sharpe ratio** (annualized return / annualized volatility).\n      - **Probabilistic Sharpe Ratio (PSR)** to test statistical significance vs. the benchmark.\n      - **Maximum drawdown** and **skewness** of returns.\n      - **Win rate** (% of months with positive returns).\n    - **Transaction Costs**: Assume **2 bps** for bond trades or **1 bp** for futures (adjust based on asset class).\n    ",
+    "\n    **Step 7: Live Implementation (QuantConnect)**\n    - **Data**: Use QuantConnect's `US Treasury` or `Futures` data for yields and bond futures (e.g., `/ZN` for 10-year Treasury notes).\n    - **ACM Model**: Pre-compute the term premium offline (e.g., in Python) and import it as a custom dataset into QuantConnect.\n    - **Signal Generation**:\n      - For the **MA signal**, use `RollingWindow` to compute the 40-month average.\n      - For the **HMM signal**, pre-fit the model and import regime classifications.\n    - **Execution**:\n      - Use `Portfolio.Target` to switch between 10-year bond futures (`/ZN`) and cash (or 1-month T-bills via `IEF` ETF or `/ZT` futures).\n      - Rebalance monthly using `Schedule.On` with `DateRules.MonthEnd()`.\n    - **Risk Controls**: Implement stop-losses with `StopMarketOrder` and volatility scaling using `StandardDeviation` of recent returns.\n    "
+  ],
+  "keywords": [
+    "term premium",
+    "duration timing",
+    "affine term-structure model (ACM)",
+    "yield curve",
+    " Hidden Markov Model (HMM)",
+    "moving average crossover",
+    "bond carry trade",
+    "regime switching",
+    "sovereign bonds",
+    "term spread",
+    "principal component analysis (PCA)",
+    "risk-adjusted returns",
+    "Sharpe ratio",
+    "probabilistic Sharpe ratio (PSR)",
+    "mean reversion",
+    "bond futures",
+    "MOVE Index",
+    "Kalman filter",
+    "maximum likelihood estimation (MLE)"
+  ],
+  "asset_classes": [
+    "government bonds",
+    "bond futures",
+    "Treasuries",
+    "cash/T-bills"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "historical yield curve data (3M, 1Y, 2Y, 5Y, 10Y, 30Y)",
+    "monthly term premium estimates (ACM model or proxies)",
+    "bond futures prices (e.g., /ZN, /ZB, /UB)",
+    "T-bill rates or cash equivalent returns",
+    "volatility index (e.g., MOVE for U.S. bonds)",
+    "economic cycle indicators (optional, for regime validation)"
+  ],
+  "limitations": "\n    - **Model Complexity**: The ACM model requires advanced statistical techniques (Kalman filtering, MLE) and may be challenging to implement without pre-computed term premium data.\n    - **Data Availability**: High-quality yield curve data is essential; gaps or errors can distort the term premium estimate.\n    - **Regime Dependency**: The strategy performs best in **recessionary or early-expansion phases** and may underperform in late-expansion or low-volatility environments.\n    - **Signal Decay**: The term premium's predictive power weakens after ~5 months, requiring frequent rebalancing.\n    - **Transaction Costs**: Frequent rebalancing (monthly) can erode returns if transaction costs exceed 2\u20133 bps.\n    - **Proxy Limitations**: Simpler proxies (term spread, PC2) may not capture the term premium as accurately as the ACM model, especially in markets with structural breaks (e.g., South Africa).\n    - **Leverage Risk**: Using futures or leveraged ETFs amplifies both gains and losses; margin requirements must be monitored.\n  ",
+  "confidence_score": "75%"
+}

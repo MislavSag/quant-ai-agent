@@ -1,0 +1,44 @@
+{
+  "title": "Exploiting Anomaly Returns on Information Days: A Quantitative Trading Strategy Based on Earnings and News Events",
+  "relevant": true,
+  "summary": "\n    This strategy capitalizes on the empirical finding that stock return anomalies\u2014particularly those classified as 'High Net' (long-side) and 'Low Net' (short-side)\u2014exhibit significantly amplified returns on **information days** (earnings announcement days and news days). The paper demonstrates that:\n    1. **High Net stocks** (top 20% of anomaly-long portfolios) generate **8.7x higher returns on earnings days** and **2.7x higher returns on news days** compared to non-information days.\n    2. **Low Net stocks** (bottom 20% of anomaly-short portfolios) generate **7.5x lower returns on earnings days** and **3.4x lower returns on news days**.\n    3. These effects persist even after controlling for risk factors, analyst forecast errors, and data-mining biases, suggesting they stem from **biased investor expectations** that correct upon new information release.\n\n    The strategy involves:\n    - **Longing High Net stocks** (anomaly-longs) on earnings/news days and exiting on non-information days.\n    - **Shorting Low Net stocks** (anomaly-shorts) on earnings/news days and covering on non-information days.\n    - Optionally, combining these into a **market-neutral portfolio** (long High Net, short Low Net) to exploit the return spread, which widens dramatically on information days.\n\n    The effect is robust across asset classes (equities), anomaly types (fundamental, market-based, event-based), and firm sizes. The paper also rules out alternative explanations like time-varying risk premia or dynamic betas as primary drivers, reinforcing the mispricing narrative.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Price/Volume Data**: Obtain daily OHLCV (Open-High-Low-Close-Volume) data for a broad universe of stocks (e.g., NYSE/AMEX/NASDAQ).\n    - **Earnings Announcement Dates**: Source from providers like Zacks, Bloomberg, or SEC filings (10-Q/10-K). Alternatively, use QuantConnect's built-in `EarningsCalendar` dataset.\n    - **News Days**: Identify days with firm-specific news using sources like RavenPack, Bloomberg Terminal, or Dow Jones News Archive. For simplicity, proxy news days as days with abnormal volume spikes (>2x 30-day average) or price jumps (>3%).\n    - **Anomaly Variables**: Compute the following monthly anomaly signals for each stock (using rolling 12-month windows):\n      - **Value**: Book-to-Market (B/M) ratio.\n      - **Momentum**: Past 12-month return (skipping the most recent month).\n      - **Profitability**: Gross Profitability (Revenue - COGS / Assets).\n      - **Investment**: Change in total assets.\n      - **Accruals**: Total accruals scaled by average assets.\n      - **Net**: For each stock, count how many of the above anomalies it falls into the **top 20% (long-side)** or **bottom 20% (short-side)**. Net = (# of long-side anomalies) - (# of short-side anomalies). Stocks with Net \u2265 3 are classified as **High Net**; Net \u2264 -3 as **Low Net**.\n    ",
+    "\n    **Step 2: Portfolio Construction (Monthly Rebalance)**\n    - On the **last trading day of each month**:\n      1. Rank all stocks by their **Net score** (descending).\n      2. Assign the **top 20%** to the **High Net portfolio** (anomaly-longs).\n      3. Assign the **bottom 20%** to the **Low Net portfolio** (anomaly-shorts).\n      4. Equally weight stocks within each portfolio (or market-cap weight for larger universes).\n    ",
+    "\n    **Step 3: Information Day Identification (Daily)**\n    - For each stock in the High Net/Low Net portfolios, flag the following as **information days**:\n      1. **Earnings Announcement Day**: Day of the earnings release (use `EarningsCalendar` in QuantConnect).\n      2. **News Day**: Day with:\n         - Abnormal volume (>2x 30-day average) **or**\n         - Absolute return > 3% **or**\n         - Presence in a news dataset (if available).\n      3. **Macroeconomic News Days**: Exclude these (e.g., FOMC meetings, CPI releases) as the paper finds reversed effects.\n    ",
+    "\n    **Step 4: Trade Execution (Intraday or Daily)**\n    - **Long High Net Strategy**:\n      1. On the **open of an information day**, buy the High Net portfolio (equal-weighted).\n      2. Hold until the **close of the same day** (intraday) or **next day's close** (overnight).\n      3. Exit on non-information days (hold cash or market-neutral hedge).\n    - **Short Low Net Strategy**:\n      1. On the **open of an information day**, short the Low Net portfolio (equal-weighted).\n      2. Cover the short at the **close of the same day** or **next day's close**.\n      3. Avoid shorting on non-information days.\n    - **Market-Neutral Strategy (Optional)**:\n      1. Go long High Net and short Low Net simultaneously on information days.\n      2. Rebalance to dollar-neutral (e.g., 100% long, 100% short) daily.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Position Sizing**: Allocate no more than 1% of portfolio capital to any single stock.\n    - **Stop-Loss**: Implement a 5% trailing stop-loss on individual positions.\n    - **Leverage**: Limit to 1.5x for the market-neutral portfolio.\n    - **Slippage Control**: Use volume-weighted average price (VWAP) for executions to minimize impact.\n    - **Exclusions**:\n      - Stocks with price < $5 or average volume < 100K shares/day.\n      - Stocks in the financial sector (due to unique accounting).\n    ",
+    "\n    **Step 6: Performance Attribution**\n    - Track the following metrics separately for earnings days, news days, and non-information days:\n      1. **Long/Short Leg Returns**: Gross and net of transaction costs (assume 10 bps per trade).\n      2. **Spread Return**: (High Net Return) - (Low Net Return).\n      3. **Win Rate**: % of information days with positive spread.\n      4. **Sharpe Ratio**: Annualized, using daily returns.\n      5. **Max Drawdown**: Peak-to-trough decline in equity curve.\n    ",
+    "\n    **Step 7: Backtesting Validation**\n    - **In-Sample Test**: 2000\u20132015 (as per the paper\u2019s dataset).\n    - **Out-of-Sample Test**: 2016\u2013present (to avoid look-ahead bias).\n    - **Robustness Checks**:\n      - Subperiod analysis (pre/post-2008 crisis).\n      - Size partitions (small vs. large caps).\n      - Alternative anomaly definitions (e.g., top/bottom 10% instead of 20%).\n      - Exclusion of extreme outliers (winsorize returns at 1%/99%).\n    "
+  ],
+  "keywords": [
+    "anomaly trading",
+    "information days",
+    "earnings announcement effect",
+    "news day effect",
+    "High Net/Low Net stocks",
+    "market-neutral",
+    "behavioral finance",
+    "mispricing",
+    "analyst forecast errors",
+    "dynamic betas",
+    "event-driven strategy",
+    "quantitative equity",
+    "cross-sectional anomalies",
+    "return spread",
+    "intraday holding period"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily (with monthly rebalance)",
+  "data_requirements": [
+    "daily OHLCV data (equities)",
+    "earnings announcement dates (e.g., Zacks, Bloomberg, or QuantConnect's EarningsCalendar)",
+    "news sentiment/data (optional; can proxy with volume/price jumps)",
+    "fundamental data (for anomaly calculation: book value, revenue, COGS, assets, accruals)",
+    "analyst forecast data (optional; for robustness checks)"
+  ],
+  "limitations": "\n    - **Data Dependency**: Requires clean earnings dates and fundamental data, which may have survivorship bias in some sources.\n    - **Transaction Costs**: High turnover on information days may erode profits in low-liquidity stocks.\n    - **Short-Selling Constraints**: Low Net stocks may be hard to borrow or have high borrow fees.\n    - **Macroeconomic News Days**: The strategy underperforms on these days, requiring explicit exclusion.\n    - **Look-Ahead Bias Risk**: Earnings dates/news events must be known in advance (use only ex-ante data).\n    - **Capacity Limits**: The effect may diminish for large AUM due to slippage in small-cap stocks.\n  ",
+  "confidence_score": "88%"
+}

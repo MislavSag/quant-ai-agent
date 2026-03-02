@@ -1,0 +1,42 @@
+{
+  "title": "Dividend-Ratio-Based Equity Premium Forecasting Strategy",
+  "relevant": true,
+  "summary": "This strategy uses the dividend-price ratio (D/P) as a predictive variable for the UK equity premium. The strategy involves forecasting the next month's equity premium using the dividend-price ratio and adjusting equity exposure based on the forecast. The strategy is most reliable from the late 1990s onward and can be enhanced using the Campbell-Shiller identities for improved accuracy.",
+  "implementation_steps": [
+    "Step 1: Data Collection",
+    "1.1. Collect monthly dividend and price data for the FTSE All-Share index from 1998 to the present.",
+    "1.2. Ensure the data includes both dividend payments and the corresponding stock prices.",
+    "Step 2: Calculate Dividend-Price Ratio",
+    "2.1. For each month, calculate the dividend-price ratio (D/P) by dividing the total dividends paid by the stock price.",
+    "Step 3: Forecast Equity Premium",
+    "3.1. Use a simple linear regression model to forecast the next month's equity premium based on the current month's D/P ratio.",
+    "3.2. The regression model can be defined as: Excess Return = \u03b1 + \u03b2 * (D/P) + \u03b5, where \u03b1 and \u03b2 are coefficients to be estimated, and \u03b5 is the error term.",
+    "Step 4: Trading Rule",
+    "4.1. If the forecasted excess return is positive, take a long position in the FTSE index.",
+    "4.2. If the forecasted excess return is negative, hold cash or short the index.",
+    "Step 5: Re-evaluate Forecast",
+    "5.1. Re-evaluate the forecast each month using the most recent data.",
+    "5.2. Adjust the position accordingly based on the new forecast.",
+    "Step 6: Optional Enhancements",
+    "6.1. Incorporate the Campbell-Shiller identities to improve the forecast accuracy.",
+    "6.2. Use a rolling-window test to confirm that the dividend ratio remains predictive before committing capital.",
+    "6.3. Compare the dividend-ratio forecast to a simple historical moving-average benchmark and use the dividend-ratio forecast only when it outperforms the benchmark."
+  ],
+  "keywords": [
+    "dividend-price ratio",
+    "equity premium",
+    "forecasting",
+    "Campbell-Shiller identities",
+    "FTSE All-Share"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "dividend data",
+    "price data"
+  ],
+  "limitations": "The strategy assumes historical price and dividend data is available and that transaction costs are negligible. The strategy is most reliable from the late 1990s onward and may not be applicable to other markets.",
+  "confidence_score": "85%"
+}

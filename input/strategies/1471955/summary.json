@@ -1,0 +1,36 @@
+{
+  "title": "Diversification Strategies for Individual Investors",
+  "relevant": true,
+  "summary": "The paper discusses various diversification strategies for individual investors, focusing on simple heuristic allocation schemes and their comparison to established portfolio optimization approaches. It highlights the effectiveness of simple rules of thumb and fixed-weight policies in achieving diversification gains similar to sophisticated optimization models. The paper also emphasizes the importance of international diversification and the inclusion of different asset classes such as stocks, bonds, and commodities.",
+  "implementation_steps": [
+    "Step 1: Define the asset universe to include stocks, bonds, and commodities.",
+    "Step 2: Implement a fixed-weight allocation strategy, such as 60% stocks, 25% bonds, and 15% commodities.",
+    "Step 3: Use GDP-weighting for the stock allocation to diversify across different countries based on their GDP.",
+    "Step 4: Construct equally-weighted portfolios for each asset class to ensure diversification within each class.",
+    "Step 5: Incorporate factor models like the Carhart four-factor model to evaluate performance and identify underlying drivers.",
+    "Step 6: Regularly rebalance the portfolio to maintain the target asset allocation, considering annual rebalancing as a starting point.",
+    "Step 7: Evaluate portfolio performance using measures such as the Sharpe ratio, Sortino ratio, and Rachev ratio.",
+    "Step 8: Backtest the strategy over historical data to assess its performance and robustness."
+  ],
+  "keywords": [
+    "diversification",
+    "fixed-weight allocation",
+    "GDP-weighting",
+    "factor models",
+    "portfolio optimization",
+    "rebalancing"
+  ],
+  "asset_classes": [
+    "equities",
+    "bonds",
+    "commodities"
+  ],
+  "frequency": "annually",
+  "data_requirements": [
+    "price data",
+    "GDP data",
+    "factor model data"
+  ],
+  "limitations": "Assumes historical price data is available and no transaction costs. The strategy may require adjustments based on market conditions and specific investment goals.",
+  "confidence_score": "85%"
+}

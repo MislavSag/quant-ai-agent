@@ -1,0 +1,45 @@
+{
+  "title": "Global Value Investing: Using CAPE and Valuation Metrics for Market Selection and Asset Allocation",
+  "relevant": true,
+  "summary": "\n    The paper describes a **valuation-based global equity market selection strategy** using the **Cyclically Adjusted Price-to-Earnings (CAPE) ratio** and other valuation metrics (e.g., dividend yield, P/B). The core idea is to:\n    1. Rank global equity markets by their CAPE (or other valuation metrics) to identify undervalued (low CAPE) and overvalued (high CAPE) markets.\n    2. Allocate capital to the cheapest markets (e.g., lowest CAPE quartile or absolute CAPE < 15) while avoiding or shorting the most expensive (e.g., CAPE > 30).\n    3. Rebalance periodically (e.g., annually) to maintain exposure to undervalued markets.\n    4. Optionally, use **absolute valuation filters** (e.g., sit in cash if no markets meet the CAPE < 15 threshold) or **relative valuation** (long cheap markets, short expensive ones) to enhance risk-adjusted returns.\n\n    Empirical results show that this approach outperforms benchmark indices by **4-11 percentage points annually** (1920\u20132011), with lower drawdowns when combined with absolute filters or long/short implementations. The strategy leverages **mean reversion in valuation multiples** over multi-year horizons and is robust across global markets.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain **monthly or annual price, earnings, and dividend data** for a universe of global equity markets (e.g., MSCI country indices or ETFs like EWJ for Japan, EWG for Germany).\n    - Calculate **10-year trailing earnings** for each market to compute the CAPE ratio:\n      - CAPE = (Current Price) / (Average Inflation-Adjusted Earnings over Past 10 Years).\n      - *Note*: If 10-year earnings are unavailable, use 5-year earnings or a shorter lookback (but normalize for business cycles).\n    - Compute auxiliary metrics:\n      - **Dividend Yield** = Annual Dividends / Price.\n      - **Price-to-Book (P/B)** = Price / Book Value per Share.\n    ",
+    "\n    **Step 2: Market Ranking and Selection**\n    - At the **end of each year (or rebalance frequency)**, rank all markets by:\n      1. **CAPE (ascending)**: Lower CAPE = more undervalued.\n      2. **Dividend Yield (descending)**: Higher yield = more undervalued.\n      3. **P/B (ascending)**: Lower P/B = more undervalued.\n    - Select the **top X% of markets** (e.g., lowest CAPE quartile) for long exposure.\n      - *Example*: If the universe has 30 markets, select the 7\u20138 markets with the lowest CAPE.\n    - Optionally, apply **absolute filters**:\n      - Only include markets with **CAPE < 15** (or another threshold like 20).\n      - Exclude markets with **CAPE > 30** (or short them in a long/short variant).\n    ",
+    "\n    **Step 3: Portfolio Construction**\n    - **Long-Only Version**:\n      - Allocate capital **equally** (or by market cap) to the selected undervalued markets.\n      - If no markets meet the absolute CAPE filter (e.g., all CAPE > 15), hold **cash or short-term bonds**.\n    - **Long/Short Version**:\n      - Go **long** the bottom CAPE quartile and **short** the top CAPE quartile (or markets with CAPE > 30).\n      - Ensure dollar-neutral exposure (e.g., 100% long, 100% short).\n    - **Alternative Metrics**:\n      - Replace CAPE with **dividend yield** (top quartile) or **P/B** (bottom quartile) for variant strategies.\n    ",
+    "\n    **Step 4: Rebalancing and Execution**\n    - Rebalance **annually** (or semi-annually) to maintain target exposures.\n    - Use **ETFs or futures** for implementation (e.g., country-specific ETFs like EWW for Mexico, EWY for South Korea).\n    - For **transaction cost efficiency**, avoid frequent rebalancing; annual is preferred.\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Absolute CAPE Filter**: If all markets have CAPE > 15, move to cash to avoid overvalued markets.\n    - **Volatility Scaling**: Reduce position sizes if market volatility (e.g., 60-day standard deviation) exceeds a threshold.\n    - **Max Concentration**: Cap exposure to any single market at 20% of the portfolio.\n    ",
+    "\n    **Step 6: Backtesting and Validation**\n    - Test the strategy on **out-of-sample data** (e.g., 1980\u20132020) to confirm robustness.\n    - Compare performance against:\n      - A **global market-cap-weighted benchmark** (e.g., MSCI World).\n      - A **naive equal-weighted portfolio** of all markets.\n    - Evaluate metrics:\n      - **Annualized Return**, **Sharpe Ratio**, **Max Drawdown**, **Win Rate**.\n      - **Turnover** to estimate transaction costs.\n    "
+  ],
+  "keywords": [
+    "CAPE (Shiller PE)",
+    "value investing",
+    "global asset allocation",
+    "mean reversion",
+    "dividend yield",
+    "price-to-book",
+    "long/short equity",
+    "market timing",
+    "absolute valuation",
+    "relative valuation",
+    "quantitative global macro",
+    "low volatility",
+    "cash filter"
+  ],
+  "asset_classes": [
+    "global equities",
+    "country ETFs",
+    "futures",
+    "cash (risk-off asset)"
+  ],
+  "frequency": "annual",
+  "data_requirements": [
+    "monthly/annual price data for global markets",
+    "10-year trailing earnings (or 5-year if unavailable)",
+    "dividend data",
+    "book value data (for P/B)",
+    "inflation data (to adjust earnings for CAPE)",
+    "ETF/futures liquidity data (for implementability)"
+  ],
+  "limitations": "\n    - **Data Availability**: 10-year earnings data may be unavailable for emerging markets; shorter lookbacks may reduce signal strength.\n    - **Transaction Costs**: Trading less liquid markets (e.g., frontier economies) could incur higher costs.\n    - **Regime Dependence**: Performance may vary in prolonged low-interest-rate environments (e.g., post-2008).\n    - **Currency Risk**: Unhedged global strategies expose investors to FX fluctuations.\n    - **Look-Ahead Bias**: Survivorship bias in historical market data (e.g., excluding delisted markets).\n    - **Behavioral Risks**: Underperformance during bubbles (e.g., 1999 tech bubble) may lead to early abandonment.\n  ",
+  "confidence_score": "90%"
+}

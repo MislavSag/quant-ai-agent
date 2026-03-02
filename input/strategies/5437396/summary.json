@@ -1,0 +1,43 @@
+{
+  "title": "Profitability-Based Trading Strategy Incorporating Expected Profitability and Past Profitability Growth",
+  "relevant": true,
+  "summary": "\n    This strategy leverages the empirical findings that (1) **expected profitability** (derived from a combination of current profitability and past profitability growth) generates larger return premia than current profitability alone, and (2) **past profitability growth exhibits mean reversion**, with high past growth predicting lower future returns, especially for firms with high current profitability.\n\n    The core idea is to construct a **long-short portfolio** that:\n    - **Longs**: Firms with **high expected profitability** (calculated as a weighted combination of current profitability and past profitability growth) **and low past profitability growth**.\n    - **Shorts**: Firms with **low expected profitability** (or high current profitability but **high past profitability growth**), as these tend to underperform due to mean reversion.\n\n    The strategy exploits two key effects:\n    1. **Persistence in profitability levels**: Current profitability predicts future profitability, but this effect is attenuated by mean reversion.\n    2. **Mean reversion in profitability growth**: Firms with high past profitability growth (especially those already highly profitable) tend to experience lower future returns, likely due to over-optimism or competitive pressures.\n\n    Backtested results suggest that a zero-cost portfolio sorted on expected profitability yields **monthly return premia of ~0.77%** (vs. ~0.34% for current profitability alone), with stronger effects in large-cap stocks. The strategy also benefits from the non-linear interaction between profitability levels and growth, where high-profits/high-growth firms underperform the most.\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain monthly or quarterly **fundamental data** for all stocks in the universe (e.g., Compustat or equivalent in QuantConnect), including:\n      - **Current profitability (Y_t)**: Use metrics like Cash-Based Operating Profitability (CBOP) or Compustat Profitability (CP), defined as:\n        - CBOP = (Revenue - COGS - SG&A - R&D) / Lagged Book Equity\n        - CP = Net Income / Lagged Book Equity\n      - **Past profitability growth (\u0394Y_t)**: Year-over-year change in profitability (Y_t - Y_{t-1}).\n      - **Market capitalization** (for size filters).\n      - **Book-to-market ratio** (optional, for composite ranking).\n      - **Price/return data** (for portfolio construction).\n    - Ensure data spans at least 10 years to capture mean reversion effects. Clean outliers (e.g., profitability > 100% or < -100%).\n    ",
+    "\n    **Step 2: Calculate Expected Profitability (\u0176_{t+1}|t)**\n    - For each stock at time *t*, compute **expected profitability** for time *t+1* using a linear regression model:\n      - \u0176_{t+1}|t = \u03b1 + \u03b2\u2081 * Y_t + \u03b2\u2082 * \u0394Y_t + \u03b2\u2083 * Y_{t-1} + \u03b5\n      - Coefficients (\u03b2\u2081, \u03b2\u2082, \u03b2\u2083) can be estimated via:\n        1. **Cross-sectional regression**: For each year, regress future profitability (Y_{t+1}) on current profitability (Y_t), past growth (\u0394Y_t), and lagged profitability (Y_{t-1}) across all stocks.\n        2. **Rolling window**: Use a 5-year rolling window to estimate coefficients dynamically (adjusts to regime changes).\n      - Simplified alternative: Use a fixed-weight combination (e.g., \u0176_{t+1}|t = 0.7 * Y_t + 0.3 * (Y_t - Y_{t-1})), based on the paper\u2019s finding that past growth attenuates persistence by ~28%.\n    ",
+    "\n    **Step 3: Composite Ranking (Optional Refinement)**\n    - For each stock, compute a **composite rank** by averaging percentile ranks (0\u2013100) of:\n      1. Expected profitability (\u0176_{t+1}|t).\n      2. Market capitalization (size).\n      3. Book-to-market ratio (value).\n      4. Past investment (capital expenditures scaled by assets).\n    - Divide stocks into **quintiles** based on composite rank (Q1 = lowest, Q5 = highest).\n    ",
+    "\n    **Step 4: Portfolio Construction (Long-Short)**\n    - **Within each composite rank quintile**, sort stocks into **past profitability growth quintiles** (\u0394Y_t).\n    - **Long Portfolio**:\n      - Buy stocks in the **highest expected profitability quintile** (top 20% of \u0176_{t+1}|t) **and** the **lowest past growth quintile** (bottom 20% of \u0394Y_t).\n      - Alternatively, long all stocks where \u0176_{t+1}|t > median and \u0394Y_t < median.\n    - **Short Portfolio**:\n      - Short stocks in the **lowest expected profitability quintile** (bottom 20% of \u0176_{t+1}|t) **or** the **highest past growth quintile** (top 20% of \u0394Y_t), with priority on:\n        - High-profits/high-growth firms (Y_t > 75th percentile **and** \u0394Y_t > 75th percentile).\n    - **Weighting**: Equal-weight or market-cap-weight stocks within each portfolio. Ensure dollar-neutrality (long $1 = short $1).\n    ",
+    "\n    **Step 5: Rebalancing and Execution**\n    - **Frequency**: Rebalance **monthly** (aligned with earnings announcements or fiscal quarter ends).\n    - **Transaction costs**: Assume 10 bps per trade (adjust for slippage in backtests).\n    - **Holdings period**: Hold positions for 1 month, then rebalance.\n    - **Liquidity filter**: Exclude microcaps (e.g., bottom 10% by market cap) to reduce noise.\n    ",
+    "\n    **Step 6: Risk Management**\n    - **Sector neutrality**: Constrain portfolio weights to match sector exposure of the broad market (e.g., S&P 500) to avoid sector bets.\n    - **Volatility scaling**: Target a fixed tracking error (e.g., 5%) by scaling portfolio weights inversely to recent volatility.\n    - **Stop-loss**: Close positions if a stock\u2019s profitability rank drops below the 30th percentile (indicates fundamental deterioration).\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - Decompose returns into:\n      1. **Profitability effect**: Returns from \u0176_{t+1}|t sorting.\n      2. **Mean reversion effect**: Returns from \u0394Y_t sorting.\n      3. **Interaction effect**: Non-linear returns from high-profits/high-growth shorts.\n    - Compare against benchmarks like the Fama-French 5-factor model (add profitability factor).\n    "
+  ],
+  "keywords": [
+    "profitability",
+    "expected profitability",
+    "mean reversion",
+    "profitability growth",
+    "cross-sectional regression",
+    "long-short portfolio",
+    "Fama-MacBeth regression",
+    "composite ranking",
+    "cash-based operating profitability (CBOP)",
+    "Compustat profitability (CP)",
+    "fundamental analysis",
+    "value investing",
+    "quantitative equity",
+    "persistency",
+    "non-linearity"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "fundamental data (profitability metrics, book equity, market cap, investment data)",
+    "price/return data (daily or monthly)",
+    "sector classification data (for neutrality)",
+    "earnings announcement dates (optional, for timing)"
+  ],
+  "limitations": "\n    - **Data quality**: Requires clean fundamental data; errors in profitability calculations (e.g., negative book equity) can distort signals.\n    - **Survivorship bias**: Backtests must account for delisted stocks to avoid overestimating returns.\n    - **Regime dependence**: Mean reversion may weaken in low-interest-rate environments or during tech bubbles (e.g., 1999\u20132000).\n    - **Transaction costs**: High turnover (monthly rebalancing) may erode returns in illiquid stocks.\n    - **Short-selling constraints**: Hard-to-borrow stocks (e.g., high-short-interest firms) may limit short portfolio implementation.\n    - **Non-linearity risk**: The interaction between profitability levels and growth is complex; mis-specifying the expected profitability model could lead to poor performance.\n    - **Macro risks**: Profitability strategies may underperform during recessions when earnings decline broadly.\n  ",
+  "confidence_score": "88%"
+}

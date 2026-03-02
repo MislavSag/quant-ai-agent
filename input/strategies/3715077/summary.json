@@ -1,0 +1,49 @@
+{
+  "title": "Exploiting Robinhood User Herding Behavior for Quantitative Trading Strategies",
+  "relevant": true,
+  "summary": "\n    This strategy capitalizes on the empirically documented herding behavior of Robinhood users, who tend to concentrate their buying activity in a small subset of stocks (top 0.5% or top 10 stocks account for ~35% of net buying). The core insight is that stocks experiencing intense buying by Robinhood users (measured by user ratio spikes or 'herding events') exhibit **predictable mean reversion**: they surge on the event day but underperform by -4.7% to -19.6% over the subsequent 20 days, depending on herding intensity. The strategy involves:\n\n    1. **Identifying herding events**: Stocks in the top 0.5% of daily user ratio (users holding the stock / total users) or with user growth spikes (e.g., 750% increase).\n    2. **Short-selling or avoiding long positions**: Enter short positions at the close of the herding event day or avoid buying these stocks.\n    3. **Holding for 5\u201320 days**: The negative drift is most pronounced in the first 5 days (-2.5% to -3.9%) and persists for ~20 days.\n    4. **Focusing on small-caps**: Effects are stronger for stocks with market caps < $1B (where retail impact is highest).\n    5. **Attention filters**: Prioritize stocks with high attention proxies (e.g., abnormal Google search volume, news coverage, or 'Top Movers' list inclusion), as these amplify herding.\n\n    The strategy is **contrarian** and **mean-reverting**, exploiting the temporary price pressure from correlated retail buying. It avoids stocks with extreme retail order imbalances (TAQ data) and can be refined by conditioning on overnight returns (positive overnight returns precede stronger reversals).\n  ",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - Obtain daily stock price/volume data (standard QuantConnect datasets).\n    - Simulate Robinhood user activity using proxies:\n      - **User ratio**: For each stock, calculate the ratio of accounts holding it (approximated via public holdings data or retail broker flow estimates, e.g., from SEC filings or third-party APIs like Robintrack if available).\n      - **User growth**: Compute daily % change in users holding the stock (e.g., (users_t - users_{t-1}) / users_{t-1}).\n      - **Attention metrics**: Use Google Trends API (or QuantConnect\u2019s alternative data) for search volume spikes, or news sentiment scores (e.g., RavenPack or QuantConnect\u2019s news data).\n      - **\u2018Top Movers\u2019 list**: Replicate Robinhood\u2019s list by ranking stocks by absolute 1-day returns (top/bottom 20) each day.\n    ",
+    "\n    **Step 2: Herding Event Detection**\n    - **Daily ranking**: For each trading day, rank all stocks by:\n      1. **User ratio**: Top 0.5% of stocks with the highest user ratio (e.g., 0.5% of ~5,000 stocks = top 25).\n      2. **User growth spikes**: Stocks with user growth > 750% (or top decile of growth).\n      3. **Attention overlap**: Stocks in the intersection of high user ratio/growth AND high attention (e.g., top 20% Google search volume).\n    - **Event flag**: Label a stock as a 'herding event' if it meets any of the above criteria.\n    ",
+    "\n    **Step 3: Signal Generation**\n    - For each herding event stock at close of day *t*:\n      - Calculate the **user change ratio** (\ud835\udc62\ud835\udc60\ud835\udc52\ud835\udc5f\ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc56\ud835\udc5c_t / \ud835\udc62\ud835\udc60\ud835\udc52\ud835\udc5f\ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc56\ud835\udc5c_{t-1}).\n      - Compute **abnormal retail volume**: (Retail volume_t - avg(retail volume_{t-20:t-1})) / std(retail volume_{t-20:t-1}).\n      - Check **overnight return**: Sign of (close_t - close_{t-1}).\n    - **Short signal priority**:\n      1. User change ratio > 1.1 AND overnight return > 0 (strongest reversal).\n      2. Top 0.5% user ratio + attention spike.\n      3. User growth > 750%.\n    ",
+    "\n    **Step 4: Portfolio Construction**\n    - **Universe**: U.S. equities with market cap < $1B (filter using QuantConnect\u2019s `Fundamentals.MarketCap`).\n    - **Position sizing**:\n      - Allocate equal dollar amounts to each short position (e.g., $1 per event stock).\n      - Limit portfolio concentration to 5% per stock.\n    - **Entry**: Short at the close of the herding event day (*t*).\n    - **Exit**: Cover after 5 trading days (or 20 days for stronger mean reversion).\n    - **Risk management**:\n      - Stop-loss at +10% (to limit losses if retail buying persists).\n      - Skip stocks with short interest > 20% (to avoid crowded trades).\n    ",
+    "\n    **Step 5: Rebalancing & Execution**\n    - **Daily rebalancing**: At market close, scan for new herding events and adjust positions.\n    - **Slippage control**: Use limit orders at the closing price \u00b10.5% to mitigate execution risk.\n    - **Leverage**: Target 1x gross exposure (no leverage to avoid margin risks).\n    ",
+    "\n    **Step 6: Backtesting & Refinements**\n    - **Baseline test**: Short herding event stocks, hold 5 days, measure alpha vs. SPY.\n    - **Variations**:\n      - Add a long leg: Go long stocks in the bottom 0.5% user ratio (potential mean reversion).\n      - Combine with TAQ retail order imbalance (short stocks with high retail buy/sell imbalance).\n      - Exclude stocks with abnormal short volume (indicating hedge funds may already be fading the move).\n    - **Robustness checks**:\n      - Test across market regimes (pre/post-COVID, high/low VIX).\n      - Exclude meme stocks (e.g., GME, AMC) to avoid outliers.\n    "
+  ],
+  "keywords": [
+    "herding behavior",
+    "retail investor flow",
+    "mean reversion",
+    "contrarian strategy",
+    "user ratio",
+    "attention-driven trading",
+    "small-cap stocks",
+    "short-selling",
+    "abnormal returns",
+    "Robinhood effect",
+    "retail order imbalance",
+    "overnight returns",
+    "Top Movers list",
+    "Google Trends",
+    "event-driven",
+    "calendar-time strategy",
+    "negative alpha",
+    "retail concentration",
+    "market cap filter"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "daily",
+  "data_requirements": [
+    "daily price/volume data",
+    "retail investor holdings data (or proxy via public filings/third-party APIs)",
+    "Google Trends search volume (or alternative attention metrics)",
+    "news sentiment data (optional)",
+    "market cap data",
+    "short interest data (optional for risk management)",
+    "TAQ retail order flow data (optional for signal refinement)"
+  ],
+  "limitations": "\n    - **Data proxies**: Robinhood user data is proprietary; proxies (e.g., Robintrack, SEC filings) may be noisy or delayed.\n    - **Survivorship bias**: Excludes delisted stocks, which may have extreme herding events.\n    - **Execution risk**: Short-selling small-caps can face liquidity constraints or borrow fees.\n    - **Regime dependence**: Herding effects may weaken if retail traders adapt or platforms change (e.g., Robinhood adds safeguards).\n    - **Crowded trades**: Popular stocks (e.g., meme stocks) may already be targeted by institutional short-sellers.\n    - **Attention metrics**: Google Trends/News data may not perfectly align with Robinhood user attention.\n  ",
+  "confidence_score": "75%"
+}

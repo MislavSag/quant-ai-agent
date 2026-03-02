@@ -1,0 +1,59 @@
+{
+  "title": "Comprehensive Momentum-Based Trading Strategies: Cross-Sectional, Industry, and Fundamental Approaches",
+  "relevant": true,
+  "summary": "\nThis paper synthesizes multiple momentum-based trading strategies, including:\n1. **Classic Price Momentum**: Buying past winners (top decile of 6-12 month returns) and selling past losers (bottom decile), rebalanced monthly or quarterly. The optimal formation/holding periods are J=6 or 12 months and K=3-12 months, with a 12-3 strategy yielding ~1.31% monthly alpha. January returns are negative, but non-January months average +1.48%.\n2. **Industry Momentum**: Ranking stocks by their industry\u2019s past 6-month returns, long top industries/short bottom industries. This explains a significant portion of individual stock momentum profits.\n3. **Fundamental Momentum**:\n   - **Earnings Surprise (SUE)**: Long high-SUE stocks (top decile of standardized unexpected earnings) and short low-SUE stocks, generating ~7.3% 6-month spreads.\n   - **Analyst Revisions**: Long stocks with upward forecast revisions and short downward revisions, yielding ~7.7% (6M) and ~8.7% (12M) spreads.\n4. **Combined Momentum**: Two-way sorts on price momentum + SUE/revisions create portfolios with additive returns (e.g., high-momentum + high-SUE stocks outperform by ~4.3% + 3.1% = 7.4% over 6 months).\n5. **Weighted Relative Strength (WRSS)**: Stocks are weighted by their past return minus the market\u2019s past return, decomposing profits into cross-sectional dispersion, factor timing, and idiosyncratic serial covariance.\n\nKey insights:\n- Momentum is stronger in small caps, low-priced stocks, low-analyst-coverage stocks, and growth (low book-to-market) stocks.\n- Industry momentum dominates individual stock momentum when skipping a month between ranking/holding periods.\n- Earnings momentum effects decay faster than price momentum.\n- Delayed reaction models (lagged factor betas) and behavioral biases (conservatism, self-attribution) contribute to momentum profitability.\n",
+  "implementation_steps": [
+    "\n    **Step 1: Data Collection**\n    - **Price Data**: Obtain daily/adjustable close prices for all stocks in the universe (e.g., NYSE/AMEX/NASDAQ) over at least 20 years. Include delisted stocks to avoid survivorship bias.\n    - **Fundamental Data**:\n      - Quarterly earnings announcements and analyst estimates (for SUE: (Actual EPS - Consensus EPS) / Std Dev of past forecast errors).\n      - Analyst forecast revisions (net upward/downward revisions over past 3 months).\n    - **Industry Classifications**: Use GICS or Fama-French 49 industries to group stocks.\n    - **Market Data**: Equally weighted market index returns for WRSS calculations.\n    - **Firm Characteristics**: Market cap, book-to-market ratios, turnover, analyst coverage counts.\n    ",
+    "\n    **Step 2: Universe Filtering (Monthly)**\n    - Exclude stocks with:\n      - Price < $5 (to avoid low-priced stock biases).\n      - Market cap below the NYSE 20th percentile (microcaps).\n      - Missing fundamental data (for SUE/revision strategies).\n    - Require at least 6 months of return history for momentum calculations.\n    ",
+    "\n    **Step 3: Momentum Signal Calculation**\n    - **Price Momentum**:\n      - For each stock, compute past J-month return (skip most recent month to avoid short-term reversals).\n      - Rank stocks into deciles; top decile = 'Winners', bottom decile = 'Losers'.\n      - Example for J=12, K=3: Use months t-12 to t-2 returns, hold from t to t+3.\n    - **Industry Momentum**:\n      - Compute equal-weighted average past 6-month return for each industry.\n      - Rank industries into tertiles; long top tertile, short bottom tertile.\n    - **Earnings Momentum (SUE)**:\n      - For each stock, calculate SUE = (Actual EPS - Consensus EPS) / Std Dev of past forecast errors.\n      - Rank stocks into deciles; long top decile, short bottom decile.\n    - **Analyst Revision Momentum**:\n      - Compute net revision score = (Upward revisions - Downward revisions) / Total revisions.\n      - Rank stocks into deciles; long top decile, short bottom decile.\n    - **Combined Signals**:\n      - Independently rank stocks by price momentum and SUE/revisions.\n      - Create 5x5 portfolios (e.g., high momentum + high SUE vs. low momentum + low SUE).\n    ",
+    "\n    **Step 4: Portfolio Construction (Monthly)**\n    - **Classic Momentum**:\n      - Long equal-weighted portfolio of top decile winners.\n      - Short equal-weighted portfolio of bottom decile losers.\n      - Optional: Skip January trades or hedge with market neutral (beta-neutral) positions.\n    - **Industry Momentum**:\n      - Long equal-weighted stocks in top 3 industries by past 6-month return.\n      - Short equal-weighted stocks in bottom 3 industries.\n    - **Fundamental Momentum**:\n      - Long/short portfolios based on SUE or revision deciles.\n    - **WRSS Portfolio**:\n      - For each stock, compute weight = (Stock\u2019s past 12M return - Market\u2019s past 12M return).\n      - Normalize weights to sum to 0 (long high-weight stocks, short low-weight stocks).\n    - **Combined Strategy**:\n      - Allocate capital to intersectional portfolios (e.g., 50% to high momentum + high SUE, 50% to low momentum + low SUE).\n    ",
+    "\n    **Step 5: Risk Management**\n    - **Size Neutrality**: Within each long/short leg, weight stocks by inverse market cap to avoid size bias.\n    - **Volatility Scaling**: Target 10-15% annualized volatility by adjusting portfolio leverage.\n    - **Sector Neutrality (Optional)**: Constrain industry exposures to match the market.\n    - **Turnover Control**: Limit monthly turnover to <30% by partially rebalancing (e.g., adjust only 1/3 of positions).\n    ",
+    "\n    **Step 6: Execution & Rebalancing**\n    - **Trade Timing**:\n      - Rebalance on the last trading day of each month (or first day of the month for SUE to incorporate earnings announcements).\n      - For industry momentum, rebalance weekly if using shorter holding periods.\n    - **Slippage Mitigation**:\n      - Use volume-weighted average price (VWAP) orders for illiquid stocks.\n      - Stagger orders over 2-3 days for large portfolios.\n    - **January Adjustment**:\n      - Reduce position sizes by 50% in January or skip January trades entirely.\n    ",
+    "\n    **Step 7: Performance Attribution**\n    - **Decompose WRSS Profits**:\n      1. Cross-sectional dispersion: Regress stock returns on lagged WRSS weights.\n      2. Factor timing: Regress WRSS returns on lagged factor portfolio returns (e.g., market, SMB, HML).\n      3. Idiosyncratic serial covariance: Compute autocorrelation of stock-specific returns.\n    - **Delayed Reaction Test**:\n      - Estimate rit = \u00b5i + \u00df0ift + \u00df1ift-1 + eit for each stock.\n      - Test if \u00df1i > 0 (lagged reaction) and if cross-sectional \u00df1i correlates with \u00df0i (\u03b4 > 0).\n    - **Behavioral Proxies**:\n      - Test if momentum profits are higher for stocks with:\n        - Low analyst coverage (<5 analysts).\n        - High turnover (top 30% by past 6M turnover).\n        - Low book-to-market (growth stocks).\n    ",
+    "\n    **Step 8: Backtesting Protocol**\n    - **Walk-Forward Analysis**:\n      - Use expanding window: Start with 5 years of data, add 1 month each iteration.\n      - Report out-of-sample Sharpe ratios, max drawdowns, and turnover.\n    - **Subperiod Analysis**:\n      - Test pre-/post-2000, bull/bear markets, high/low volatility regimes.\n    - **Transaction Costs**:\n      - Assume 10 bps one-way trading cost + 5 bps for shorting.\n      - For illiquid stocks, apply 20 bps cost.\n    - **Benchmarks**:\n      - Compare to:\n        - Market (SP500).\n        - Fama-French 3 factors (MKT, SMB, HML).\n        - Time-series momentum (Moskowitz et al., 2012).\n    "
+  ],
+  "keywords": [
+    "momentum",
+    "cross-sectional momentum",
+    "industry momentum",
+    "earnings momentum",
+    "SUE (Standardized Unexpected Earnings)",
+    "analyst forecast revisions",
+    "WRSS (Weighted Relative Strength Strategy)",
+    "delayed reaction model",
+    "behavioral finance",
+    "January effect",
+    "factor timing",
+    "idiosyncratic serial covariance",
+    "cross-sectional dispersion",
+    "size effect",
+    "value vs. growth",
+    "turnover",
+    "analyst coverage",
+    "post-earnings announcement drift (PEAD)",
+    "long-short portfolio",
+    "decile ranking",
+    "holding period",
+    "formation period",
+    "skip-month effect",
+    "market neutrality",
+    "volatility scaling"
+  ],
+  "asset_classes": [
+    "equities"
+  ],
+  "frequency": "monthly",
+  "data_requirements": [
+    "daily and monthly price data (adjusted for splits/delistings)",
+    "quarterly earnings announcements and analyst estimates",
+    "analyst forecast revision histories",
+    "industry classification (GICS or Fama-French 49)",
+    "market cap and book-to-market ratios",
+    "turnover data",
+    "delisting dates and returns",
+    "equally weighted market index returns",
+    "risk-free rate (for Sharpe ratio calculations)"
+  ],
+  "limitations": "\n  - **Data Availability**: Fundamental data (SUE, revisions) may be sparse for small caps or international stocks.\n  - **Short-Selling Constraints**: Loser stocks may be hard to borrow, increasing costs.\n  - **January Effect**: Negative returns in January reduce annualized performance.\n  - **Transaction Costs**: High turnover (especially for combined strategies) can erode profits.\n  - **Factor Exposure**: Momentum portfolios may have unintended exposures to size, value, or volatility factors.\n  - **International Markets**: Industry momentum may not be as strong outside the U.S.\n  - **Decay of Earnings Momentum**: SUE/revision effects are shorter-lived than price momentum.\n  - **Model Risk**: WRSS decomposition assumes linear factor models; nonlinearities may exist.\n  - **Behavioral Assumptions**: Profits rely on continued investor biases (e.g., underreaction), which may diminish over time.\n  ",
+  "confidence_score": "92%"
+}
